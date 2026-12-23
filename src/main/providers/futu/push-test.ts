@@ -1,4 +1,4 @@
-import { probeSymbols, staleAfter, type PushTest } from '../../shared/domain';
+import { probeSymbols, staleAfter, type PushTest } from '../../../shared/domain';
 import { object, openQuoteSocket, parseQuote, quoteAuth } from './feed';
 
 type Frame = Record<string, unknown>;

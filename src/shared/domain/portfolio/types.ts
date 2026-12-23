@@ -1,0 +1,30 @@
+import { type Mode } from '../../domain';
+
+export const positionFields = ['name', 'quantity', 'average', 'price', 'value', 'daily', 'floating', 'returnPct'] as const;
+export interface PositionPrefs {
+  daily: boolean;
+  sort: { key: typeof positionFields[number]; desc: boolean } | null;
+}
+export type TradeKind = 'opening' | 'buy' | 'sell';
+export interface TradeInput {
+  kind: TradeKind;
+  quantity: number;
+  price: number;
+  fee: number;
+  feePending?: boolean;
+}
+export interface Trade extends TradeInput {
+  id: string;
+  at: number;
+  day: string;
+  previousClose: number | null;
+}
+export interface PositionBook {
+  symbol: string;
+  name: string;
+  trades: Trade[];
+}
+export type PositionCommand = { type: 'position'; mode: Mode; symbol: string } & (
+  | { action: 'record'; name: string; trade: TradeInput; editId?: string; executionTime?: string }
+  | { action: 'delete' }
+);

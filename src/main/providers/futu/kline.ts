@@ -1,8 +1,8 @@
-import { chinaClock } from '../../shared/domain';
+import { chinaClock } from '../../../shared/domain';
 import { object } from './feed';
 import { classifyRequestError, unwrapBody } from './detail';
-import type { Adjustment, CandleBar, ChartPeriod, ChartQuery, KlinePage } from '../../shared/kline';
-import { autypeOf, historyKtype, isMinutePeriod, mergeBars, parseShanghaiTime, periodStart, validateBar } from '../../shared/kline';
+import type { Adjustment, CandleBar, ChartPeriod, ChartQuery, KlinePage } from '../../../shared/kline';
+import { autypeOf, historyKtype, isMinutePeriod, mergeBars, parseShanghaiTime, periodStart, validateBar } from '../../../shared/kline';
 
 type Raw = Record<string, unknown>;
 

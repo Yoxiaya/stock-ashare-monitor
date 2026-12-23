@@ -1,5 +1,5 @@
-import { chinaClock, quotePermissionDenied } from '../../shared/domain';
-import type { Connection, Quote } from '../../shared/domain';
+import { chinaClock, quotePermissionDenied } from '../../../shared/domain';
+import type { Connection, Quote } from '../../../shared/domain';
 
 export const openQuoteSocket = () => new WebSocket('wss://webapi-quote.futunn.com/ws');
 export const quoteAuth = (token: string) => ({ data: { auth_type: 'oauth2', authorization: 'Bearer ' + token } });

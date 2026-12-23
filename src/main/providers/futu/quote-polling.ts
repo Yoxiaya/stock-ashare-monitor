@@ -1,4 +1,4 @@
-import { quotePermissionDenied } from '../../shared/domain';
+import { quotePermissionDenied } from '../../../shared/domain';
 import { object } from './feed';
 
 const pollMs = 4_000;

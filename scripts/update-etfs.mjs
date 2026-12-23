@@ -14,6 +14,6 @@ for (const [code, , name] of rows) {
 }
 if (names.size < 1000 || !names.has('510300') || !names.has('159915')) throw new Error('基金名录不完整');
 const lines = [...names].sort().map(([code, name]) => '  ' + JSON.stringify(code) + ': ' + JSON.stringify(name) + ',');
-await writeFile(new URL('../src/renderer/etfs.ts', import.meta.url),
+await writeFile(new URL('../src/shared/data/etfs.ts', import.meta.url),
   '// 由 node scripts/update-etfs.mjs 生成，数据来源为天天基金。\nexport const etfs: Readonly<Record<string, string>> = {\n' + lines.join('\n') + '\n};\n');
 console.log(names.size);

@@ -15,13 +15,13 @@ const desktopEntries = {
   kline: 'src/shared/kline.ts',
   'demo-kline': 'src/shared/demo-kline.ts',
   'chart-prefs': 'src/shared/chart-prefs.ts',
-  futu: 'src/main/futu/feed.ts',
-  'quote-polling': 'src/main/futu/quote-polling.ts',
-  detail: 'src/main/futu/detail.ts',
-  permissions: 'src/main/futu/permissions.ts',
-  'push-test': 'src/main/futu/push-test.ts',
-  klines: 'src/main/futu/kline.ts',
-  'credential-store': 'src/main/futu/credential-store.ts',
+  futu: 'src/main/providers/futu/feed.ts',
+  'quote-polling': 'src/main/providers/futu/quote-polling.ts',
+  detail: 'src/main/providers/futu/detail.ts',
+  permissions: 'src/main/providers/futu/permissions.ts',
+  'push-test': 'src/main/providers/futu/push-test.ts',
+  klines: 'src/main/providers/futu/kline.ts',
+  'credential-store': 'src/main/providers/futu/credential-store.ts',
 };
 
 const staticFiles = {
@@ -29,7 +29,7 @@ const staticFiles = {
 };
 
 async function buildIcon(outdir) {
-  const svg = await readFile('src/main/assets/note.svg');
+  const svg = await readFile('assets/note.svg');
   const file = new Data.IconFile();
   for (const size of [16, 20, 24, 32, 40, 48, 64, 128, 256]) {
     const png = new Resvg(svg, { fitTo: { mode: 'width', value: size } }).render().asPng();
