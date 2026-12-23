@@ -6,6 +6,14 @@ Windows 本机使用的 Electron + React + TypeScript 小工具。富途云端 W
 
 > 行情更新受账号权限、快照间隔和网络状况影响。持仓与做 T 盈亏基于手工录入，仅供核对，请以券商成交记录和结算单为准。
 
+## 界面预览
+
+小窗下可查看持仓、补填交易费用，在 K 线上核对买卖点。以下截图来自独立的模拟环境，价格和持仓均为虚构数据。
+
+| 持仓 | 做 T 与费用 | K 线买卖点 |
+| --- | --- | --- |
+| ![持仓小窗](docs/screenshots/hold.png) | ![交易流水](docs/screenshots/history.png) | ![K 线悬浮明细](docs/screenshots/hover.png) |
+
 ## Windows 安装版
 
 从托盘右键退出旧版随笺，双击 `release/随笺-0.4.0-win-x64-Setup.exe`。安装程序使用中文向导，默认安装到当前用户的 `%LOCALAPPDATA%\Programs\随笺`，创建开始菜单入口，可取消桌面快捷方式。无需另外解压或安装 Node.js。当前安装包未签名。
