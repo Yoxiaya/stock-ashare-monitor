@@ -36,7 +36,11 @@ export function exponentialMovingAverage(closes: number[], period: number): (num
 }
 
 // BOLL(n, k)：中轨为 MA n，上下轨为中轨 ± k 倍总体标准差（窗口内全样本）。
-export function bollingerBands(closes: number[], period = 20, width = 2): {
+export function bollingerBands(
+  closes: number[],
+  period = 20,
+  width = 2,
+): {
   mid: (number | null)[];
   upper: (number | null)[];
   lower: (number | null)[];
@@ -70,9 +74,10 @@ export function onBalanceVolume(bars: KlineBarLike[]): number[] {
   for (let index = 0; index < bars.length; index++) {
     if (index > 0) {
       const change = bars[index].close - bars[index - 1].close;
-      const volume = typeof bars[index].volume === 'number' && Number.isFinite(bars[index].volume as number)
-        ? (bars[index].volume as number)
-        : null;
+      const volume =
+        typeof bars[index].volume === 'number' && Number.isFinite(bars[index].volume as number)
+          ? (bars[index].volume as number)
+          : null;
       if (volume != null) {
         if (change > 0) value += volume;
         else if (change < 0) value -= volume;
@@ -85,7 +90,12 @@ export function onBalanceVolume(bars: KlineBarLike[]): number[] {
 
 // MACD(12,26,9)：EMA 系数 2/(N+1)，首个收盘价初始化快慢 EMA，首个 DIF 初始化 DEA。
 // 柱值 = 2 × (DIF − DEA)，前 33 根隐藏（与主流软件对齐，DEA 需要 9 周期 EMA 预热）。
-export function macd(closes: number[], fastPeriod = 12, slowPeriod = 26, signalPeriod = 9): {
+export function macd(
+  closes: number[],
+  fastPeriod = 12,
+  slowPeriod = 26,
+  signalPeriod = 9,
+): {
   dif: (number | null)[];
   dea: (number | null)[];
   hist: (number | null)[];
@@ -153,7 +163,10 @@ function rsiValue(averageGain: number, averageLoss: number): number {
 }
 
 // KDJ(n,3,3)：RSV 区间为零取 50；K、D 初值 50，从第 n 根起更新；J = 3K − 2D，不裁剪。
-export function kdj(bars: KlineBarLike[], n = 9): { k: (number | null)[]; d: (number | null)[]; j: (number | null)[] } {
+export function kdj(
+  bars: KlineBarLike[],
+  n = 9,
+): { k: (number | null)[]; d: (number | null)[]; j: (number | null)[] } {
   const k: (number | null)[] = new Array(bars.length).fill(null);
   const d: (number | null)[] = new Array(bars.length).fill(null);
   const j: (number | null)[] = new Array(bars.length).fill(null);

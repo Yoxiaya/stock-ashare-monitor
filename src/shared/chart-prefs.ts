@@ -63,21 +63,33 @@ const bool = (value: unknown, fallback: boolean) => (typeof value === 'boolean' 
 // 逐项校验并回退：旧版本或损坏配置不影响其余字段。
 export function normalizeChartPrefs(raw: unknown): ChartPrefs {
   const source = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
-  const params = (typeof source.params === 'object' && source.params !== null ? source.params : {}) as Record<string, unknown>;
+  const params = (typeof source.params === 'object' && source.params !== null ? source.params : {}) as Record<
+    string,
+    unknown
+  >;
   const macd = Array.isArray(params.macd) ? params.macd : [];
   const kdj = Array.isArray(params.kdj) ? params.kdj : [];
   const boll = Array.isArray(params.boll) ? params.boll : [];
   const maPeriods = Array.isArray(source.maPeriods)
-    ? [...new Set(source.maPeriods
-        .filter((value): value is number => typeof value === 'number' && MA_CHOICES.includes(value)))]
-      .sort((a, b) => a - b)
+    ? [
+        ...new Set(
+          source.maPeriods.filter(
+            (value): value is number => typeof value === 'number' && MA_CHOICES.includes(value),
+          ),
+        ),
+      ].sort((a, b) => a - b)
     : defaultChartPrefs.maPeriods;
   const subs = Array.isArray(source.subs)
     ? source.subs
-      .map((item) => (typeof item === 'object' && item !== null ? (item as Record<string, unknown>).type : null))
-      .filter((type): type is SubIndicatorType => typeof type === 'string' && SUB_TYPES.includes(type as SubIndicatorType))
-      .slice(0, MAX_SUBS)
-      .map((type) => ({ type }))
+        .map(item =>
+          typeof item === 'object' && item !== null ? (item as Record<string, unknown>).type : null,
+        )
+        .filter(
+          (type): type is SubIndicatorType =>
+            typeof type === 'string' && SUB_TYPES.includes(type as SubIndicatorType),
+        )
+        .slice(0, MAX_SUBS)
+        .map(type => ({ type }))
     : defaultChartPrefs.subs;
   const period = isChartPeriod(source.period) ? source.period : defaultChartPrefs.period;
   return {
@@ -92,9 +104,10 @@ export function normalizeChartPrefs(raw: unknown): ChartPrefs {
     prevCloseLine: bool(source.prevCloseLine, defaultChartPrefs.prevCloseLine),
     highLowMarks: bool(source.highLowMarks, defaultChartPrefs.highLowMarks),
     formingBar: bool(source.formingBar, defaultChartPrefs.formingBar),
-    mainIndicator: source.mainIndicator === 'ema' || source.mainIndicator === 'boll' || source.mainIndicator === 'off'
-      ? source.mainIndicator
-      : 'ma',
+    mainIndicator:
+      source.mainIndicator === 'ema' || source.mainIndicator === 'boll' || source.mainIndicator === 'off'
+        ? source.mainIndicator
+        : 'ma',
     maPeriods: maPeriods.length ? maPeriods : defaultChartPrefs.maPeriods,
     subs: subs.length || (Array.isArray(source.subs) && !source.subs.length) ? subs : defaultChartPrefs.subs,
     params: {

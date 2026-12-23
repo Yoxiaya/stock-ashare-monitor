@@ -1,7 +1,24 @@
 import type { ChartQuery, KlinePage } from '../kline';
 import type { DailyProfit, PositionBook, PositionCommand, PositionPrefs } from '../positions';
 import type { ChartPrefs } from '../chart-prefs';
-import type { IntradayPoint, IntradaySeries, KlineSeries, Mode, Stock, Quote, Group, Connection, SortSettings, WindowLayout, DetailView, DetailTab, ChartTick, DetailChartResource, WatchSort, SortMode } from '../domain';
+import type {
+  IntradayPoint,
+  IntradaySeries,
+  KlineSeries,
+  Mode,
+  Stock,
+  Quote,
+  Group,
+  Connection,
+  SortSettings,
+  WindowLayout,
+  DetailView,
+  DetailTab,
+  ChartTick,
+  DetailChartResource,
+  WatchSort,
+  SortMode,
+} from '../domain';
 export interface ViewState {
   positions: PositionBook[];
   positionPrefs: PositionPrefs;
@@ -30,7 +47,7 @@ export interface ViewState {
 export const probeSymbols = ['SH.600519', 'SZ.000001'] as const;
 
 export interface ProbeSubscription {
-  symbol: typeof probeSymbols[number];
+  symbol: (typeof probeSymbols)[number];
   status: 'waiting' | 'pending' | 'accepted' | 'rejected';
   response?: string;
   frames: number;

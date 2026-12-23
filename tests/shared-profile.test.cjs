@@ -5,7 +5,7 @@ const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const assert = require('node:assert/strict');
 
-test('普通版和开发版双向读取相同的自选，不创建旧开发库', { skip: process.platform !== 'win32' }, () => {
+test('开发版与普通版共用自选，持仓保存失败可回滚并重试', { skip: process.platform !== 'win32' }, () => {
   const root = mkdtempSync(join(tmpdir(), 'suijian-profile-'));
   try {
     const env = { ...process.env, TEST_PROFILE_ROOT: root };
@@ -13,7 +13,11 @@ test('普通版和开发版双向读取相同的自选，不创建旧开发库',
     for (const step of ['normal', 'dev', 'verify']) {
       const args = [join(__dirname, 'fixtures', 'shared-profile.cjs')];
       if (step === 'dev') args.push('--ashare-monitor-dev');
-      execFileSync(require('electron'), args, { env: { ...env, TEST_STEP: step }, timeout: 20000, windowsHide: true });
+      execFileSync(require('electron'), args, {
+        env: { ...env, TEST_STEP: step },
+        timeout: 20000,
+        windowsHide: true,
+      });
       assert.equal(readFileSync(join(root, 'done'), 'utf8'), step);
     }
     assert.equal(existsSync(join(root, 'A股盯盘 Dev', 'monitor.sqlite')), false);

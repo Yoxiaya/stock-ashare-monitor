@@ -24,13 +24,15 @@ function signalApp(action) {
 }
 
 function launch() {
-  const processHandle = spawn(electron, [output, '--ashare-monitor-dev', ...electronArgs], { stdio: 'inherit' });
+  const processHandle = spawn(electron, [output, '--ashare-monitor-dev', ...electronArgs], {
+    stdio: 'inherit',
+  });
   child = processHandle;
-  processHandle.once('error', (error) => {
+  processHandle.once('error', error => {
     console.error('[dev] Electron 启动失败', error);
     void shutdown(1);
   });
-  processHandle.once('exit', (code) => {
+  processHandle.once('exit', code => {
     if (child === processHandle) child = undefined;
     if (!restarting && !stopping) void shutdown(code ?? 0);
   });
@@ -40,7 +42,9 @@ async function stopApp() {
   if (stopPending) return stopPending;
   const running = child;
   if (!running?.pid || running.exitCode !== null || running.signalCode !== null) return;
-  stopPending = requestStop(running).finally(() => { stopPending = undefined; });
+  stopPending = requestStop(running).finally(() => {
+    stopPending = undefined;
+  });
   return stopPending;
 }
 
@@ -63,7 +67,7 @@ async function shutdown(code = 0) {
   process.exitCode = code;
   clearTimeout(timer);
   watcher?.close();
-  await stopApp().catch((error) => console.error('[dev] Electron 退出失败', error));
+  await stopApp().catch(error => console.error('[dev] Electron 退出失败', error));
 }
 
 function debounce() {
@@ -74,7 +78,7 @@ function debounce() {
 async function rebuild() {
   if (rebuilding || stopping || !pending.size) return;
   rebuilding = true;
-  needsRestart ||= [...pending].some((file) => file.split(/[\\/]/, 1)[0] !== 'renderer');
+  needsRestart ||= [...pending].some(file => file.split(/[\\/]/, 1)[0] !== 'renderer');
   pending.clear();
   try {
     await buildProject(output, !needsRestart);
@@ -104,9 +108,15 @@ process.once('SIGINT', () => void shutdown());
 process.once('SIGTERM', () => void shutdown());
 
 await mkdir(output, { recursive: true });
-await writeFile(join(output, 'package.json'), JSON.stringify({
-  name: 'ashare-monitor-dev', productName: '随笺 Dev', version: '0.0.0', main: 'main.js',
-}));
+await writeFile(
+  join(output, 'package.json'),
+  JSON.stringify({
+    name: 'ashare-monitor-dev',
+    productName: '随笺 Dev',
+    version: '0.0.0',
+    main: 'main.js',
+  }),
+);
 await buildProject(output);
 
 if (!stopping) {
@@ -116,7 +126,7 @@ if (!stopping) {
     pending.add(file ?? '');
     debounce();
   });
-  watcher.on('error', (error) => {
+  watcher.on('error', error => {
     console.error('[dev] 无法监听源文件', error);
     void shutdown(1);
   });

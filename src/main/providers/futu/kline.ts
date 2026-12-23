@@ -2,7 +2,15 @@ import { chinaClock } from '../../../shared/domain';
 import { object } from './feed';
 import { classifyRequestError, unwrapBody } from './detail';
 import type { Adjustment, CandleBar, ChartPeriod, ChartQuery, KlinePage } from '../../../shared/kline';
-import { autypeOf, historyKtype, isMinutePeriod, mergeBars, parseShanghaiTime, periodStart, validateBar } from '../../../shared/kline';
+import {
+  autypeOf,
+  historyKtype,
+  isMinutePeriod,
+  mergeBars,
+  parseShanghaiTime,
+  periodStart,
+  validateBar,
+} from '../../../shared/kline';
 
 type Raw = Record<string, unknown>;
 
@@ -44,17 +52,35 @@ const backoffMaxMs = 10 * 60_000;
 const rateLimitDefaultMs = 60_000;
 
 const emptyEntry = (): CacheEntry => ({
-  bars: [], cursor: null, hasMore: false, fetchedAt: 0, day: '', confirmedClose: false, lastBefore: null,
-  seq: 0, blocked: false, attempts: 0, nextAttemptAt: 0, status: 'ready', note: '',
+  bars: [],
+  cursor: null,
+  hasMore: false,
+  fetchedAt: 0,
+  day: '',
+  confirmedClose: false,
+  lastBefore: null,
+  seq: 0,
+  blocked: false,
+  attempts: 0,
+  nextAttemptAt: 0,
+  status: 'ready',
+  note: '',
 });
 
 // 解析官方 kline_list：时间/数值/OHLC 校验，升序去重；日线及以上排除未收盘的当天。
-export function parseKlineBars(data: unknown, period: ChartPeriod, today: string, todayClosed: boolean): CandleBar[] {
+export function parseKlineBars(
+  data: unknown,
+  period: ChartPeriod,
+  today: string,
+  todayClosed: boolean,
+): CandleBar[] {
   const rawList = (data as Raw)?.kline_list;
   const list = Array.isArray(rawList) ? rawList : [];
   const precision = object(data).volume_precision ?? 0;
-  const scale = typeof precision === 'number' && Number.isInteger(precision) && precision >= 0 && precision <= 12
-    ? 10 ** precision : null;
+  const scale =
+    typeof precision === 'number' && Number.isInteger(precision) && precision >= 0 && precision <= 12
+      ? 10 ** precision
+      : null;
   const byTime = new Map<number, CandleBar>();
   for (const item of list) {
     const row = object(item);
@@ -62,21 +88,45 @@ export function parseKlineBars(data: unknown, period: ChartPeriod, today: string
     const open = typeof row.open === 'number' && Number.isFinite(row.open) && row.open > 0 ? row.open : null;
     const high = typeof row.high === 'number' && Number.isFinite(row.high) && row.high > 0 ? row.high : null;
     const low = typeof row.low === 'number' && Number.isFinite(row.low) && row.low > 0 ? row.low : null;
-    const close = typeof row.close === 'number' && Number.isFinite(row.close) && row.close > 0 ? row.close : null;
-    if (moment === null || !Number.isFinite(moment) || open === null || high === null || low === null || close === null) continue;
-    const volume = typeof row.volume === 'number' && Number.isFinite(row.volume) && row.volume >= 0 && scale ? row.volume / scale : null;
-    const turnover = typeof row.turnover === 'number' && Number.isFinite(row.turnover) && row.turnover >= 0 ? row.turnover : null;
-    const prevClose = typeof row.last_close === 'number' && Number.isFinite(row.last_close) && row.last_close > 0 ? row.last_close : null;
-    const turnoverRate = typeof row.turnover_rate === 'number' && Number.isFinite(row.turnover_rate) && row.turnover_rate !== 0
-      ? row.turnover_rate
-      : null;
+    const close =
+      typeof row.close === 'number' && Number.isFinite(row.close) && row.close > 0 ? row.close : null;
+    if (
+      moment === null ||
+      !Number.isFinite(moment) ||
+      open === null ||
+      high === null ||
+      low === null ||
+      close === null
+    )
+      continue;
+    const volume =
+      typeof row.volume === 'number' && Number.isFinite(row.volume) && row.volume >= 0 && scale
+        ? row.volume / scale
+        : null;
+    const turnover =
+      typeof row.turnover === 'number' && Number.isFinite(row.turnover) && row.turnover >= 0
+        ? row.turnover
+        : null;
+    const prevClose =
+      typeof row.last_close === 'number' && Number.isFinite(row.last_close) && row.last_close > 0
+        ? row.last_close
+        : null;
+    const turnoverRate =
+      typeof row.turnover_rate === 'number' && Number.isFinite(row.turnover_rate) && row.turnover_rate !== 0
+        ? row.turnover_rate
+        : null;
     const tradingDate = chinaClock(moment).date;
     if (!isMinutePeriod(period) && tradingDate === today && !todayClosed) continue;
     const bar = validateBar({
       time: periodStart(period, moment),
       tradingDate,
-      open, high, low, close,
-      volume, turnover, prevClose,
+      open,
+      high,
+      low,
+      close,
+      volume,
+      turnover,
+      prevClose,
       turnoverRate,
       completed: isMinutePeriod(period) ? true : tradingDate !== today || todayClosed,
     });
@@ -181,16 +231,24 @@ export class KlineService {
         const pagination = object(object(body).pagination);
         const token = pagination.next_page_token;
         const nextTime = Number(data.next_time);
-        const cursor = typeof token === 'string' && token ? { page_token: token }
-          : Number.isSafeInteger(nextTime) && nextTime > 0 ? { next_time: String(nextTime) } : null;
-        const fullPage = Array.isArray(data.kline_list) && data.kline_list.length >= Math.min(Math.max(query.count, 20), 370);
+        const cursor =
+          typeof token === 'string' && token
+            ? { page_token: token }
+            : Number.isSafeInteger(nextTime) && nextTime > 0
+              ? { next_time: String(nextTime) }
+              : null;
+        const fullPage =
+          Array.isArray(data.kline_list) &&
+          data.kline_list.length >= Math.min(Math.max(query.count, 20), 370);
         // 刷新时新数据覆盖重叠区间；历史分页时旧页先放入，已有较新数据保持优先。
         const beforeCount = entry.bars.length;
         entry.bars = query.before !== undefined ? mergeBars(bars, entry.bars) : mergeBars(entry.bars, bars);
         // 刷新首页时不能覆盖已经翻到更早位置的游标。
         if (query.before !== undefined || !beforeCount || (bars[0] && bars[0].time <= entry.bars[0].time)) {
           entry.cursor = cursor;
-          entry.hasMore = pagination.has_more !== false && (!!cursor || fullPage) &&
+          entry.hasMore =
+            pagination.has_more !== false &&
+            (!!cursor || fullPage) &&
             (query.before === undefined || entry.bars.length > beforeCount);
         }
         if (entry.bars.length >= CACHE_BARS) {
@@ -283,7 +341,12 @@ export class KlineService {
     const now = this.hooks.now();
     const epoch = this.epoch;
     const entry = this.cache.get(this.key(this.viewing.symbol, this.viewing.period, this.viewing.adjustment));
-    if (entry && epoch === this.epoch && !this.paused(entry, now) && now - entry.fetchedAt >= minuteRefreshMs) {
+    if (
+      entry &&
+      epoch === this.epoch &&
+      !this.paused(entry, now) &&
+      now - entry.fetchedAt >= minuteRefreshMs
+    ) {
       // 非交易时段停止高频刷新（校准仍由下面的 cur-kline 分支在交易时段处理）。
       if (!ctx.trading && (entry.confirmedClose || !this.hooks.todayClosed())) return;
       this.load(entry, { ...this.viewing, refresh: false }, true);
@@ -296,18 +359,32 @@ export class KlineService {
       this.curKlinePending = (async () => {
         try {
           const body = await this.hooks.request(viewing.symbol + '/cur-kline', {
-            num: '1', ktype: String(historyKtype(viewing.period)), autype: viewing.adjustment === 'forward' ? '3' : '0',
+            num: '1',
+            ktype: String(historyKtype(viewing.period)),
+            autype: viewing.adjustment === 'forward' ? '3' : '0',
           });
           if (epoch !== this.epoch || viewing !== this.viewing) return;
           const rows = unwrapBody(body).kline_list;
           const row = object(Array.isArray(rows) ? rows.at(-1) : null);
           const price = row.close_price;
           const time = parseShanghaiTime(row.time_key);
-          if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0 ||
-              time == null || !Number.isFinite(time) || periodStart(viewing.period, time) !== periodStart(viewing.period, this.hooks.now())) return;
+          if (
+            typeof price !== 'number' ||
+            !Number.isFinite(price) ||
+            price <= 0 ||
+            time == null ||
+            !Number.isFinite(time) ||
+            periodStart(viewing.period, time) !== periodStart(viewing.period, this.hooks.now())
+          )
+            return;
           this.hooks.onCurrentBar?.(viewing.symbol, price, time);
         } catch (error) {
-          if (epoch === this.epoch && viewing === this.viewing && classifyRequestError(error).kind === 'denied') this.curKlineDenied = true;
+          if (
+            epoch === this.epoch &&
+            viewing === this.viewing &&
+            classifyRequestError(error).kind === 'denied'
+          )
+            this.curKlineDenied = true;
         } finally {
           if (epoch === this.epoch) this.curKlinePending = undefined;
         }
@@ -319,13 +396,19 @@ export class KlineService {
 
 function shiftDay(date: string, days: number): string {
   return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
   }).format(new Date(Date.parse(date + 'T00:00:00+08:00') + days * 86_400_000));
 }
 
 function fullClock(at: number): string {
   const clock = new Intl.DateTimeFormat('zh-CN', {
-    timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    timeZone: 'Asia/Shanghai',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
   });
   return clock.format(at);
 }

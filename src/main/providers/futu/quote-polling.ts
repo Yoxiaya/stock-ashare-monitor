@@ -22,10 +22,15 @@ export class QuotePolling {
   take(subscriptions: Record<string, string>, trading: boolean, now: number) {
     if (!this.ready(now)) return [];
     // 只在首次被拒时允许盘外补查。优先处理等待最久的股票，避免大列表尾部一直轮不到。
-    const due = Object.keys(subscriptions).filter(symbol => {
-      const nextAt = this.next.get(symbol);
-      return subscriptions[symbol] === quotePermissionDenied && (nextAt == null || (trading && now >= nextAt));
-    }).sort((a, b) => (this.next.get(a) ?? 0) - (this.next.get(b) ?? 0)).slice(0, maxBatch);
+    const due = Object.keys(subscriptions)
+      .filter(symbol => {
+        const nextAt = this.next.get(symbol);
+        return (
+          subscriptions[symbol] === quotePermissionDenied && (nextAt == null || (trading && now >= nextAt))
+        );
+      })
+      .sort((a, b) => (this.next.get(a) ?? 0) - (this.next.get(b) ?? 0))
+      .slice(0, maxBatch);
     for (const symbol of due) this.next.set(symbol, now + pollMs);
     return due;
   }
@@ -42,12 +47,18 @@ export class QuotePolling {
   async read(response: Response, now = Date.now) {
     const body = response.ok ? object(await response.json()) : {};
     const code = body.ret_code ?? body.code;
-    if (response.status === 429 || code === -11 || code === -13 || object(body.error).code === 'rate_limited') {
+    if (
+      response.status === 429 ||
+      code === -11 ||
+      code === -13 ||
+      object(body.error).code === 'rate_limited'
+    ) {
       const seconds = Number(response.headers.get('Retry-After'));
       const wait = Number.isSafeInteger(seconds) && seconds > 0 ? Math.max(pollMs, seconds * 1000) : retryMs;
       this.blockedUntil = Math.max(this.blockedUntil, now() + wait);
     }
-    if (!response.ok || code !== 0 || object(body.error).code === 'rate_limited') throw new Error('行情查询失败');
+    if (!response.ok || code !== 0 || object(body.error).code === 'rate_limited')
+      throw new Error('行情查询失败');
     return object(body.data);
   }
 }

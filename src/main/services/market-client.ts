@@ -9,13 +9,13 @@ async function requestQuote(path: string, params: Record<string, string>, codeLi
   target.search = new URLSearchParams(params).toString();
   return fetch(target, {
     method: codeList ? 'POST' : 'GET',
-    headers: { Authorization: 'Bearer ' + await getToken(), 'Content-Type': 'application/json' },
+    headers: { Authorization: 'Bearer ' + (await getToken()), 'Content-Type': 'application/json' },
     body: codeList ? JSON.stringify({ code_list: codeList }) : undefined,
     signal: AbortSignal.timeout(12_000),
   });
 }
 export async function getFutu(path: string, params: Record<string, string>, codeList?: string[]) {
- const response = await requestQuote(path,params,codeList);
+  const response = await requestQuote(path, params, codeList);
   if (path === 'stock-quote') return quotePolling.read(response);
   if (!response.ok) throw new Error('行情查询失败');
   const result = object(await response.json());
@@ -24,10 +24,13 @@ export async function getFutu(path: string, params: Record<string, string>, code
 }
 
 export async function detailRequest(path: string, params: Record<string, string>, codeList?: string[]) {
- const response = await requestQuote(path,params,codeList);
+  const response = await requestQuote(path, params, codeList);
   if (!response.ok) {
     const retryAfter = Number(response.headers.get('retry-after'));
-    throw httpFailure(response.status, Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : undefined);
+    throw httpFailure(
+      response.status,
+      Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : undefined,
+    );
   }
   return response.json();
 }

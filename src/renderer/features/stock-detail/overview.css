@@ -1,0 +1,89 @@
+.detail-actions,
+.focus-head,
+.selected,
+.price-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.detail-actions,
+.focus-head {
+  justify-content: space-between;
+}
+.detail-actions {
+  padding: 8px 11px;
+  border-bottom: 1px solid var(--line);
+}
+.focus-head {
+  padding: 8px 11px 0;
+  align-items: start;
+}
+.selected {
+  flex-wrap: wrap;
+}
+.selected h2 {
+  font-size: 14px;
+}
+.tag,
+.focus-meta {
+  color: var(--muted);
+  font-size: 10px;
+}
+.focus-meta {
+  display: grid;
+  text-align: right;
+  gap: 4px;
+  flex: none;
+}
+.price-line {
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.price-change {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 11px;
+  font-weight: 650;
+}
+#focus-price {
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+#focus-change {
+  font-weight: 650;
+}
+.chart-wrap {
+  height: 83px;
+  position: relative;
+  margin: 6px 10px;
+}
+#chart-empty,
+#kline-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  color: var(--muted);
+  pointer-events: none;
+}
+.quote-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 7px 11px;
+  border-block: 1px solid var(--line);
+}
+.quote-stat {
+  display: grid;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.quote-stat strong {
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+}

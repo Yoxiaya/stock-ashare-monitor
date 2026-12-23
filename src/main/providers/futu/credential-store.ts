@@ -9,9 +9,16 @@ export interface SavedGrant {
 }
 
 export function parseSavedGrant(value: unknown): SavedGrant {
-  if (typeof value !== 'object' || value === null ||
-      !('clientId' in value) || typeof value.clientId !== 'string' || !value.clientId ||
-      !('refreshToken' in value) || typeof value.refreshToken !== 'string' || !value.refreshToken) {
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    !('clientId' in value) ||
+    typeof value.clientId !== 'string' ||
+    !value.clientId ||
+    !('refreshToken' in value) ||
+    typeof value.refreshToken !== 'string' ||
+    !value.refreshToken
+  ) {
     throw new Error('凭据内容无效。');
   }
   return { clientId: value.clientId, refreshToken: value.refreshToken };
@@ -31,15 +38,28 @@ $result = [System.Security.Cryptography.ProtectedData]::${action}(
   const systemRoot = process.env.SystemRoot ?? 'C:\\Windows';
   const powershell = join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   return new Promise((resolve, reject) => {
-    const child = execFile(powershell, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', encoded], {
-      windowsHide: true, timeout: 10_000, maxBuffer: 64 * 1024,
-    }, (error, stdout) => {
-      if (error || !stdout.trim()) {
-        reject(new Error(action === 'Protect' ? '无法使用 Windows 加密富途授权。' : '当前 Windows 用户无法解密富途授权。'));
-        return;
-      }
-      resolve(Buffer.from(stdout.trim(), 'base64'));
-    });
+    const child = execFile(
+      powershell,
+      ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', encoded],
+      {
+        windowsHide: true,
+        timeout: 10_000,
+        maxBuffer: 64 * 1024,
+      },
+      (error, stdout) => {
+        if (error || !stdout.trim()) {
+          reject(
+            new Error(
+              action === 'Protect'
+                ? '无法使用 Windows 加密富途授权。'
+                : '当前 Windows 用户无法解密富途授权。',
+            ),
+          );
+          return;
+        }
+        resolve(Buffer.from(stdout.trim(), 'base64'));
+      },
+    );
     child.stdin?.on('error', (error: NodeJS.ErrnoException) => {
       if (error.code !== 'EPIPE') reject(new Error('无法读写 Windows 凭据服务。'));
     });
@@ -90,7 +110,7 @@ export class WindowsGrantStore {
         return grant;
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-        return await this.load() ?? grant;
+        return (await this.load()) ?? grant;
       }
     } catch {
       throw new Error('无法将富途授权保存到本地。');

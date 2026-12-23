@@ -9,7 +9,11 @@ export type SortPage = 'watch' | 'groups' | 'members';
 export type SortMode = 'custom' | 'change-asc' | 'change-desc';
 export type WatchColumn = 'name' | 'price' | 'delta' | 'change';
 export type WatchSort = 'custom' | `${WatchColumn}-${'asc' | 'desc'}`;
-export interface SortSettings { watch: WatchSort; groups: SortMode; members: SortMode }
+export interface SortSettings {
+  watch: WatchSort;
+  groups: SortMode;
+  members: SortMode;
+}
 
 export function validSort(page: SortPage, mode: unknown): mode is WatchSort {
   if (page !== 'watch' && page !== 'groups' && page !== 'members') return false;
@@ -34,7 +38,8 @@ export function sortWatch(stocks: Stock[], quotes: Record<string, Quote>, mode: 
     return mode.startsWith('delta-') ? quoteChangeAmount(q) : quoteValue(q, 'change');
   };
   return [...stocks].sort((a, b) => {
-    if (mode.startsWith('name-')) return direction * compareNames(a.name || a.symbol.slice(3), b.name || b.symbol.slice(3));
+    if (mode.startsWith('name-'))
+      return direction * compareNames(a.name || a.symbol.slice(3), b.name || b.symbol.slice(3));
     const left = value(a);
     const right = value(b);
     if (left == null) return right == null ? 0 : 1;
@@ -133,7 +138,12 @@ export interface DetailSnapshotData {
   change60: number | null;
 }
 
-export interface IntradayPoint { t: number; p: number; volume?: number; average?: number }
+export interface IntradayPoint {
+  t: number;
+  p: number;
+  volume?: number;
+  average?: number;
+}
 export interface IntradaySeries {
   date: string;
   prevClose: number | null;
@@ -175,13 +185,23 @@ export * from './contracts/desktop';
 export const staleAfter = 45_000;
 export const quotePermissionDenied = '行情权限不足';
 const exchangeTime = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
-  hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short',
+  timeZone: 'Asia/Shanghai',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  weekday: 'short',
 });
 
 export function chinaClock(at: number) {
   const p = Object.fromEntries(exchangeTime.formatToParts(at).map(({ type, value }) => [type, value]));
-  return { date: p.year + '-' + p.month + '-' + p.day, minute: Number(p.hour) * 60 + Number(p.minute), weekend: ['Sat', 'Sun'].includes(p.weekday) };
+  return {
+    date: p.year + '-' + p.month + '-' + p.day,
+    minute: Number(p.hour) * 60 + Number(p.minute),
+    weekend: ['Sat', 'Sun'].includes(p.weekday),
+  };
 }
 
 export function sessionStatus(at: number, tradingDay: boolean | null) {
@@ -215,7 +235,7 @@ export function normalizeSymbol(input: string): string {
 export function quoteValue(quote: Quote, metric: Metric): number | null {
   if (metric === 'price') return quote.price;
   if (!quote.prevClose || quote.prevClose <= 0) return null;
-  return Math.round(((quote.price / quote.prevClose - 1) * 100) * 1e6) / 1e6;
+  return Math.round((quote.price / quote.prevClose - 1) * 100 * 1e6) / 1e6;
 }
 
 export function quoteChangeAmount(quote: Quote): number | null {
@@ -241,8 +261,12 @@ export function equalWeightChange(symbols: string[], quotes: Record<string, Quot
 export class Crossings {
   private readonly previous = new Map<string, { value: number; at: number }>();
 
-  clear() { this.previous.clear(); }
-  forget(id: string) { this.previous.delete(id); }
+  clear() {
+    this.previous.clear();
+  }
+  forget(id: string) {
+    this.previous.delete(id);
+  }
 
   update(rule: Rule, quote: Quote, now: number): number | null {
     if (quote.snapshot) return null;
@@ -253,9 +277,16 @@ export class Crossings {
     }
     const previous = this.previous.get(rule.id);
     this.previous.set(rule.id, { value, at: quote.at });
-    if (!previous || quote.at - previous.at > staleAfter || chinaClock(previous.at).date !== chinaClock(quote.at).date) return null;
-    if (rule.direction === 'above' && previous.value < rule.threshold && value >= rule.threshold) return value;
-    if (rule.direction === 'below' && previous.value > rule.threshold && value <= rule.threshold) return value;
+    if (
+      !previous ||
+      quote.at - previous.at > staleAfter ||
+      chinaClock(previous.at).date !== chinaClock(quote.at).date
+    )
+      return null;
+    if (rule.direction === 'above' && previous.value < rule.threshold && value >= rule.threshold)
+      return value;
+    if (rule.direction === 'below' && previous.value > rule.threshold && value <= rule.threshold)
+      return value;
     return null;
   }
 }

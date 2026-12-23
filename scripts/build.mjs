@@ -45,21 +45,25 @@ export async function buildProject(outdir, rendererOnly = false) {
   const renderer = build({
     entryPoints: ['src/renderer/index.tsx'],
     jsx: 'automatic',
-    define: { 'process.env.NODE_ENV': JSON.stringify(outdir.endsWith('dist-dev') ? 'development' : 'production') },
+    define: {
+      'process.env.NODE_ENV': JSON.stringify(outdir.endsWith('dist-dev') ? 'development' : 'production'),
+    },
     minify: !outdir.endsWith('dist-dev'),
     bundle: true,
     platform: 'browser',
     target: 'chrome130',
     outfile: join(outdir, 'renderer.js'),
   });
-  const desktop = rendererOnly ? undefined : build({
-    entryPoints: desktopEntries,
-    bundle: true,
-    platform: 'node',
-    target: 'node24',
-    external: ['electron'],
-    outdir,
-  });
+  const desktop = rendererOnly
+    ? undefined
+    : build({
+        entryPoints: desktopEntries,
+        bundle: true,
+        platform: 'node',
+        target: 'node24',
+        external: ['electron'],
+        outdir,
+      });
   const results = await Promise.allSettled([renderer, desktop]);
   for (const result of results) {
     if (result.status === 'rejected') throw result.reason;
@@ -69,4 +73,5 @@ export async function buildProject(outdir, rendererOnly = false) {
   await Promise.all(Object.entries(staticFiles).map(([name, source]) => cp(source, join(outdir, name))));
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await buildProject('dist');
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url))
+  await buildProject('dist');

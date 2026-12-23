@@ -1,5 +1,23 @@
-import { AreaSeries, CandlestickSeries, HistogramSeries, LineSeries, LineStyle, createChart, createSeriesMarkers } from 'lightweight-charts';
-import type { IChartApi, IPriceLine, ISeriesApi, ISeriesMarkersPluginApi, LogicalRange, MouseEventParams, SeriesMarker, Time, UTCTimestamp } from 'lightweight-charts';
+import {
+  AreaSeries,
+  CandlestickSeries,
+  HistogramSeries,
+  LineSeries,
+  LineStyle,
+  createChart,
+  createSeriesMarkers,
+} from 'lightweight-charts';
+import type {
+  IChartApi,
+  IPriceLine,
+  ISeriesApi,
+  ISeriesMarkersPluginApi,
+  LogicalRange,
+  MouseEventParams,
+  SeriesMarker,
+  Time,
+  UTCTimestamp,
+} from 'lightweight-charts';
 import type { CandleBar, ChartPeriod } from '../../../shared/kline';
 import { percent } from '../../format';
 import { chartChange, chartTimeSeconds } from '../../../shared/kline';
@@ -7,20 +25,42 @@ import type { ChartPrefs } from '../../../shared/chart-prefs';
 import { candleOptions, chartOptions, palette, toChartTime } from './theme';
 
 export type SubKind = 'vol' | 'macd' | 'kdj' | 'rsi' | 'obv';
-export interface LinePoints { id: string; label: string; color: string; data: Array<{ time: Time; value: number }> }
-export interface HistPoints { id: string; color: string; data: Array<{ time: Time; value: number; color?: string }> }
+export interface LinePoints {
+  id: string;
+  label: string;
+  color: string;
+  data: Array<{ time: Time; value: number }>;
+}
+export interface HistPoints {
+  id: string;
+  color: string;
+  data: Array<{ time: Time; value: number; color?: string }>;
+}
 export interface SubSpec {
   kind: SubKind;
   histograms: HistPoints[];
   lines: LinePoints[];
   guides: Array<{ price: number; color: string; label: string }>;
 }
-export interface PriceLineSpec { id: string; price: number; color: string; label: string; dashed: boolean; axisLabel: boolean }
+export interface PriceLineSpec {
+  id: string;
+  price: number;
+  color: string;
+  label: string;
+  dashed: boolean;
+  axisLabel: boolean;
+}
 
 export interface ControllerHooks {
   onLegend(params: MouseEventParams<Time> | null): void;
   onRange(range: LogicalRange | null, lastIndex: number): void;
-  onContext(info: { x: number; y: number; price: number | null; lineId: string | null; lineKind: 'hline' | null }): void;
+  onContext(info: {
+    x: number;
+    y: number;
+    price: number | null;
+    lineId: string | null;
+    lineKind: 'hline' | null;
+  }): void;
   onHLineDrag(id: string, price: number): void;
   onPlotDoubleClick(): void;
 }
@@ -52,10 +92,22 @@ export class ChartController {
   private disposed = false;
   private small: boolean;
 
-  constructor(readonly container: HTMLElement, private prefs: ChartPrefs, small: boolean, private readonly hooks: ControllerHooks, private readonly digits = 2) {
+  constructor(
+    readonly container: HTMLElement,
+    private prefs: ChartPrefs,
+    small: boolean,
+    private readonly hooks: ControllerHooks,
+    private readonly digits = 2,
+  ) {
     this.small = small;
-    this.chart = createChart(container, { ...chartOptions(prefs, small), width: container.clientWidth, height: container.clientHeight });
-    this.chart.subscribeCrosshairMove((params) => this.hooks.onLegend(this.disposed || !this.prefs.crosshair || !params.point ? null : params));
+    this.chart = createChart(container, {
+      ...chartOptions(prefs, small),
+      width: container.clientWidth,
+      height: container.clientHeight,
+    });
+    this.chart.subscribeCrosshairMove(params =>
+      this.hooks.onLegend(this.disposed || !this.prefs.crosshair || !params.point ? null : params),
+    );
     this.chart.timeScale().subscribeVisibleLogicalRangeChange((range: LogicalRange | null) => {
       if (this.disposed) return;
       const lastIndex = this.bars.length - 1;
@@ -75,20 +127,34 @@ export class ChartController {
   }
 
   private rebuildMain(kind: 'candles' | 'area') {
-    if (this.candles) { this.chart.removeSeries(this.candles); this.candles = undefined; }
-    if (this.area) { this.chart.removeSeries(this.area); this.area = undefined; }
+    if (this.candles) {
+      this.chart.removeSeries(this.candles);
+      this.candles = undefined;
+    }
+    if (this.area) {
+      this.chart.removeSeries(this.area);
+      this.area = undefined;
+    }
     for (const series of this.overlays.values()) this.chart.removeSeries(series);
     this.overlays.clear();
     this.markers = undefined;
     if (kind === 'candles') {
       this.candles = this.chart.addSeries(CandlestickSeries, candleOptions(this.prefs, this.digits), 0);
-
     } else {
-      this.area = this.chart.addSeries(AreaSeries, {
-        priceScaleId: 'left', lineColor: palette.accent, topColor: '#8DBBFF3B', bottomColor: '#8DBBFF03', lineWidth: 2,
-        priceLineVisible: false, lastValueVisible: false,
-        priceFormat: { type: 'price', precision: this.digits, minMove: 10 ** -this.digits },
-      }, 0);
+      this.area = this.chart.addSeries(
+        AreaSeries,
+        {
+          priceScaleId: 'left',
+          lineColor: palette.accent,
+          topColor: '#8DBBFF3B',
+          bottomColor: '#8DBBFF03',
+          lineWidth: 2,
+          priceLineVisible: false,
+          lastValueVisible: false,
+          priceFormat: { type: 'price', precision: this.digits, minMove: 10 ** -this.digits },
+        },
+        0,
+      );
     }
     this.markers = createSeriesMarkers(this.main!, [], { autoScale: false });
     // 主图系列重建后，价格线与副图一并重建（由后续 render*/setSubs 调用恢复）。
@@ -105,24 +171,33 @@ export class ChartController {
       return;
     }
     const priceFormat = {
-      type: 'custom' as const, minMove: 10 ** -this.digits,
+      type: 'custom' as const,
+      minMove: 10 ** -this.digits,
       formatter: (price: number) => percent(chartChange(price, base)?.pct ?? null),
       tickmarksFormatter: (prices: number[]) => {
         const values = prices.map(price => chartChange(price, base)?.pct ?? null);
         const labels = values.map(percent);
         if (new Set(labels).size === labels.length) return labels;
-        return values.map(value => value == null ? '—' : (value > 0 ? '+' : '') + value.toFixed(4) + '%');
+        return values.map(value => (value == null ? '—' : (value > 0 ? '+' : '') + value.toFixed(4) + '%'));
       },
     };
     if (!this.percentAxis) {
-      this.percentAxis = this.chart.addSeries(LineSeries, {
-        priceScaleId: 'right', lineVisible: false, crosshairMarkerVisible: false,
-        priceLineVisible: false, lastValueVisible: false, priceFormat,
-        autoscaleInfoProvider: () => {
-          const range = this.chart.priceScale('left').getVisibleRange();
-          return range ? { priceRange: { minValue: range.from, maxValue: range.to } } : null;
+      this.percentAxis = this.chart.addSeries(
+        LineSeries,
+        {
+          priceScaleId: 'right',
+          lineVisible: false,
+          crosshairMarkerVisible: false,
+          priceLineVisible: false,
+          lastValueVisible: false,
+          priceFormat,
+          autoscaleInfoProvider: () => {
+            const range = this.chart.priceScale('left').getVisibleRange();
+            return range ? { priceRange: { minValue: range.from, maxValue: range.to } } : null;
+          },
         },
-      }, 0);
+        0,
+      );
     } else if (base !== this.percentBase) {
       this.percentAxis.applyOptions({ priceFormat });
     }
@@ -136,7 +211,7 @@ export class ChartController {
     this.period = 'intraday';
     if (!this.area) this.rebuildMain('area');
     // 分时保留秒级时间精度（每两秒一个报价点），截断到分钟会让同分钟的点塌缩成竖线。
-    const data = points.map((point) => ({
+    const data = points.map(point => ({
       time: Math.floor(chartTimeSeconds(point.t) / 1000) as UTCTimestamp,
       value: point.p,
     }));
@@ -152,16 +227,25 @@ export class ChartController {
     this.period = period;
     if (!this.candles) this.rebuildMain('candles');
     const last = bars.at(-1);
-    const incremental = last && !last.completed && this.bars.length > 0 &&
+    const incremental =
+      last &&
+      !last.completed &&
+      this.bars.length > 0 &&
       (bars.length === this.bars.length || bars.length === this.bars.length + 1) &&
-      bars.at(-2) === this.bars[bars.length - 2] && last.time >= this.bars.at(-1)!.time;
+      bars.at(-2) === this.bars[bars.length - 2] &&
+      last.time >= this.bars.at(-1)!.time;
     this.bars = bars;
     if (incremental) this.candles!.update(this.mapCandle(last));
     else this.candles!.setData(bars.map(bar => this.mapCandle(bar)));
     const axisBars = incremental && this.percentBase === prevClose ? [last] : bars;
-    this.syncPercentAxis(prevClose, axisBars.map(bar => ({
-      time: toChartTime(period, bar.time, bar.tradingDate), value: bar.close,
-    })), incremental);
+    this.syncPercentAxis(
+      prevClose,
+      axisBars.map(bar => ({
+        time: toChartTime(period, bar.time, bar.tradingDate),
+        value: bar.close,
+      })),
+      incremental,
+    );
     this.lastPrice = last?.close ?? 0;
     this.syncReferenceLines(prevClose, prefs.priceLine);
     this.syncMarkers();
@@ -170,7 +254,10 @@ export class ChartController {
   private mapCandle(bar: CandleBar): { time: Time; open: number; high: number; low: number; close: number } {
     return {
       time: toChartTime(this.period, bar.time, bar.tradingDate) as Time,
-      open: bar.open, high: bar.high, low: bar.low, close: bar.close,
+      open: bar.open,
+      high: bar.high,
+      low: bar.low,
+      close: bar.close,
     };
   }
 
@@ -181,13 +268,21 @@ export class ChartController {
       seen.add(line.id);
       let series = this.overlays.get(line.id);
       if (!series) {
-        series = this.chart.addSeries(LineSeries, {
-          priceScaleId: 'left', color: line.color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false,
-          crosshairMarkerVisible: false,
-        }, 0);
+        series = this.chart.addSeries(
+          LineSeries,
+          {
+            priceScaleId: 'left',
+            color: line.color,
+            lineWidth: 1,
+            priceLineVisible: false,
+            lastValueVisible: false,
+            crosshairMarkerVisible: false,
+          },
+          0,
+        );
         this.overlays.set(line.id, series);
       }
-      series.setData(line.data.map((point) => ({ time: point.time, value: point.value })));
+      series.setData(line.data.map(point => ({ time: point.time, value: point.value })));
       series.applyOptions({ color: line.color });
     }
     for (const [id, series] of [...this.overlays]) {
@@ -210,25 +305,46 @@ export class ChartController {
       let paneIndex = 1;
       for (const spec of specs) {
         for (const hist of spec.histograms) {
-          const series = this.chart.addSeries(HistogramSeries, {
-            color: hist.color, priceLineVisible: false, lastValueVisible: false,
-            priceFormat: spec.kind === 'vol' ? { type: 'volume', precision: 0 } : { type: 'price', precision: 2, minMove: 0.01 },
-          }, paneIndex);
+          const series = this.chart.addSeries(
+            HistogramSeries,
+            {
+              color: hist.color,
+              priceLineVisible: false,
+              lastValueVisible: false,
+              priceFormat:
+                spec.kind === 'vol'
+                  ? { type: 'volume', precision: 0 }
+                  : { type: 'price', precision: 2, minMove: 0.01 },
+            },
+            paneIndex,
+          );
           series.setData(hist.data);
           this.subSeries.push(series);
         }
         for (const line of spec.lines) {
-          const series = this.chart.addSeries(LineSeries, {
-            color: line.color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
-          }, paneIndex);
+          const series = this.chart.addSeries(
+            LineSeries,
+            {
+              color: line.color,
+              lineWidth: 1,
+              priceLineVisible: false,
+              lastValueVisible: false,
+              crosshairMarkerVisible: false,
+            },
+            paneIndex,
+          );
           series.setData(line.data);
           this.subSeries.push(series);
         }
         const anchor = this.subSeries[this.subSeries.length - spec.lines.length - spec.histograms.length];
         for (const guide of spec.guides) {
           anchor?.createPriceLine({
-            price: guide.price, color: guide.color, lineWidth: 1, lineStyle: LineStyle.Dashed,
-            axisLabelVisible: false, title: guide.label,
+            price: guide.price,
+            color: guide.color,
+            lineWidth: 1,
+            lineStyle: LineStyle.Dashed,
+            axisLabelVisible: false,
+            title: guide.label,
           });
         }
         paneIndex++;
@@ -272,12 +388,20 @@ export class ChartController {
     } else if (showLastPrice && this.lastPrice > 0) {
       const reference = prevClose ?? 0;
       const rising = this.lastPrice > reference;
-      const color = reference <= 0 || reference === this.lastPrice ? palette.accent
-        : rising === this.prefs.redUp ? palette.up : palette.down;
+      const color =
+        reference <= 0 || reference === this.lastPrice
+          ? palette.accent
+          : rising === this.prefs.redUp
+            ? palette.up
+            : palette.down;
       if (!this.lastPriceLine) {
         this.lastPriceLine = main.createPriceLine({
-          price: this.lastPrice, color, lineWidth: 1, lineStyle: LineStyle.Solid,
-          axisLabelVisible: true, title: '最新',
+          price: this.lastPrice,
+          color,
+          lineWidth: 1,
+          lineStyle: LineStyle.Solid,
+          axisLabelVisible: true,
+          title: '最新',
         });
       } else {
         this.lastPriceLine.applyOptions({ price: this.lastPrice, color });
@@ -286,8 +410,12 @@ export class ChartController {
     if (this.prefs.prevCloseLine && prevClose != null && prevClose > 0) {
       if (!this.prevCloseLine) {
         this.prevCloseLine = main.createPriceLine({
-          price: prevClose, color: palette.hline, lineWidth: 1, lineStyle: LineStyle.Dashed,
-          axisLabelVisible: true, title: '昨收',
+          price: prevClose,
+          color: palette.hline,
+          lineWidth: 1,
+          lineStyle: LineStyle.Dashed,
+          axisLabelVisible: true,
+          title: '昨收',
         });
       } else {
         this.prevCloseLine.applyOptions({ price: prevClose });
@@ -311,15 +439,21 @@ export class ChartController {
       const existing = store.get(spec.id);
       if (existing) {
         existing.line.applyOptions({
-          price: spec.price, color: spec.color, title: spec.label,
-          lineStyle: spec.dashed ? LineStyle.Dashed : LineStyle.Solid, axisLabelVisible: spec.axisLabel,
+          price: spec.price,
+          color: spec.color,
+          title: spec.label,
+          lineStyle: spec.dashed ? LineStyle.Dashed : LineStyle.Solid,
+          axisLabelVisible: spec.axisLabel,
         });
         existing.spec = spec;
       } else {
         const line = main.createPriceLine({
-          price: spec.price, color: spec.color, lineWidth: 1,
+          price: spec.price,
+          color: spec.color,
+          lineWidth: 1,
           lineStyle: spec.dashed ? LineStyle.Dashed : LineStyle.Solid,
-          axisLabelVisible: spec.axisLabel, title: spec.label,
+          axisLabelVisible: spec.axisLabel,
+          title: spec.label,
         });
         store.set(spec.id, { line, spec });
       }
@@ -369,13 +503,30 @@ export class ChartController {
       if (this.bars[index].low < low.low) low = this.bars[index];
     }
     const markers: SeriesMarker<Time>[] = [
-      { time: this.mapCandle(high).time, position: 'aboveBar', color: palette.muted, shape: 'arrowDown', text: high.high.toFixed(this.digits) },
-      { time: this.mapCandle(low).time, position: 'belowBar', color: palette.muted, shape: 'arrowUp', text: low.low.toFixed(this.digits) },
+      {
+        time: this.mapCandle(high).time,
+        position: 'aboveBar',
+        color: palette.muted,
+        shape: 'arrowDown',
+        text: high.high.toFixed(this.digits),
+      },
+      {
+        time: this.mapCandle(low).time,
+        position: 'belowBar',
+        color: palette.muted,
+        shape: 'arrowUp',
+        text: low.low.toFixed(this.digits),
+      },
     ];
-    const order = (time: Time) => typeof time === 'number' ? time : typeof time === 'string'
-      ? Date.parse(time) : Date.UTC(time.year, time.month - 1, time.day);
-    const visible = markers.filter(m => !this.trades.some(t =>
-      order(t.time) === order(m.time) && t.position === m.position));
+    const order = (time: Time) =>
+      typeof time === 'number'
+        ? time
+        : typeof time === 'string'
+          ? Date.parse(time)
+          : Date.UTC(time.year, time.month - 1, time.day);
+    const visible = markers.filter(
+      m => !this.trades.some(t => order(t.time) === order(m.time) && t.position === m.position),
+    );
     this.markers.setMarkers([...this.trades, ...visible].sort((a, b) => order(a.time) - order(b.time)));
   }
 
@@ -435,9 +586,11 @@ export class ChartController {
     const hit = inMainPane ? this.lineHit(y) : null;
     const price = inMainPane ? this.priceAt(y) : null;
     this.hooks.onContext({
-      x, y,
-      price: hit ? this.hLines.get(hit.id)?.spec.price ?? price : price,
-      lineId: hit?.id ?? null, lineKind: hit?.kind ?? null,
+      x,
+      y,
+      price: hit ? (this.hLines.get(hit.id)?.spec.price ?? price) : price,
+      lineId: hit?.id ?? null,
+      lineKind: hit?.kind ?? null,
     });
   };
 
@@ -446,7 +599,10 @@ export class ChartController {
     const rect = this.container.getBoundingClientRect();
     // 双击价格轴恢复自动缩放并跟随最新；双击主图区域交给工作区（进入/退出大图）。
     const x = event.clientX - rect.left;
-    if (x < this.chart.priceScale('left').width() || x > rect.width - this.chart.priceScale('right').width()) {
+    if (
+      x < this.chart.priceScale('left').width() ||
+      x > rect.width - this.chart.priceScale('right').width()
+    ) {
       this.resetScale();
       this.goRealtime();
       return;

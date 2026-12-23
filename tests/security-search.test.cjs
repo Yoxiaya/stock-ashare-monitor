@@ -1,6 +1,11 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { matchesStock, resolveSecurity, securityMatches, securityName } = require('../dist/security-search.js');
+const {
+  matchesStock,
+  resolveSecurity,
+  securityMatches,
+  securityName,
+} = require('../dist/security-search.js');
 
 test('未添加的沪深股票可按部分名称、完整名称或简拼搜索', () => {
   assert.ok(securityMatches('茅台').some(s => s.symbol === 'SH.600519'));

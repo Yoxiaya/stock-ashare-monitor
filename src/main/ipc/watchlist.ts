@@ -6,35 +6,36 @@ import type { Command, Group, Stock } from '../../shared/domain';
 import { type Saved, sample } from '../database/profile';
 
 export function requireStock(saved: Saved, symbol: string): Stock {
-  const stock = saved.stocks.find((item) => item.symbol === symbol);
+  const stock = saved.stocks.find(item => item.symbol === symbol);
   if (!stock) throw new Error('请先添加股票到自选。');
   return stock;
 }
 
 export function updateWatchlist(input: Command, saved: Saved, gcStocks: () => void, simulate: () => void) {
-function requireGroup(id: string): Group {
-  const group = saved.groups.find((item) => item.id === id);
-  if (!group) throw new Error('分组不存在或已被删除。');
-  return group;
-}
+  function requireGroup(id: string): Group {
+    const group = saved.groups.find(item => item.id === id);
+    if (!group) throw new Error('分组不存在或已被删除。');
+    return group;
+  }
 
-function requireGroupName(name: string): string {
-  const value = name.trim().slice(0, 24);
-  if (!value) throw new Error('请输入分组名称。');
-  return value;
-}
+  function requireGroupName(name: string): string {
+    const value = name.trim().slice(0, 24);
+    if (!value) throw new Error('请输入分组名称。');
+    return value;
+  }
 
-switch(input.type) {
+  switch (input.type) {
     case 'add': {
       const symbol = normalizeSymbol(input.symbol);
-      const existing = saved.stocks.find((stock) => stock.symbol === symbol);
+      const existing = saved.stocks.find(stock => stock.symbol === symbol);
       if (existing?.pinned) throw new Error('这只股票已在自选中。');
       if (existing) {
         // 取消关注过的股票重新加入首页自选，移到自选末尾保持顺序可预期。
-        saved.stocks = saved.stocks.filter((stock) => stock.symbol !== symbol);
+        saved.stocks = saved.stocks.filter(stock => stock.symbol !== symbol);
         saved.stocks.push({ ...existing, pinned: true });
       } else {
-        const name = input.name.trim().slice(0, 40) || sample.find((stock) => stock.symbol === symbol)?.name || '';
+        const name =
+          input.name.trim().slice(0, 40) || sample.find(stock => stock.symbol === symbol)?.name || '';
         saved.stocks.push({ symbol, name, pinned: true });
       }
       simulate();
@@ -53,10 +54,10 @@ switch(input.type) {
       if (input.symbols.length !== pinned.length || pinned.some(({ symbol }) => !unique.has(symbol))) {
         throw new Error('自选顺序无效，请重试。');
       }
-      const bySymbol = new Map(saved.stocks.map((stock) => [stock.symbol, stock]));
+      const bySymbol = new Map(saved.stocks.map(stock => [stock.symbol, stock]));
       const unpinned = saved.stocks.filter(({ pinned }) => !pinned);
       saved.stocks = input.symbols
-        .map((symbol) => bySymbol.get(symbol))
+        .map(symbol => bySymbol.get(symbol))
         .filter((stock): stock is Stock => !!stock)
         .concat(unpinned);
       break;
@@ -71,14 +72,15 @@ switch(input.type) {
     }
     case 'group-add': {
       const name = requireGroupName(input.name);
-      if (saved.groups.some((group) => group.name === name)) throw new Error('已有同名分组。');
+      if (saved.groups.some(group => group.name === name)) throw new Error('已有同名分组。');
       saved.groups.push({ id: randomUUID(), name, symbols: [], collapsed: true });
       break;
     }
     case 'group-rename': {
       const group = requireGroup(input.id);
       const name = requireGroupName(input.name);
-      if (saved.groups.some((item) => item.id !== group.id && item.name === name)) throw new Error('已有同名分组。');
+      if (saved.groups.some(item => item.id !== group.id && item.name === name))
+        throw new Error('已有同名分组。');
       group.name = name;
       break;
     }
@@ -94,11 +96,11 @@ switch(input.type) {
       for (const group of saved.groups) group.collapsed = input.collapsed === true;
       break;
     case 'group-order': {
-      const byId = new Map(saved.groups.map((group) => [group.id, group]));
+      const byId = new Map(saved.groups.map(group => [group.id, group]));
       if (input.ids.length !== saved.groups.length || saved.groups.some(({ id }) => !byId.has(id))) {
         throw new Error('分组顺序无效，请重试。');
       }
-      saved.groups = input.ids.map((id) => byId.get(id)).filter((group): group is Group => !!group);
+      saved.groups = input.ids.map(id => byId.get(id)).filter((group): group is Group => !!group);
       break;
     }
     case 'group-move': {
@@ -112,8 +114,9 @@ switch(input.type) {
       const group = requireGroup(input.id);
       const symbol = normalizeSymbol(input.symbol);
       if (group.symbols.includes(symbol)) throw new Error('这只股票已在此分组中。');
-      if (!saved.stocks.some((stock) => stock.symbol === symbol)) {
-        const name = input.name.trim().slice(0, 40) || sample.find((stock) => stock.symbol === symbol)?.name || '';
+      if (!saved.stocks.some(stock => stock.symbol === symbol)) {
+        const name =
+          input.name.trim().slice(0, 40) || sample.find(stock => stock.symbol === symbol)?.name || '';
         saved.stocks.push({ symbol, name, pinned: false });
       }
       group.symbols.push(symbol);
@@ -122,10 +125,11 @@ switch(input.type) {
     case 'group-remove-stock': {
       const group = requireGroup(input.id);
       if (!group.symbols.includes(input.symbol)) throw new Error('这只股票不在此分组中。');
-      group.symbols = group.symbols.filter((symbol) => symbol !== input.symbol);
+      group.symbols = group.symbols.filter(symbol => symbol !== input.symbol);
       gcStocks();
       break;
     }
-    default: throw new Error('无法识别此操作。');
+    default:
+      throw new Error('无法识别此操作。');
   }
 }

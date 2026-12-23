@@ -10,11 +10,14 @@ export class FutuProvider extends FutuFeed implements QuoteProvider {
     for (const row of data.quote_list) {
       const record = object(row);
       if (typeof record.code !== 'string' || !symbols.includes(record.code)) continue;
-      const quote = parseQuote({ type: 'QUOTE', symbol: record.code, data: { ...record, data_time_ms: record.data_time } }, Date.now());
+      const quote = parseQuote(
+        { type: 'QUOTE', symbol: record.code, data: { ...record, data_time_ms: record.data_time } },
+        Date.now(),
+      );
 
       snapshots.push({
         symbol: record.code,
-        name: typeof record.sc_name === 'string' ? record.sc_name.slice(0,40) : '',
+        name: typeof record.sc_name === 'string' ? record.sc_name.slice(0, 40) : '',
         quote: quote && { ...quote, snapshot: true },
       });
     }

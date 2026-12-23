@@ -1,7 +1,11 @@
 import { create } from 'zustand';
 import type { Command, DesktopApi, DetailTab, Group, ViewState } from '../../shared/domain';
 
-declare global { interface Window { desktop: DesktopApi } }
+declare global {
+  interface Window {
+    desktop: DesktopApi;
+  }
+}
 
 export type View = 'watch' | 'groups' | 'positions' | 'calendar' | 'detail';
 export type Dialog =
@@ -29,15 +33,32 @@ interface UiState {
 }
 
 export const useUi = create<UiState>(() => ({
-  view: 'watch', origin: 'watch', originGroup: null, selected: '', tab: 'overview', search: null, dialog: null, notice: '',
+  view: 'watch',
+  origin: 'watch',
+  originGroup: null,
+  selected: '',
+  tab: 'overview',
+  search: null,
+  dialog: null,
+  notice: '',
   chartReturnView: 'watch',
 }));
 export const update = useUi.setState;
 export const show = (dialog: Dialog | null) => update({ dialog });
 export const search = () => update({ search: '', view: 'watch', dialog: null });
 
-export function selectStock(state: ViewState, selected: string, origin: UiState['origin'], originGroup: string | null = null) {
-  update({ selected, origin, originGroup, view: state.layout === 'compact' || origin === 'positions' ? 'detail' : origin });
+export function selectStock(
+  state: ViewState,
+  selected: string,
+  origin: UiState['origin'],
+  originGroup: string | null = null,
+) {
+  update({
+    selected,
+    origin,
+    originGroup,
+    view: state.layout === 'compact' || origin === 'positions' ? 'detail' : origin,
+  });
 }
 
 let timer: ReturnType<typeof setTimeout>;
@@ -48,8 +69,11 @@ export function notify(notice: string) {
 }
 
 export async function run(command: Command) {
-  try { return (await window.desktop.run(command)).error; }
-  catch { return '应用连接暂不可用，请重试。'; }
+  try {
+    return (await window.desktop.run(command)).error;
+  } catch {
+    return '应用连接暂不可用，请重试。';
+  }
 }
 
 export async function act(command: Command, success?: string) {
@@ -61,14 +85,28 @@ export async function act(command: Command, success?: string) {
 export function pin(state: ViewState, symbol: string) {
   const stock = state.stocks.find(item => item.symbol === symbol);
   if (!stock?.pinned) return void act({ type: 'add', symbol, name: '' }, '已加入自选');
-  show({ kind: 'confirm', title: '取消关注', description: '从自选移除「' + (stock.name || symbol) + '」？分组和持仓将保留。',
-    command: { type: 'remove', symbol } });
+  show({
+    kind: 'confirm',
+    title: '取消关注',
+    description: '从自选移除「' + (stock.name || symbol) + '」？分组和持仓将保留。',
+    command: { type: 'remove', symbol },
+  });
 }
 
 export function subscribe(receive: (state: ViewState) => void) {
   let received = false;
-  const off = window.desktop.onState(state => { received = true; receive(state); });
-  void window.desktop.getState().then(state => { if (!received) receive(state); })
+  const off = window.desktop.onState(state => {
+    received = true;
+    receive(state);
+  });
+  void window.desktop
+    .getState()
+    .then(state => {
+      if (!received) receive(state);
+    })
     .catch(() => notify('读取本地数据失败，请重新启动'));
-  return () => { received = true; off(); };
+  return () => {
+    received = true;
+    off();
+  };
 }

@@ -1,5 +1,14 @@
 import { chinaClock } from '../../../shared/domain';
-import type { DetailChartResource, DetailResourceView, DetailSnapshotData, DetailStatus, DetailTab, DetailView, IntradaySeries, KlineSeries } from '../../../shared/domain';
+import type {
+  DetailChartResource,
+  DetailResourceView,
+  DetailSnapshotData,
+  DetailStatus,
+  DetailTab,
+  DetailView,
+  IntradaySeries,
+  KlineSeries,
+} from '../../../shared/domain';
 import { object } from './feed';
 import { parseSnapshot, parseIntraday, parseKline } from './detail-parsers';
 export { parseSnapshot, parseIntraday, parseKline };
@@ -9,7 +18,11 @@ export type FailureKind = 'denied' | 'ratelimit' | 'auth' | 'timeout' | 'error';
 
 // 详情接口失败的安全分类。message 均为可直接展示的中文提示，绝不携带原始响应、令牌或回调地址。
 export class DetailRequestError extends Error {
-  constructor(readonly kind: FailureKind, message: string, readonly retryAfterMs?: number) {
+  constructor(
+    readonly kind: FailureKind,
+    message: string,
+    readonly retryAfterMs?: number,
+  ) {
     super(message);
   }
 }
@@ -20,7 +33,8 @@ const genericFailure = '行情查询失败，请稍后重试。';
 export function httpFailure(status: number, retryAfterMs?: number): DetailRequestError {
   if (status === 401) return new DetailRequestError('auth', '富途授权已过期，请重新连接富途。');
   if (status === 403) return new DetailRequestError('denied', '行情权限不足');
-  if (status === 429) return new DetailRequestError('ratelimit', '行情查询过于频繁，请稍后再试。', retryAfterMs ?? 60_000);
+  if (status === 429)
+    return new DetailRequestError('ratelimit', '行情查询过于频繁，请稍后再试。', retryAfterMs ?? 60_000);
   return new DetailRequestError('error', genericFailure);
 }
 
@@ -44,7 +58,8 @@ export function unwrapBody(body: unknown): Raw {
 export function classifyRequestError(error: unknown): DetailRequestError {
   if (error instanceof DetailRequestError) return error;
   const name = error instanceof Error ? error.name : '';
-  if (name === 'TimeoutError' || name === 'AbortError') return new DetailRequestError('timeout', '行情查询超时，请稍后重试。');
+  if (name === 'TimeoutError' || name === 'AbortError')
+    return new DetailRequestError('timeout', '行情查询超时，请稍后重试。');
   const message = error instanceof Error ? error.message : '';
   if (/重新连接富途|重新授权/.test(message)) return new DetailRequestError('auth', message);
   return new DetailRequestError('error', genericFailure);
@@ -98,8 +113,17 @@ interface SymbolRecord {
 
 function newResource(): ResourceState {
   return {
-    status: 'idle', at: 0, fetchedAt: 0, note: '', day: '', blocked: false,
-    attempts: 0, nextAttemptAt: 0, lastAttemptAt: 0, confirmedClose: false, seq: 0,
+    status: 'idle',
+    at: 0,
+    fetchedAt: 0,
+    note: '',
+    day: '',
+    blocked: false,
+    attempts: 0,
+    nextAttemptAt: 0,
+    lastAttemptAt: 0,
+    confirmedClose: false,
+    seq: 0,
   };
 }
 
@@ -117,8 +141,12 @@ export class DetailService {
 
   constructor(private readonly hooks: DetailHooks) {}
 
-  get symbol() { return this.target ?? ''; }
-  get currentTab() { return this.tab; }
+  get symbol() {
+    return this.target ?? '';
+  }
+  get currentTab() {
+    return this.tab;
+  }
 
   setTarget(symbol: string | null, tab: DetailTab) {
     this.tab = tab;
@@ -158,7 +186,10 @@ export class DetailService {
     for (const kind of kinds) {
       const state = record[kind];
       if (state.pending) continue;
-      if (state.lastAttemptAt > 0 && now - state.lastAttemptAt < manualGapMs) { throttled = true; continue; }
+      if (state.lastAttemptAt > 0 && now - state.lastAttemptAt < manualGapMs) {
+        throttled = true;
+        continue;
+      }
       // 权限拒绝后允许手动重试；限流等待时间也对手动刷新生效。
       state.blocked = false;
       state.attempts = 0;
@@ -239,10 +270,15 @@ export class DetailService {
       try {
         let body: unknown;
         if (kind === 'snapshot') body = await this.hooks.request('snapshot', {}, [record.symbol]);
-        else if (kind === 'intraday') body = await this.hooks.request(record.symbol + '/rt-data', { request_section: 'NORMAL' });
-        else body = await this.hooks.request(record.symbol + '/history-kline', {
-          end: this.hooks.today(), ktype: '2', autype: '1', num: '250',
-        });
+        else if (kind === 'intraday')
+          body = await this.hooks.request(record.symbol + '/rt-data', { request_section: 'NORMAL' });
+        else
+          body = await this.hooks.request(record.symbol + '/history-kline', {
+            end: this.hooks.today(),
+            ktype: '2',
+            autype: '1',
+            num: '250',
+          });
         const data = unwrapBody(body);
         if (epoch !== this.epoch || seq !== state.seq) return;
         this.apply(record, kind, data);
@@ -278,7 +314,10 @@ export class DetailService {
     state.nextAttemptAt = 0;
     if (kind === 'snapshot') {
       const parsed = parseSnapshot(data, record.symbol);
-      if (!parsed) { this.setEmpty(state, '行情快照暂无数据'); return; }
+      if (!parsed) {
+        this.setEmpty(state, '行情快照暂无数据');
+        return;
+      }
       state.status = 'ready';
       state.at = parsed.updateTime;
       state.fetchedAt = now;
@@ -289,7 +328,10 @@ export class DetailService {
     }
     if (kind === 'intraday') {
       const parsed = parseIntraday(data, record.symbol);
-      if (!parsed) { this.setEmpty(state, '暂无分时数据，可能处于休市时段'); return; }
+      if (!parsed) {
+        this.setEmpty(state, '暂无分时数据，可能处于休市时段');
+        return;
+      }
       state.status = 'ready';
       state.at = parsed.points[parsed.points.length - 1].t;
       state.fetchedAt = now;
@@ -299,7 +341,10 @@ export class DetailService {
       return;
     }
     const parsed = parseKline(data, this.hooks.today().replace(/-/g, ''), this.hooks.todayClosed());
-    if (!parsed) { this.setEmpty(state, '暂无日线数据'); return; }
+    if (!parsed) {
+      this.setEmpty(state, '暂无日线数据');
+      return;
+    }
     state.status = 'ready';
     state.at = now;
     state.fetchedAt = now;
@@ -335,7 +380,8 @@ export class DetailService {
       return;
     }
     state.attempts++;
-    state.nextAttemptAt = now + Math.min(errorBackoffMaxMs, errorBackoffBaseMs * 2 ** Math.min(state.attempts, 4));
+    state.nextAttemptAt =
+      now + Math.min(errorBackoffMaxMs, errorBackoffBaseMs * 2 ** Math.min(state.attempts, 4));
     if (state.status === 'ready' && state.day === this.hooks.today() && failure.kind !== 'auth') {
       // 保留同股同日旧数据，渲染层会显示原更新时间和失败提示。
       state.note = '更新失败，稍后自动重试';

@@ -1,15 +1,48 @@
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
-body:not([data-layout=expanded]) .expanded-only,
-body[data-layout=expanded] :is(.compact-only, .tabs) { display: none; }
-body, #root { margin: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-button, input, select { font: inherit; }
-button { cursor: pointer; }
-button:disabled { opacity: .45; cursor: default; }
-:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
-h1, h2, p { margin: 0; }
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body:not([data-layout='expanded']) .expanded-only,
+body[data-layout='expanded'] :is(.compact-only, .tabs) {
+  display: none;
+}
+body,
+#root {
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
 
-.toolbar, .window-actions, .tabs, footer, .connection {
+.toolbar,
+.window-actions,
+.tabs,
+footer,
+.connection {
   display: flex;
   align-items: center;
 }
@@ -24,8 +57,13 @@ h1, h2, p { margin: 0; }
   app-region: drag;
   user-select: none;
 }
-.toolbar button { app-region: no-drag; }
-.window-actions { margin-left: auto; gap: 3px; }
+.toolbar button {
+  app-region: no-drag;
+}
+.window-actions {
+  margin-left: auto;
+  gap: 3px;
+}
 .icon-button {
   display: inline-grid;
   place-items: center;
@@ -39,11 +77,19 @@ h1, h2, p { margin: 0; }
   font-size: 17px;
   line-height: 1;
 }
-.icon-button:hover { background: var(--hover); color: var(--text); }
+.icon-button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
 
-.tabs { flex: none; height: 34px; }
+.tabs {
+  flex: none;
+  height: 34px;
+}
 /* compact 详情页隐藏主导航，为图表腾出空间 */
-body[data-layout=compact][data-view=detail] .tabs { display: none; }
+body[data-layout='compact'][data-view='detail'] .tabs {
+  display: none;
+}
 .tabs button {
   flex: 1;
   justify-content: center;
@@ -58,17 +104,47 @@ body[data-layout=compact][data-view=detail] .tabs { display: none; }
   color: var(--muted);
   font-weight: 600;
 }
-.tabs button:hover { color: var(--text); }
-.tabs button[aria-current] { color: var(--blue); border-bottom-color: var(--blue); }
-.count { color: var(--blue); background: #29394f; font-size: 10px; padding: 1px 4px; border-radius: 4px; }
+.tabs button:hover {
+  color: var(--text);
+}
+.tabs button[aria-current] {
+  color: var(--blue);
+  border-bottom-color: var(--blue);
+}
+.count {
+  color: var(--blue);
+  background: #29394f;
+  font-size: 10px;
+  padding: 1px 4px;
+  border-radius: 4px;
+}
 
-main { flex: 1; min-height: 0; overflow: hidden; }
-main > section { height: 100%; overflow: auto; }
+main {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+main > section {
+  height: 100%;
+  overflow: auto;
+}
 /* Windows 原生滚动条会占据内容宽度。只给纵向滚动容器预留单侧空间。 */
-main > section, body[data-layout=expanded] main, .chart-settings, .chart-menu, .ant-modal-body {
+main > section,
+body[data-layout='expanded'] main,
+.chart-settings,
+.chart-menu,
+.ant-modal-body {
   scrollbar-gutter: stable;
 
-  &::-webkit-scrollbar { width: 6px; height: 6px; }
-  &::-webkit-scrollbar-thumb { background: #45566b; border-radius: 4px; }
-  &::-webkit-scrollbar-thumb:hover { background: #687b94; }
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: #45566b;
+    border-radius: 4px;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: #687b94;
+  }
 }

@@ -2,11 +2,14 @@ import type { Trade, PositionBook } from './types';
 import { money } from './money';
 export function needsFee(t: Trade) {
   // 旧版本会把空白和显式零都写成 0。
-  return t.kind !== 'opening' && (t.feePending ?? (t.fee === 0));
+  return t.kind !== 'opening' && (t.feePending ?? t.fee === 0);
 }
 
 export function roundTrips(book: PositionBook) {
-  const days = new Map<string, { quantity: number; gross: number; fees: number; pending: boolean; net: number }>();
+  const days = new Map<
+    string,
+    { quantity: number; gross: number; fees: number; pending: boolean; net: number }
+  >();
   const queue: { trade: Trade; remaining: number }[] = [];
   let head = 0;
   for (const trade of book.trades) {

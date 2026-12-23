@@ -21,7 +21,9 @@ export function securityName(symbol: string) {
 }
 
 export function resolveSecurity(input: string) {
-  try { return normalizeSymbol(input); } catch {
+  try {
+    return normalizeSymbol(input);
+  } catch {
     const symbol = exactNames.get(compact(input));
     if (symbol) return symbol;
     throw new Error('请从列表选择股票或 ETF，或输入沪深代码。');
@@ -30,8 +32,12 @@ export function resolveSecurity(input: string) {
 
 export function matchesStock(stock: Stock, query: string) {
   const key = keyOf(query);
-  return !key || compact(stock.symbol).includes(key) || compact(stock.name).includes(key) ||
-    !!catalog.get(stock.symbol)?.keys.some(value => value.includes(key));
+  return (
+    !key ||
+    compact(stock.symbol).includes(key) ||
+    compact(stock.name).includes(key) ||
+    !!catalog.get(stock.symbol)?.keys.some(value => value.includes(key))
+  );
 }
 
 export function securityMatches(query: string, local: Stock[] = []) {
@@ -46,8 +52,11 @@ export function securityMatches(query: string, local: Stock[] = []) {
     else if (keys.some(value => value.includes(key))) partial.set(symbol, name);
   };
   for (const stock of local) {
-    collect(stock.symbol, stock.name || securityName(stock.symbol),
-      [compact(stock.name), stock.symbol.slice(3), compact(stock.symbol)]);
+    collect(stock.symbol, stock.name || securityName(stock.symbol), [
+      compact(stock.name),
+      stock.symbol.slice(3),
+      compact(stock.symbol),
+    ]);
   }
   for (const [symbol, { name, keys }] of catalog) collect(symbol, name, keys);
   const matches = new Map([...exact, ...prefix, ...partial]);

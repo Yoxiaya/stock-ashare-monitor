@@ -1,9 +1,18 @@
 import { type Mode } from '../../domain';
 
-export const positionFields = ['name', 'quantity', 'average', 'price', 'value', 'daily', 'floating', 'returnPct'] as const;
+export const positionFields = [
+  'name',
+  'quantity',
+  'average',
+  'price',
+  'value',
+  'daily',
+  'floating',
+  'returnPct',
+] as const;
 export interface PositionPrefs {
   daily: boolean;
-  sort: { key: typeof positionFields[number]; desc: boolean } | null;
+  sort: { key: (typeof positionFields)[number]; desc: boolean } | null;
 }
 export type TradeKind = 'opening' | 'buy' | 'sell';
 export interface TradeInput {

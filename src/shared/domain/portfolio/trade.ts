@@ -7,8 +7,11 @@ export function quantityOf(book: PositionBook) {
 
 export function canChangeEntry(book: PositionBook, id: string) {
   const index = book.trades.findIndex(t => t.id === id);
-  return index >= 0 && book.trades[index].kind !== 'sell' &&
-    quantityOf({ ...book, trades: book.trades.slice(0, index) }) === 0;
+  return (
+    index >= 0 &&
+    book.trades[index].kind !== 'sell' &&
+    quantityOf({ ...book, trades: book.trades.slice(0, index) }) === 0
+  );
 }
 
 function validate(trades: Trade[]) {
@@ -16,8 +19,10 @@ function validate(trades: Trade[]) {
   for (const trade of trades) {
     if (!['opening', 'buy', 'sell'].includes(trade.kind)) throw new Error('交易类型无效。');
     if (!Number.isSafeInteger(trade.quantity) || trade.quantity <= 0) throw new Error('数量请填写正整数。');
-    if (!Number.isFinite(trade.price) || trade.price <= 0 || trade.price > 1_000_000) throw new Error('价格无效。');
-    if (!Number.isFinite(trade.fee) || trade.fee < 0 || trade.fee > 100_000_000) throw new Error('费用无效。');
+    if (!Number.isFinite(trade.price) || trade.price <= 0 || trade.price > 1_000_000)
+      throw new Error('价格无效。');
+    if (!Number.isFinite(trade.fee) || trade.fee < 0 || trade.fee > 100_000_000)
+      throw new Error('费用无效。');
     if (trade.kind === 'opening' && quantity) throw new Error('已有持仓，请使用加仓或编辑原记录。');
     quantity += trade.kind === 'sell' ? -trade.quantity : trade.quantity;
     if (quantity < 0) throw new Error('减仓数量超过当时持仓，请核对流水。');
@@ -26,14 +31,21 @@ function validate(trades: Trade[]) {
 }
 
 // 编辑原流水后重新校验全部交易，避免改动早期数量造成后续负持仓。
-export function changeBooks(books: PositionBook[], cmd: PositionCommand, at: number, id: string, quote?: Quote) {
+export function changeBooks(
+  books: PositionBook[],
+  cmd: PositionCommand,
+  at: number,
+  id: string,
+  quote?: Quote,
+) {
   const symbol = normalizeSymbol(cmd.symbol);
   const book = books.find(b => b.symbol === symbol);
   if (cmd.action === 'delete') {
     if (!book) throw new Error('持仓记录已不存在。');
     return books.filter(b => b !== book);
   }
-  if (cmd.action !== 'record' || !cmd.trade || typeof cmd.name !== 'string') throw new Error('持仓参数无效。');
+  if (cmd.action !== 'record' || !cmd.trade || typeof cmd.name !== 'string')
+    throw new Error('持仓参数无效。');
   const trades = book?.trades.slice() ?? [];
   const { kind, price, quantity, fee } = cmd.trade;
   const feePending = kind !== 'opening' && cmd.trade.feePending === true;
@@ -51,25 +63,33 @@ export function changeBooks(books: PositionBook[], cmd: PositionCommand, at: num
   }
   if (cmd.editId != null) {
     const index = trades.findIndex(t => t.id === cmd.editId);
-    if (!book || index < 0 || (trades[index].kind !== kind && (kind === 'sell' || !canChangeEntry(book, cmd.editId)))) throw new Error('流水已变化，请重新打开。');
+    if (
+      !book ||
+      index < 0 ||
+      (trades[index].kind !== kind && (kind === 'sell' || !canChangeEntry(book, cmd.editId)))
+    )
+      throw new Error('流水已变化，请重新打开。');
     const original = trades[index];
     trades[index] = { ...original, ...fields, at: executionAt(original.at, original.day) };
   } else {
     const day = chinaClock(at).date;
-    const previousClose = quote?.symbol === symbol && chinaClock(quote.at).date === day && quote.prevClose && quote.prevClose > 0
-      ? quote.prevClose : null;
+    const previousClose =
+      quote?.symbol === symbol && chinaClock(quote.at).date === day && quote.prevClose && quote.prevClose > 0
+        ? quote.prevClose
+        : null;
     trades.push({ ...fields, id, at: executionAt(at, day), day, previousClose });
   }
   // 只在当前持仓周期内重排，补费不能跨过清仓后的期初记录。
   if (time && kind !== 'opening') {
     const index = trades.findIndex(t => t.id === (cmd.editId ?? id));
     const day = trades[index].day;
-    let start = index, end = index + 1;
+    let start = index,
+      end = index + 1;
     while (start && trades[start - 1].day === day && trades[start - 1].kind !== 'opening') start--;
     while (end < trades.length && trades[end].day === day && trades[end].kind !== 'opening') end++;
     trades.splice(start, end - start, ...trades.slice(start, end).sort((a, b) => a.at - b.at));
   }
   validate(trades);
   const next = { symbol, name: cmd.name.trim().slice(0, 40) || book?.name || '', trades };
-  return book ? books.map(b => b === book ? next : b) : [...books, next];
+  return book ? books.map(b => (b === book ? next : b)) : [...books, next];
 }

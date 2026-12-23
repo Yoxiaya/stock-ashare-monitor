@@ -15,17 +15,28 @@ export function loadProfits(mode: Mode) {
     try {
       const entry: DailyProfit = JSON.parse(String(row.value));
       if (entry && Number.isFinite(entry.daily) && Array.isArray(entry.items)) profits[entry.day] = entry;
-    } catch { profitError = true; }
+    } catch {
+      profitError = true;
+    }
   }
 }
 
-export function archiveProfit(saved: Saved, mode: Mode, quotes: ViewState["quotes"], sessionDate: string, tradingDay: boolean | null, changed: boolean) {
+export function archiveProfit(
+  saved: Saved,
+  mode: Mode,
+  quotes: ViewState['quotes'],
+  sessionDate: string,
+  tradingDay: boolean | null,
+  changed: boolean,
+) {
   if (!saved || (!saved.positions.length && !changed)) return;
   const now = Date.now();
   const day = chinaClock(now).date;
   const old = profits[day];
-  const next = mode === 'live' && sessionDate === day && tradingDay === false
-    ? null : dailyProfit(saved.positions, quotes, now, mode === 'live');
+  const next =
+    mode === 'live' && sessionDate === day && tradingDay === false
+      ? null
+      : dailyProfit(saved.positions, quotes, now, mode === 'live');
   const key = 'profit-' + mode + '-' + day;
   try {
     if (!next) {
@@ -36,13 +47,23 @@ export function archiveProfit(saved: Saved, mode: Mode, quotes: ViewState["quote
       }
       return;
     }
-    if (!changed && old && (old.closed && !next.closed || old.at > next.at)) return;
-    if (!changed && old && old.at === next.at && old.closed === next.closed &&
-        old.daily === next.daily && old.pct === next.pct &&
-        old.items.length === next.items.length && next.items.every((item, i) =>
-          item.symbol === old.items[i].symbol && item.daily === old.items[i].daily)) return;
-    for (const item of next.items) item.name ||= saved.stocks.find(s => s.symbol === item.symbol)?.name || item.symbol;
+    if (!changed && old && ((old.closed && !next.closed) || old.at > next.at)) return;
+    if (
+      !changed &&
+      old &&
+      old.at === next.at &&
+      old.closed === next.closed &&
+      old.daily === next.daily &&
+      old.pct === next.pct &&
+      old.items.length === next.items.length &&
+      next.items.every((item, i) => item.symbol === old.items[i].symbol && item.daily === old.items[i].daily)
+    )
+      return;
+    for (const item of next.items)
+      item.name ||= saved.stocks.find(s => s.symbol === item.symbol)?.name || item.symbol;
     writeSetting(key, next);
     profits[day] = next;
-  } catch { profitError = true; }
+  } catch {
+    profitError = true;
+  }
 }

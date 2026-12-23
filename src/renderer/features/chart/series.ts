@@ -1,4 +1,12 @@
-import { bollingerBands, exponentialMovingAverage, kdj, macd, movingAverage, onBalanceVolume, rsi } from '../../../shared/indicators';
+import {
+  bollingerBands,
+  exponentialMovingAverage,
+  kdj,
+  macd,
+  movingAverage,
+  onBalanceVolume,
+  rsi,
+} from '../../../shared/indicators';
 
 import type { CandleBar, ChartPeriod } from '../../../shared/kline';
 import type { ChartPrefs } from '../../../shared/chart-prefs';
@@ -15,7 +23,11 @@ export function sameTime(a: Time, b: Time) {
   return a.year === b.year && a.month === b.month && a.day === b.day;
 }
 
-export function zipLine(period: ChartPeriod, bars: CandleBar[], values: Array<number | null>): LinePoints['data'] {
+export function zipLine(
+  period: ChartPeriod,
+  bars: CandleBar[],
+  values: Array<number | null>,
+): LinePoints['data'] {
   const data: LinePoints['data'] = [];
   for (let index = 0; index < bars.length; index++) {
     const value = values[index];
@@ -25,7 +37,12 @@ export function zipLine(period: ChartPeriod, bars: CandleBar[], values: Array<nu
   return data;
 }
 
-export function zipHist(period: ChartPeriod, bars: CandleBar[], values: Array<number | null>, colorOf: (index: number) => string) {
+export function zipHist(
+  period: ChartPeriod,
+  bars: CandleBar[],
+  values: Array<number | null>,
+  colorOf: (index: number) => string,
+) {
   const data: Array<{ time: Time; value: number; color?: string }> = [];
   for (let index = 0; index < bars.length; index++) {
     const value = values[index];
@@ -36,7 +53,7 @@ export function zipHist(period: ChartPeriod, bars: CandleBar[], values: Array<nu
 }
 
 export const upDownColor = (prefs: ChartPrefs, bullish: boolean) =>
-  bullish ? (prefs.redUp ? '#FF6B73' : '#46C98B') : (prefs.redUp ? '#46C98B' : '#FF6B73');
+  bullish ? (prefs.redUp ? '#FF6B73' : '#46C98B') : prefs.redUp ? '#46C98B' : '#FF6B73';
 
 export function mainOverlayLines(prefs: ChartPrefs, bars: CandleBar[], period: ChartPeriod): LinePoints[] {
   if (prefs.mainIndicator === 'off' || period === 'intraday') return [];
@@ -57,19 +74,38 @@ export function mainOverlayLines(prefs: ChartPrefs, bars: CandleBar[], period: C
   return lines;
 }
 
-export function subSpecs(prefs: ChartPrefs, bars: CandleBar[], period: ChartPeriod, kinds: SubKind[], maxCount: number): SubSpec[] {
+export function subSpecs(
+  prefs: ChartPrefs,
+  bars: CandleBar[],
+  period: ChartPeriod,
+  kinds: SubKind[],
+  maxCount: number,
+): SubSpec[] {
   if (period === 'intraday') return [];
   const closes = bars.map(bar => bar.close);
   return kinds.slice(0, maxCount).map((kind): SubSpec => {
     if (kind === 'vol') {
-      const data = zipHist(period, bars, bars.map(bar => bar.volume), index =>
-        upDownColor(prefs, bars[index].close >= bars[index].open));
+      const data = zipHist(
+        period,
+        bars,
+        bars.map(bar => bar.volume),
+        index => upDownColor(prefs, bars[index].close >= bars[index].open),
+      );
       const lines: LinePoints[] = [];
       if (prefs.params.volMa) {
         for (const n of [5, 10]) {
-          const values = movingAverage(bars.map(bar => bar.volume ?? 0), n)
-            .map((value, i) => bars.slice(Math.max(0, i + 1 - n), i + 1).some(bar => bar.volume == null) ? null : value);
-          lines.push({ id: 'vma' + n, label: 'VMA' + n, color: maColor(n === 5 ? 4 : 5), data: zipLine(period, bars, values) });
+          const values = movingAverage(
+            bars.map(bar => bar.volume ?? 0),
+            n,
+          ).map((value, i) =>
+            bars.slice(Math.max(0, i + 1 - n), i + 1).some(bar => bar.volume == null) ? null : value,
+          );
+          lines.push({
+            id: 'vma' + n,
+            label: 'VMA' + n,
+            color: maColor(n === 5 ? 4 : 5),
+            data: zipLine(period, bars, values),
+          });
         }
       }
       return { kind, histograms: [{ id: 'vol', color: '#69D7AD', data }], lines, guides: [] };
@@ -79,8 +115,15 @@ export function subSpecs(prefs: ChartPrefs, bars: CandleBar[], period: ChartPeri
       const result = macd(closes, fast, slow, signal);
       return {
         kind,
-        histograms: [{ id: 'hist', color: '#69D7AD', data: zipHist(period, bars, result.hist, index =>
-          upDownColor(prefs, (result.hist[index] ?? 0) >= 0)) }],
+        histograms: [
+          {
+            id: 'hist',
+            color: '#69D7AD',
+            data: zipHist(period, bars, result.hist, index =>
+              upDownColor(prefs, (result.hist[index] ?? 0) >= 0),
+            ),
+          },
+        ],
         lines: [
           { id: 'dif', label: 'DIF', color: '#F6C26B', data: zipLine(period, bars, result.dif) },
           { id: 'dea', label: 'DEA', color: '#8DBBFF', data: zipLine(period, bars, result.dea) },
@@ -99,22 +142,42 @@ export function subSpecs(prefs: ChartPrefs, bars: CandleBar[], period: ChartPeri
           { id: 'd', label: 'D', color: '#8DBBFF', data: zipLine(period, bars, result.d) },
           { id: 'j', label: 'J', color: '#C792EA', data: zipLine(period, bars, result.j) },
         ],
-        guides: [{ price: 20, color: '#4A5568', label: '20' }, { price: 80, color: '#4A5568', label: '80' }],
+        guides: [
+          { price: 20, color: '#4A5568', label: '20' },
+          { price: 80, color: '#4A5568', label: '80' },
+        ],
       };
     }
     if (kind === 'rsi') {
       return {
         kind,
         histograms: [],
-        lines: [{ id: 'rsi', label: 'RSI' + prefs.params.rsi, color: '#62D6AA', data: zipLine(period, bars, rsi(closes, prefs.params.rsi)) }],
-        guides: [{ price: 30, color: '#4A5568', label: '30' }, { price: 70, color: '#4A5568', label: '70' }],
+        lines: [
+          {
+            id: 'rsi',
+            label: 'RSI' + prefs.params.rsi,
+            color: '#62D6AA',
+            data: zipLine(period, bars, rsi(closes, prefs.params.rsi)),
+          },
+        ],
+        guides: [
+          { price: 30, color: '#4A5568', label: '30' },
+          { price: 70, color: '#4A5568', label: '70' },
+        ],
       };
     }
-    const input = bars.map(bar => ({ high: bar.high, low: bar.low, close: bar.close, volume: bar.volume ?? undefined }));
+    const input = bars.map(bar => ({
+      high: bar.high,
+      low: bar.low,
+      close: bar.close,
+      volume: bar.volume ?? undefined,
+    }));
     return {
       kind: 'obv',
       histograms: [],
-      lines: [{ id: 'obv', label: 'OBV', color: '#7FD3F2', data: zipLine(period, bars, onBalanceVolume(input)) }],
+      lines: [
+        { id: 'obv', label: 'OBV', color: '#7FD3F2', data: zipLine(period, bars, onBalanceVolume(input)) },
+      ],
       guides: [],
     };
   });

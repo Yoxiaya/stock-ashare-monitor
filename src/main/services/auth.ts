@@ -26,9 +26,9 @@ export async function storeCredentials(value: Credentials) {
   authorizationMessage = '';
 }
 export async function restoreAuthorization() {
-    if (process.platform === 'win32') {
-      grantStore = new WindowsGrantStore(join(app.getPath('appData'), 'A股盯盘', 'futu-authorization.dpapi'));
-    }
+  if (process.platform === 'win32') {
+    grantStore = new WindowsGrantStore(join(app.getPath('appData'), 'A股盯盘', 'futu-authorization.dpapi'));
+  }
 
   try {
     savedGrant = await grantStore?.load();
@@ -39,14 +39,19 @@ export async function restoreAuthorization() {
     const legacy = JSON.parse(result);
     const grant = parseSavedGrant(legacy);
     savedGrant = grantStore ? await grantStore.save(grant, true) : grant;
-    if (savedGrant.clientId === grant.clientId && savedGrant.refreshToken === grant.refreshToken &&
-        typeof legacy.accessToken === 'string' && Number.isFinite(legacy.expiresAt)) {
+    if (
+      savedGrant.clientId === grant.clientId &&
+      savedGrant.refreshToken === grant.refreshToken &&
+      typeof legacy.accessToken === 'string' &&
+      Number.isFinite(legacy.expiresAt)
+    ) {
       credentials = { ...grant, accessToken: legacy.accessToken, expiresAt: legacy.expiresAt };
     }
   } catch (error) {
-    authorizationMessage = error instanceof Error && error.message.startsWith('本地富途')
-      ? error.message
-      : '未能恢复本地富途授权，请重新授权。';
+    authorizationMessage =
+      error instanceof Error && error.message.startsWith('本地富途')
+        ? error.message
+        : '未能恢复本地富途授权，请重新授权。';
   }
 }
 
@@ -60,7 +65,9 @@ export async function getToken(force = false) {
       savedGrant = latest;
       credentials = value;
       return value;
-    })().finally(() => { renewing = undefined; });
+    })().finally(() => {
+      renewing = undefined;
+    });
   }
   return (await renewing).accessToken;
 }

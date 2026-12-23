@@ -20,13 +20,20 @@ export function ChartPage({ state, symbol }: { state: ViewState; symbol: string 
   const change = quote ? quoteValue(quote, 'change') : null;
   const origin = useUi(s => s.origin);
   const originGroup = useUi(s => s.originGroup);
-  const filter = useUi(s => s.search)?.trim().toLowerCase() ?? '';
+  const filter =
+    useUi(s => s.search)
+      ?.trim()
+      .toLowerCase() ?? '';
   const group = state.groups.find(item => item.id === originGroup);
   const rows = group
     ? group.symbols.flatMap(id => state.stocks.filter(item => item.symbol === id))
     : state.stocks.filter(item => item.pinned && matchesStock(item, filter));
-  const list = origin === 'positions' ? state.positions.filter(book => quantityOf(book) > 0).map(book => book.symbol)
-    : sortWatch(rows, state.quotes, group ? state.sorts.members : state.sorts.watch).map(item => item.symbol);
+  const list =
+    origin === 'positions'
+      ? state.positions.filter(book => quantityOf(book) > 0).map(book => book.symbol)
+      : sortWatch(rows, state.quotes, group ? state.sorts.members : state.sorts.watch).map(
+          item => item.symbol,
+        );
   if (!list.includes(symbol)) list.unshift(symbol);
   const index = list.indexOf(symbol);
   const jump = (value?: string) => {
@@ -34,26 +41,59 @@ export function ChartPage({ state, symbol }: { state: ViewState; symbol: string 
     const stock = state.stocks.find(item => item.symbol === value);
     if (stock) update({ selected: value });
   };
-  return <div className="chart-page">
-    <div className="chart-page-head">
-      <button className="text-button" onClick={() => void act({ type: 'window-layout', layout: 'compact' })}>
-        <ChevronLeft size={14}/>退出大图</button>
-      <strong className="chart-name">{stock?.name || symbol}</strong>
-      <span className="tag">{symbol}</span>
-      <span className="chart-price">{amount(quote?.price, symbol)}</span>
-      <span className={'chart-delta ' + trend(delta)}>{signedAmount(delta, symbol)} {percent(change)}</span>
-      <span className="chart-status">{status(state, symbol, quote)}</span>
-      <span className="flex-spacer"/>
-      <button className="period-tab" disabled={index <= 0} aria-label="上一只"
-        onClick={() => index > 0 && jump(list[index - 1])}><ChevronRight size={12} style={{ transform: 'rotate(180deg)' }}/></button>
-      <span className="chart-pos">{list.length ? index + 1 : 0}/{list.length}</span>
-      <button className="period-tab" disabled={index < 0 || index >= list.length - 1} aria-label="下一只"
-        onClick={() => jump(list[index + 1])}><ChevronRight size={12}/></button>
-      <Select size="small" showSearch optionFilterProp="label" style={{ width: 148 }} value={symbol || undefined}
-        placeholder="跳转股票" onChange={jump} listHeight={160}
-        options={state.stocks
-          .map(item => ({ value: item.symbol, label: [item.name, item.symbol].filter(Boolean).join(' · ') }))}/>
+  return (
+    <div className="chart-page">
+      <div className="chart-page-head">
+        <button
+          className="text-button"
+          onClick={() => void act({ type: 'window-layout', layout: 'compact' })}
+        >
+          <ChevronLeft size={14} />
+          退出大图
+        </button>
+        <strong className="chart-name">{stock?.name || symbol}</strong>
+        <span className="tag">{symbol}</span>
+        <span className="chart-price">{amount(quote?.price, symbol)}</span>
+        <span className={'chart-delta ' + trend(delta)}>
+          {signedAmount(delta, symbol)} {percent(change)}
+        </span>
+        <span className="chart-status">{status(state, symbol, quote)}</span>
+        <span className="flex-spacer" />
+        <button
+          className="period-tab"
+          disabled={index <= 0}
+          aria-label="上一只"
+          onClick={() => index > 0 && jump(list[index - 1])}
+        >
+          <ChevronRight size={12} style={{ transform: 'rotate(180deg)' }} />
+        </button>
+        <span className="chart-pos">
+          {list.length ? index + 1 : 0}/{list.length}
+        </span>
+        <button
+          className="period-tab"
+          disabled={index < 0 || index >= list.length - 1}
+          aria-label="下一只"
+          onClick={() => jump(list[index + 1])}
+        >
+          <ChevronRight size={12} />
+        </button>
+        <Select
+          size="small"
+          showSearch
+          optionFilterProp="label"
+          style={{ width: 148 }}
+          value={symbol || undefined}
+          placeholder="跳转股票"
+          onChange={jump}
+          listHeight={160}
+          options={state.stocks.map(item => ({
+            value: item.symbol,
+            label: [item.name, item.symbol].filter(Boolean).join(' · '),
+          }))}
+        />
+      </div>
+      <ChartWorkspace state={state} symbol={symbol} detail={detail} intraday={intraday} big />
     </div>
-    <ChartWorkspace state={state} symbol={symbol} detail={detail} intraday={intraday} big/>
-  </div>;
+  );
 }

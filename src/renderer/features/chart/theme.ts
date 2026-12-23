@@ -31,7 +31,11 @@ export function chartOptions(prefs: ChartPrefs, small: boolean): DeepPartial<Cha
       textColor: palette.muted,
       fontSize: small ? 9 : 10,
       fontFamily: getComputedStyle(document.documentElement).fontFamily,
-      panes: { separatorColor: palette.paneDivider, separatorHoverColor: palette.accent, enableResize: !small },
+      panes: {
+        separatorColor: palette.paneDivider,
+        separatorHoverColor: palette.accent,
+        enableResize: !small,
+      },
     },
     grid: {
       vertLines: { color: palette.grid, visible: prefs.grid },
@@ -40,17 +44,40 @@ export function chartOptions(prefs: ChartPrefs, small: boolean): DeepPartial<Cha
     leftPriceScale: { visible: true, borderColor: palette.grid, entireTextOnly: true },
     rightPriceScale: { visible: true, borderColor: palette.grid, entireTextOnly: true },
     timeScale: {
-      visible: true, borderColor: palette.grid, timeVisible: !isDailyPlus(prefs.period), secondsVisible: false,
-      rightOffset: 2, barSpacing: small ? 4 : 6,
+      visible: true,
+      borderColor: palette.grid,
+      timeVisible: !isDailyPlus(prefs.period),
+      secondsVisible: false,
+      rightOffset: 2,
+      barSpacing: small ? 4 : 6,
     },
     crosshair: {
       mode: CrosshairMode.Normal,
-      vertLine: { visible: prefs.crosshair, labelVisible: prefs.crosshair, color: '#6B7689', width: 1, style: LineStyle.Dashed, labelBackgroundColor: '#303640' },
-      horzLine: { visible: prefs.crosshair, labelVisible: prefs.crosshair, color: '#6B7689', width: 1, style: LineStyle.Dashed, labelBackgroundColor: '#303640' },
+      vertLine: {
+        visible: prefs.crosshair,
+        labelVisible: prefs.crosshair,
+        color: '#6B7689',
+        width: 1,
+        style: LineStyle.Dashed,
+        labelBackgroundColor: '#303640',
+      },
+      horzLine: {
+        visible: prefs.crosshair,
+        labelVisible: prefs.crosshair,
+        color: '#6B7689',
+        width: 1,
+        style: LineStyle.Dashed,
+        labelBackgroundColor: '#303640',
+      },
     },
     localization: { locale: 'zh-CN' },
     handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
-    handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: { time: true, price: false }, axisDoubleClickReset: false },
+    handleScale: {
+      mouseWheel: true,
+      pinch: true,
+      axisPressedMouseMove: { time: true, price: false },
+      axisDoubleClickReset: false,
+    },
     autoSize: true,
   };
 }
@@ -75,7 +102,11 @@ export const candleOptions = (prefs: ChartPrefs, precision = 2) => {
 };
 
 // 时间映射：分钟周期用上海墙钟编码的伪 UTC 秒；日/周/月用 BusinessDay，禁止重复加 8 小时。
-export function toChartTime(period: ChartPeriod, time: number, tradingDate: string): UTCTimestamp | BusinessDay {
+export function toChartTime(
+  period: ChartPeriod,
+  time: number,
+  tradingDate: string,
+): UTCTimestamp | BusinessDay {
   if (period === '1d' || period === '1w' || period === '1M') return businessDay(tradingDate);
   return Math.floor(chartTimeMs(time) / 1000) as UTCTimestamp;
 }

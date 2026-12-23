@@ -1,16 +1,22 @@
 :root {
   color-scheme: dark;
-  --bg: #282C34;
-  --panel: #30353F;
-  --hover: #383F4C;
-  --line: #3B414D;
+  --bg: #282c34;
+  --panel: #30353f;
+  --hover: #383f4c;
+  --line: #3b414d;
   --text: #e7edf5;
-  --muted: #A9B2C1;
+  --muted: #a9b2c1;
   --blue: #9bc5f7;
   --red: #ff8992;
   --green: #69d7ad;
   --amber: #efbf79;
-  font: 12px Inter, MiSans, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  font:
+    12px Inter,
+    MiSans,
+    'Segoe UI',
+    'Microsoft YaHei UI',
+    'Microsoft YaHei',
+    sans-serif;
   font-variant-numeric: tabular-nums;
   color: var(--text);
   background: var(--bg);

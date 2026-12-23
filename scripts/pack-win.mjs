@@ -16,22 +16,40 @@ function buildInstaller(source, staging) {
   const architectures = { x64: 'x64compatible', arm64: 'arm64', ia32: 'x86compatible' };
   const arch = architectures[process.arch];
   if (!arch) throw new Error('不支持的 Windows 架构。');
-  execFileSync(resolve('node_modules/innosetup-compiler/bin/ISCC.exe'), [
-    '/Qp', '/O' + staging, '/F' + basename + '-Setup',
-    '/DAppVersion=' + version, '/DAppSource=' + source, '/DAppArch=' + arch,
-    resolve('scripts/setup.iss'),
-  ], { windowsHide: true, stdio: 'inherit' });
+  execFileSync(
+    resolve('node_modules/innosetup-compiler/bin/ISCC.exe'),
+    [
+      '/Qp',
+      '/O' + staging,
+      '/F' + basename + '-Setup',
+      '/DAppVersion=' + version,
+      '/DAppSource=' + source,
+      '/DAppArch=' + arch,
+      resolve('scripts/setup.iss'),
+    ],
+    { windowsHide: true, stdio: 'inherit' },
+  );
 }
 
 function buildZip(target, staging) {
   // 显式写入 ZIP UTF-8 标记，避免不同系统代码页下中文文件名乱码。
-  execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', [
-    "$ErrorActionPreference = 'Stop'",
-    'Add-Type -AssemblyName System.IO.Compression.FileSystem',
-    '[IO.Compression.ZipFile]::CreateFromDirectory($env:PACK_SOURCE, $env:PACK_ZIP, [IO.Compression.CompressionLevel]::Fastest, $true, [Text.Encoding]::UTF8)',
-  ].join('; ')], {
-    windowsHide: true, env: { ...process.env, PACK_SOURCE: target, PACK_ZIP: join(staging, archive) },
-  });
+  execFileSync(
+    'powershell.exe',
+    [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      [
+        "$ErrorActionPreference = 'Stop'",
+        'Add-Type -AssemblyName System.IO.Compression.FileSystem',
+        '[IO.Compression.ZipFile]::CreateFromDirectory($env:PACK_SOURCE, $env:PACK_ZIP, [IO.Compression.CompressionLevel]::Fastest, $true, [Text.Encoding]::UTF8)',
+      ].join('; '),
+    ],
+    {
+      windowsHide: true,
+      env: { ...process.env, PACK_SOURCE: target, PACK_ZIP: join(staging, archive) },
+    },
+  );
 }
 
 async function makeExecutable(target) {
@@ -44,8 +62,11 @@ async function makeExecutable(target) {
   const [info] = Resource.VersionInfo.fromEntries(resources.entries);
   for (const language of info.getAllLanguagesForStringValues()) {
     info.setStringValues(language, {
-      ProductName: productName, FileDescription: productName, CompanyName: '',
-      InternalName: filename, OriginalFilename: filename,
+      ProductName: productName,
+      FileDescription: productName,
+      CompanyName: '',
+      InternalName: filename,
+      OriginalFilename: filename,
     });
     info.setFileVersion(version, language.lang);
     info.setProductVersion(version, language.lang);
@@ -68,8 +89,19 @@ try {
   // JS 依赖已由 esbuild 打包，只复制运行文件。
   const app = join(target, 'resources', 'app');
   await mkdir(app, { recursive: true });
-  await writeFile(join(app, 'package.json'), JSON.stringify({ name: 'suijian', productName, version, main: 'main.js' }));
-  for (const file of ['main.js', 'preload.js', 'index.html', 'renderer.js', 'renderer.css', 'icon.png', 'icon.ico']) {
+  await writeFile(
+    join(app, 'package.json'),
+    JSON.stringify({ name: 'suijian', productName, version, main: 'main.js' }),
+  );
+  for (const file of [
+    'main.js',
+    'preload.js',
+    'index.html',
+    'renderer.js',
+    'renderer.css',
+    'icon.png',
+    'icon.ico',
+  ]) {
     await cp(join('dist', file), join(app, file));
   }
   await cp('dist/fonts', join(app, 'fonts'), { recursive: true });

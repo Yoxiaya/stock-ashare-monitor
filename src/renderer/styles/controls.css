@@ -1,0 +1,86 @@
+.up {
+  color: var(--red);
+}
+.down {
+  color: var(--green);
+}
+.flat,
+.quote-muted {
+  color: var(--muted);
+}
+.fund-results {
+  display: grid;
+  gap: 3px;
+  padding: 6px 10px;
+}
+.fund-results button {
+  text-align: left;
+  font-size: 12px;
+  padding: 4px 0;
+}
+.search-bar {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 5px 10px;
+}
+.empty {
+  padding: 21px 10px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+footer {
+  flex: none;
+  justify-content: space-between;
+  gap: 7px;
+  height: 27px;
+  padding: 0 10px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  background: var(--bg);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+footer #session {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.toolbar time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.connection {
+  gap: 6px;
+  flex: none;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  padding: 2px 0;
+}
+.connection:hover {
+  color: var(--text);
+}
+.connection i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #78889d;
+}
+.connection[data-phase='connected'] i {
+  background: var(--green);
+}
+.connection:is(
+    [data-phase='demo'],
+    [data-phase='retrying'],
+    [data-phase='authorizing'],
+    [data-phase='connecting']
+  )
+  i {
+  background: var(--amber);
+}
+.connection[data-phase='error'] i {
+  background: var(--red);
+}

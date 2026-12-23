@@ -2,13 +2,15 @@ const { app, BrowserWindow } = require('electron');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 
-app.whenReady().then(async () => {
-  const win = new BrowserWindow({ show: false, frame: false, width: 280, height: 480 });
-  await win.loadURL('data:text/html,<main><section id="watch-view"><div></div></section></main>');
-  await win.webContents.insertCSS(readFileSync(join(__dirname, '../../dist/renderer.css'), 'utf8'));
-  for (const layout of ['compact', 'expanded']) {
-    if (layout === 'expanded') win.setSize(1080, 680);
-    await win.webContents.executeJavaScript(`
+app
+  .whenReady()
+  .then(async () => {
+    const win = new BrowserWindow({ show: false, frame: false, width: 280, height: 480 });
+    await win.loadURL('data:text/html,<main><section id="watch-view"><div></div></section></main>');
+    await win.webContents.insertCSS(readFileSync(join(__dirname, '../../dist/renderer.css'), 'utf8'));
+    for (const layout of ['compact', 'expanded']) {
+      if (layout === 'expanded') win.setSize(1080, 680);
+      await win.webContents.executeJavaScript(`
       (() => {
         document.body.dataset.layout = '${layout}';
         const panel = document.querySelector('section');
@@ -25,9 +27,9 @@ app.whenReady().then(async () => {
         }
       })()
     `);
-  }
-  // 早期 K 线没有足够的样本计算均线，跨越该位置时图例可能从缺值变为多项长文本。
-  await win.webContents.executeJavaScript(`
+    }
+    // 早期 K 线没有足够的样本计算均线，跨越该位置时图例可能从缺值变为多项长文本。
+    await win.webContents.executeJavaScript(`
     (() => {
       document.body.dataset.layout = 'chart';
       document.body.innerHTML = '<div class="chart-workspace big" style="width:640px">' +
@@ -46,8 +48,9 @@ app.whenReady().then(async () => {
       }
     })()
   `);
-  app.exit(0);
-}).catch(error => {
-  console.error(error);
-  app.exit(1);
-});
+    app.exit(0);
+  })
+  .catch(error => {
+    console.error(error);
+    app.exit(1);
+  });

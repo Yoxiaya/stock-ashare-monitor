@@ -1,13 +1,30 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { needsFee, roundTrips, adjustProfitFee, tradeBuckets, dailyProfit, changeBooks, positionValue, summarizePositions, quantityOf } = require('../dist/positions.js');
+const {
+  needsFee,
+  roundTrips,
+  adjustProfitFee,
+  tradeBuckets,
+  dailyProfit,
+  changeBooks,
+  positionValue,
+  summarizePositions,
+  quantityOf,
+} = require('../dist/positions.js');
 
 const at = Date.parse('2026-12-21T10:30:00+08:00');
 const today = '2026-12-21';
 const quote = { at, symbol: 'SZ.000001', price: 13, prevClose: 11 };
 function trade(books, kind, quantity, price, fee = 0, editId) {
-  const cmd = { type: 'position', mode: 'demo', symbol: '000001', action: 'record', name: '', editId,
-    trade: { kind, quantity, price, fee } };
+  const cmd = {
+    type: 'position',
+    mode: 'demo',
+    symbol: '000001',
+    action: 'record',
+    name: '',
+    editId,
+    trade: { kind, quantity, price, fee },
+  };
   return changeBooks(books, cmd, at, String(books[0]?.trades.length ?? 0), quote);
 }
 
@@ -27,7 +44,11 @@ test('已有仓位按昨收，今日买入按成交价，加仓含费用，减�
   assert.equal(row.floating, 297);
   assert.equal(row.daily, 343);
   assert.equal(row.base, 2304);
-  const next = positionValue(books[0], { ...quote, at: at + 86400000, price: 12, prevClose: 13 }, '2026-12-22');
+  const next = positionValue(
+    books[0],
+    { ...quote, at: at + 86400000, price: 12, prevClose: 13 },
+    '2026-12-22',
+  );
   assert.equal(next.daily, -150);
   assert.equal(next.floating, 147);
 });
@@ -83,13 +104,24 @@ test('已有持仓与当天买入的盈亏口径不同，更正不改原交易�
     ['SH.600000', 400, 5.5, 5.25, 5.2, 20, -100],
   ].map(([symbol, quantity, price, last, prevClose, daily, floating]) => {
     const q = { symbol, at, price: last, prevClose };
-    const cmd = { type: 'position', mode: 'demo', symbol, action: 'record', name: '',
-      trade: { kind: 'opening', quantity, price, fee: 0 } };
+    const cmd = {
+      type: 'position',
+      mode: 'demo',
+      symbol,
+      action: 'record',
+      name: '',
+      trade: { kind: 'opening', quantity, price, fee: 0 },
+    };
     const books = changeBooks([], cmd, at, 'first');
     const before = positionValue(books[0], q, today);
     assert.equal(before.daily, daily);
     assert.equal(before.floating, floating);
-    const corrected = changeBooks(books, { ...cmd, editId: 'first', trade: { ...cmd.trade, kind: 'buy' } }, at + 86400000, 'other');
+    const corrected = changeBooks(
+      books,
+      { ...cmd, editId: 'first', trade: { ...cmd.trade, kind: 'buy' } },
+      at + 86400000,
+      'other',
+    );
     assert.deepEqual(corrected[0].trades[0], { ...books[0].trades[0], kind: 'buy' });
     const after = positionValue(corrected[0], q, today);
     assert.equal(after.daily, floating);
@@ -122,7 +154,10 @@ test('盈亏日历仅汇总完整报价，区分盘中、收盘和模拟', () =>
   assert.equal(run({ ...quote, prevClose: null }, at).daily, 200);
   assert.equal(run(quote, at + 86400000), null);
   assert.equal(run(quote, at - 2 * 3600000), null);
-  assert.equal(dailyProfit([...books, { ...books[0], symbol: 'SH.510300' }], { [quote.symbol]: quote }, at, true), null);
+  assert.equal(
+    dailyProfit([...books, { ...books[0], symbol: 'SH.510300' }], { [quote.symbol]: quote }, at, true),
+    null,
+  );
   assert.equal(dailyProfit([], {}, at, true), null);
 });
 
@@ -136,8 +171,13 @@ test('盈亏日历包含当日清仓净额，零盈亏有记录，隔日不重�
 });
 
 test('待补费用、旧数据零费用与确认免佣可区分，次日补费用原成交日期', () => {
-  const cmd = { action: 'record', symbol: '000001', name: '', executionTime: '10:05',
-    trade: { kind: 'buy', price: 12.3455, quantity: 1, fee: 0, feePending: true } };
+  const cmd = {
+    action: 'record',
+    symbol: '000001',
+    name: '',
+    executionTime: '10:05',
+    trade: { kind: 'buy', price: 12.3455, quantity: 1, fee: 0, feePending: true },
+  };
   const [book] = changeBooks([], cmd, at, 'a', quote);
   const t = book.trades[0];
   assert.equal(t.at, Date.parse(today + 'T10:05:00+08:00'));
@@ -164,14 +204,23 @@ test('同日做 T 按先后配对，允许先卖再买，费用按匹配数量�
   const opening = trade([], 'opening', 500, 10);
   const a = trade(opening, 'sell', 200, 11, 4);
   const b = trade(a, 'buy', 100, 10, 2);
-  assert.deepEqual(roundTrips(b[0]).get(today), { quantity: 100, gross: 100, fees: 4, net: 96, pending: false });
+  assert.deepEqual(roundTrips(b[0]).get(today), {
+    quantity: 100,
+    gross: 100,
+    fees: 4,
+    net: 96,
+    pending: false,
+  });
   const c = trade(b, 'buy', 200, 12, 2);
   assert.equal(roundTrips(c[0]).get(today).net, -7);
   const d = trade(c, 'sell', 100, 13, 1);
   assert.equal(roundTrips(d[0]).get(today).net, 91);
   const [first, second, third] = b[0].trades;
   assert.equal(roundTrips({ trades: [first, second, { ...third, day: '2026-12-22' }] }).size, 0);
-  assert.equal(roundTrips({ trades: [first, second, { ...third, fee: 0, feePending: true }] }).get(today).pending, true);
+  assert.equal(
+    roundTrips({ trades: [first, second, { ...third, fee: 0, feePending: true }] }).get(today).pending,
+    true,
+  );
 });
 
 test('图表同日买卖均保留，不标记期初库存或错配到相邻日期', () => {

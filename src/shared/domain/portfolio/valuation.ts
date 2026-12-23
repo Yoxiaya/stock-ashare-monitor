@@ -35,8 +35,20 @@ export function positionValue(book: PositionBook, quote: Quote | undefined, day:
   const current = !quantity || currentQuote;
   const daily = base == null || value == null || !current ? null : money(value + sold - base);
   return {
-    symbol: book.symbol, quantity, traded, opening, previous, price, cost, average: quantity ? cost / quantity : 0,
-    value, floating, returnPct: rate(floating, cost), daily, dailyPct: rate(daily, base ?? 0), base,
+    symbol: book.symbol,
+    quantity,
+    traded,
+    opening,
+    previous,
+    price,
+    cost,
+    average: quantity ? cost / quantity : 0,
+    value,
+    floating,
+    returnPct: rate(floating, cost),
+    daily,
+    dailyPct: rate(daily, base ?? 0),
+    base,
   };
 }
 
@@ -45,9 +57,17 @@ export type PositionValue = ReturnType<typeof positionValue>;
 export function summarizePositions(rows: PositionValue[]) {
   const relevant = rows.filter(row => row.quantity || row.traded);
   const sum = (key: 'value' | 'daily' | 'floating' | 'base') =>
-    relevant.some(row => row[key] == null) ? null : money(relevant.reduce((n, row) => n + (row[key] ?? 0), 0));
+    relevant.some(row => row[key] == null)
+      ? null
+      : money(relevant.reduce((n, row) => n + (row[key] ?? 0), 0));
   const cost = relevant.reduce((n, row) => n + row.cost, 0);
   const floating = sum('floating');
   const daily = sum('daily');
-  return { value: sum('value'), floating, returnPct: rate(floating, cost), daily, dailyPct: rate(daily, sum('base') ?? 0) };
+  return {
+    value: sum('value'),
+    floating,
+    returnPct: rate(floating, cost),
+    daily,
+    dailyPct: rate(daily, sum('base') ?? 0),
+  };
 }

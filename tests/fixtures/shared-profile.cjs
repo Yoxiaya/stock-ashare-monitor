@@ -20,6 +20,35 @@ app.once('browser-window-created', (_, win) => {
         const result = await run('window.desktop.run(' + JSON.stringify(cmd) + ')');
         assert.ok(!result?.error);
       }
+      if (step === 'verify') {
+        // 强制持仓写入失败，验证保存失败不会改变内存持仓或磁盘自选。
+        const { DatabaseSync } = require('node:sqlite');
+        const db = new DatabaseSync(join(root, 'A股盯盘', 'monitor.sqlite'));
+        try {
+          const readProfile = () => db.prepare("SELECT value FROM settings WHERE key = 'demo'").get().value;
+          const before = readProfile();
+          db.exec(
+            "CREATE TRIGGER fail_save BEFORE UPDATE ON settings WHEN NEW.key='demo' BEGIN SELECT RAISE(ABORT,'test'); END",
+          );
+          const cmd = {
+            type: 'position',
+            action: 'record',
+            mode: 'demo',
+            symbol: '000001',
+            name: '测试',
+            trade: { kind: 'opening', quantity: 100, price: 12.345, fee: 0 },
+          };
+          const submit = () => run('window.desktop.run(' + JSON.stringify(cmd) + ')');
+          assert.match((await submit()).error, /持仓保存失败/);
+          assert.equal(readProfile(), before);
+          assert.deepEqual((await run('window.desktop.getState()')).positions, state.positions);
+          db.exec('DROP TRIGGER fail_save');
+          assert.ok(!(await submit())?.error);
+          assert.equal(JSON.parse(readProfile()).positions[0].trades[0].quantity, 100);
+        } finally {
+          db.close();
+        }
+      }
       writeFileSync(join(root, 'done'), step);
       app.quit();
     } catch (error) {

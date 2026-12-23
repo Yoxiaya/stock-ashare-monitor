@@ -7,7 +7,10 @@ import type { SavedGrant } from './credential-store';
 const base = 'https://webapi.futunn.com';
 const redirect = 'http://localhost:60355/callback';
 
-async function oauthRequest(path: string, body: URLSearchParams | Record<string, unknown>): Promise<Record<string, unknown>> {
+async function oauthRequest(
+  path: string,
+  body: URLSearchParams | Record<string, unknown>,
+): Promise<Record<string, unknown>> {
   const form = body instanceof URLSearchParams;
   const response = await fetch(base + '/oauth2/' + path, {
     method: 'POST',
@@ -16,7 +19,7 @@ async function oauthRequest(path: string, body: URLSearchParams | Record<string,
     signal: AbortSignal.timeout(15_000),
   });
   if (!response.ok) {
-    const error = await response.json().catch(() => ({})) as { error?: string };
+    const error = (await response.json().catch(() => ({}))) as { error?: string };
     if (error.error === 'invalid_grant') throw new Error('富途授权已过期，请重新连接富途。');
     throw new Error('富途授权接口返回 HTTP ' + response.status + '。');
   }
@@ -29,7 +32,11 @@ export interface Credentials extends SavedGrant {
 }
 
 function readToken(clientId: string, data: Record<string, unknown>, refreshToken?: string): Credentials {
-  if (typeof data.access_token !== 'string' || !Number.isFinite(data.expires_in) || Number(data.expires_in) <= 0) {
+  if (
+    typeof data.access_token !== 'string' ||
+    !Number.isFinite(data.expires_in) ||
+    Number(data.expires_in) <= 0
+  ) {
     throw new Error('富途返回了无效的访问令牌。');
   }
   if (typeof data.scope === 'string' && !data.scope.split(/\s+/).includes('quote:read')) {
@@ -37,20 +44,36 @@ function readToken(clientId: string, data: Record<string, unknown>, refreshToken
   }
   const refresh = typeof data.refresh_token === 'string' ? data.refresh_token : refreshToken;
   if (!refresh) throw new Error('富途没有返回续期令牌，请重新授权。');
-  return { clientId, accessToken: data.access_token, refreshToken: refresh, expiresAt: Date.now() + Number(data.expires_in) * 1000 };
+  return {
+    clientId,
+    accessToken: data.access_token,
+    refreshToken: refresh,
+    expiresAt: Date.now() + Number(data.expires_in) * 1000,
+  };
 }
 
 export async function refreshCredentials(previous: SavedGrant) {
-  return readToken(previous.clientId, await oauthRequest('token', new URLSearchParams({
-    grant_type: 'refresh_token', client_id: previous.clientId, refresh_token: previous.refreshToken,
-  })), previous.refreshToken);
+  return readToken(
+    previous.clientId,
+    await oauthRequest(
+      'token',
+      new URLSearchParams({
+        grant_type: 'refresh_token',
+        client_id: previous.clientId,
+        refresh_token: previous.refreshToken,
+      }),
+    ),
+    previous.refreshToken,
+  );
 }
 
 export async function authorizeFutu(clientId: string | undefined, saveClient: (clientId: string) => void) {
   if (!clientId) {
     const client = await oauthRequest('register', {
-      redirect_uris: [redirect], token_endpoint_auth_method: 'none',
-      grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'],
+      redirect_uris: [redirect],
+      token_endpoint_auth_method: 'none',
+      grant_types: ['authorization_code', 'refresh_token'],
+      response_types: ['code'],
       client_name: 'A股盯盘',
     });
     if (typeof client.client_id !== 'string') throw new Error('富途未返回客户端编号。');
@@ -61,19 +84,31 @@ export async function authorizeFutu(clientId: string | undefined, saveClient: (c
   const verifier = randomBytes(48).toString('base64url');
   const url = new URL(base + '/oauth2/authorize/confirm');
   url.search = new URLSearchParams({
-    client_id: clientId, redirect_uri: redirect, response_type: 'code', state, scope: 'quote:read',
-    code_challenge_method: 'S256', code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+    client_id: clientId,
+    redirect_uri: redirect,
+    response_type: 'code',
+    state,
+    scope: 'quote:read',
+    code_challenge_method: 'S256',
+    code_challenge: createHash('sha256').update(verifier).digest('base64url'),
   }).toString();
 
   let onCode!: (code: string) => void;
   let onFailure!: (error: Error) => void;
-  const result = new Promise<string>((resolve, reject) => { onCode = resolve; onFailure = reject; });
+  const result = new Promise<string>((resolve, reject) => {
+    onCode = resolve;
+    onFailure = reject;
+  });
   void result.catch(() => {});
   const server = createServer((request, response) => {
     const callback = new URL(request.url ?? '/', redirect);
     response.setHeader('Content-Type', 'text/plain; charset=utf-8');
     response.setHeader('Cache-Control', 'no-store');
-    if (request.method !== 'GET' || callback.pathname !== '/callback' || callback.searchParams.get('state') !== state) {
+    if (
+      request.method !== 'GET' ||
+      callback.pathname !== '/callback' ||
+      callback.searchParams.get('state') !== state
+    ) {
       response.writeHead(400).end('无效的授权回调。');
       return;
     }
@@ -90,12 +125,24 @@ export async function authorizeFutu(clientId: string | undefined, saveClient: (c
   try {
     const listening = once(server, 'listening');
     server.listen(60355, 'localhost');
-    await listening.catch(() => { throw new Error('无法在本机监听端口 60355，请检查端口占用后重试。'); });
+    await listening.catch(() => {
+      throw new Error('无法在本机监听端口 60355，请检查端口占用后重试。');
+    });
     await shell.openExternal(url.toString());
     const code = await result;
-    return readToken(clientId, await oauthRequest('token', new URLSearchParams({
-      grant_type: 'authorization_code', client_id: clientId, code, redirect_uri: redirect, code_verifier: verifier,
-    })));
+    return readToken(
+      clientId,
+      await oauthRequest(
+        'token',
+        new URLSearchParams({
+          grant_type: 'authorization_code',
+          client_id: clientId,
+          code,
+          redirect_uri: redirect,
+          code_verifier: verifier,
+        }),
+      ),
+    );
   } finally {
     clearTimeout(timer);
     server.close();

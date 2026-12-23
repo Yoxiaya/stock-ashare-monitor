@@ -1,16 +1,36 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { chinaClock, Crossings, equalWeightChange, normalizeSymbol, priceDigits, quoteChangeAmount, sessionStatus } = require('../dist/domain.js');
+const {
+  chinaClock,
+  Crossings,
+  equalWeightChange,
+  normalizeSymbol,
+  priceDigits,
+  quoteChangeAmount,
+  sessionStatus,
+} = require('../dist/domain.js');
 const { FutuFeed, parseQuote } = require('../dist/futu.js');
 const { movingAverage, macd, rsi, kdj } = require('../dist/indicators.js');
 const {
-  DetailService, demoDetailView, httpFailure, parseIntraday, parseKline, parseSnapshot,
-  unwrapBody, classifyRequestError,
+  DetailService,
+  demoDetailView,
+  httpFailure,
+  parseIntraday,
+  parseKline,
+  parseSnapshot,
+  unwrapBody,
+  classifyRequestError,
 } = require('../dist/detail.js');
 
 const at = Date.parse('2026-12-16T02:00:00Z');
 const price = (value, time = at, fields = {}) => ({
-  symbol: 'SH.600519', price: value, prevClose: 100, at: time, receivedAt: time, suspended: false, ...fields,
+  symbol: 'SH.600519',
+  price: value,
+  prevClose: 100,
+  at: time,
+  receivedAt: time,
+  suspended: false,
+  ...fields,
 });
 const rule = { id: 'one', symbol: 'SH.600519', metric: 'price', direction: 'above', threshold: 105 };
 
@@ -81,9 +101,18 @@ test('展示用报价快照不会触发提醒或建立越线基准', () => {
 });
 
 test('富途报价用交易所时间而非推送时间，缺失字段安全解析', () => {
-  const frame = { type: 'QUOTE', symbol: 'SH.600519', timestamp: at + 500, data: {
-    data_time_ms: at, last_price: 104, prev_close_price: 100, volume: 0, sec_status: 'NORMAL',
-  }};
+  const frame = {
+    type: 'QUOTE',
+    symbol: 'SH.600519',
+    timestamp: at + 500,
+    data: {
+      data_time_ms: at,
+      last_price: 104,
+      prev_close_price: 100,
+      volume: 0,
+      sec_status: 'NORMAL',
+    },
+  };
   const result = parseQuote(frame, at + 600);
   assert.equal(result.at, at);
   assert.equal(result.receivedAt, at + 600);
@@ -95,20 +124,36 @@ test('富途报价用交易所时间而非推送时间，缺失字段安全解�
 class FakeSocket extends EventTarget {
   readyState = 0;
   sent = [];
-  open() { this.readyState = 1; this.dispatchEvent(new Event('open')); }
-  send(body) { this.sent.push(JSON.parse(body)); }
-  receive(body) { this.dispatchEvent(new MessageEvent('message', { data: JSON.stringify(body) })); }
-  close() { this.readyState = 3; this.dispatchEvent(new Event('close')); }
+  open() {
+    this.readyState = 1;
+    this.dispatchEvent(new Event('open'));
+  }
+  send(body) {
+    this.sent.push(JSON.parse(body));
+  }
+  receive(body) {
+    this.dispatchEvent(new MessageEvent('message', { data: JSON.stringify(body) }));
+  }
+  close() {
+    this.readyState = 3;
+    this.dispatchEvent(new Event('close'));
+  }
 }
 
-test('鉴权以后才订阅，部分拒绝可见，删除股票发出退订', async (context) => {
+test('鉴权以后才订阅，部分拒绝可见，删除股票发出退订', async context => {
   const socket = new FakeSocket();
   const updates = [];
   const frames = [];
-  const feed = new FutuFeed({
-    token: async () => 'test-token', status() {}, subscriptions: (v) => updates.push(v),
-    quote: (v) => frames.push(v), subscribed() {},
-  }, () => socket);
+  const feed = new FutuFeed(
+    {
+      token: async () => 'test-token',
+      status() {},
+      subscriptions: v => updates.push(v),
+      quote: v => frames.push(v),
+      subscribed() {},
+    },
+    () => socket,
+  );
   context.after(() => feed.stop());
   feed.setSymbols(['SH.600519', 'SZ.000001']);
   feed.start();
@@ -119,7 +164,11 @@ test('鉴权以后才订阅，部分拒绝可见，删除股票发出退订', as
   socket.receive({ id: socket.sent[0].id, session_id: 'fake-session' });
   const subscribe = socket.sent[1];
   assert.deepEqual(subscribe.quote, ['SH.600519', 'SZ.000001']);
-  socket.receive({ ret_code: 0, data: { id: subscribe.id }, skipped: [{ code: 'SZ.000001', reason: 'permission_denied' }] });
+  socket.receive({
+    ret_code: 0,
+    data: { id: subscribe.id },
+    skipped: [{ code: 'SZ.000001', reason: 'permission_denied' }],
+  });
   assert.deepEqual(updates.at(-1), { 'SH.600519': '已订阅', 'SZ.000001': '行情权限不足' });
   socket.receive({ type: 'QUOTE', symbol: 'SH.600519', data: {} });
   socket.receive({ type: 'QUOTE', symbol: 'SZ.000001', data: {} });
@@ -143,7 +192,7 @@ test('技术指标按统一口径计算，独立预期值核对', () => {
   assert.equal(rsiSeries[59], 100);
 
   const flat = Array.from({ length: 60 }, () => 10);
-  const flatBars = flat.map((close) => ({ high: close, low: close, close }));
+  const flatBars = flat.map(close => ({ high: close, low: close, close }));
   const flatMacd = macd(flat);
   assert.equal(flatMacd.dif[59], 0);
   assert.equal(flatMacd.dea[59], 0);
@@ -171,10 +220,18 @@ test('RSI 涨跌混合样本核对 Wilder 递推', () => {
 
 test('KDJ 从第 9 根起更新，J 值不裁剪', () => {
   const bars = [
-    { high: 11, low: 9, close: 10 }, { high: 12, low: 9.5, close: 11 }, { high: 12.5, low: 10.5, close: 12 },
-    { high: 12, low: 11, close: 11.2 }, { high: 11.8, low: 10.8, close: 11 }, { high: 11.5, low: 10.6, close: 10.8 },
-    { high: 11, low: 10, close: 10.4 }, { high: 10.9, low: 9.8, close: 10.1 }, { high: 10.8, low: 9.6, close: 9.9 },
-    { high: 10.4, low: 9.4, close: 9.6 }, { high: 10.2, low: 9.2, close: 9.3 }, { high: 9.9, low: 8.8, close: 8.9 },
+    { high: 11, low: 9, close: 10 },
+    { high: 12, low: 9.5, close: 11 },
+    { high: 12.5, low: 10.5, close: 12 },
+    { high: 12, low: 11, close: 11.2 },
+    { high: 11.8, low: 10.8, close: 11 },
+    { high: 11.5, low: 10.6, close: 10.8 },
+    { high: 11, low: 10, close: 10.4 },
+    { high: 10.9, low: 9.8, close: 10.1 },
+    { high: 10.8, low: 9.6, close: 9.9 },
+    { high: 10.4, low: 9.4, close: 9.6 },
+    { high: 10.2, low: 9.2, close: 9.3 },
+    { high: 9.9, low: 8.8, close: 8.9 },
   ];
   const result = kdj(bars);
   for (let index = 0; index < bars.length; index++) {
@@ -189,17 +246,42 @@ test('KDJ 从第 9 根起更新，J 值不裁剪', () => {
 });
 
 test('行情快照按代码匹配，保留真实零、负值与百分数单位', () => {
-  const body = { ret_code: 0, data: { snapshot_list: [
-    { code: 'SZ.000001', update_time: at, last_price: 10 },
-    {
-      code: 'SH.600519', update_time: at, last_price: 10.2, open_price: 0, high_price: 10.3, low_price: 9.95,
-      prev_close_price: 10, volume: 0, turnover: 0, turnover_rate: 0.209, amplitude: 0, volume_ratio: 1.2,
-      bid_price: 10.19, ask_price: 10.2, bid_ask_ratio: -12.5, pe_ratio: -8.6, pe_ttm_ratio: 0, pb_ratio: 2.4,
-      dividend_ratio_ttm: 0, total_market_val: 128000000000, circular_market_val: 120000000000,
-      issued_shares: 1256197800, outstanding_shares: 0,
-      close_price_5day: 10, close_price_20day: 8.5, close_price_60day: 12.75,
+  const body = {
+    ret_code: 0,
+    data: {
+      snapshot_list: [
+        { code: 'SZ.000001', update_time: at, last_price: 10 },
+        {
+          code: 'SH.600519',
+          update_time: at,
+          last_price: 10.2,
+          open_price: 0,
+          high_price: 10.3,
+          low_price: 9.95,
+          prev_close_price: 10,
+          volume: 0,
+          turnover: 0,
+          turnover_rate: 0.209,
+          amplitude: 0,
+          volume_ratio: 1.2,
+          bid_price: 10.19,
+          ask_price: 10.2,
+          bid_ask_ratio: -12.5,
+          pe_ratio: -8.6,
+          pe_ttm_ratio: 0,
+          pb_ratio: 2.4,
+          dividend_ratio_ttm: 0,
+          total_market_val: 128000000000,
+          circular_market_val: 120000000000,
+          issued_shares: 1256197800,
+          outstanding_shares: 0,
+          close_price_5day: 10,
+          close_price_20day: 8.5,
+          close_price_60day: 12.75,
+        },
+      ],
     },
-  ]}};
+  };
   const row = parseSnapshot(body.data, 'SH.600519');
   assert.equal(row.last, 10.2);
   assert.equal(row.open, null);
@@ -215,7 +297,9 @@ test('行情快照按代码匹配，保留真实零、负值与百分数单位',
   assert.equal(row.change20, 20);
   assert.equal(row.change60, -20);
   assert.equal(parseSnapshot(body.data, 'SH.600000'), null);
-  const withTurnover = { snapshot_list: [{ code: 'SH.600519', update_time: at, volume: 200, turnover: 2448 }] };
+  const withTurnover = {
+    snapshot_list: [{ code: 'SH.600519', update_time: at, volume: 200, turnover: 2448 }],
+  };
   assert.equal(parseSnapshot(withTurnover, 'SH.600519').avgPrice, 12.24);
   assert.equal(parseSnapshot(withTurnover, 'SH.600519').updateTime, at);
 });
@@ -225,44 +309,76 @@ test('分时按时间去重升序，跳过空点并保留午休断开', () => {
   const t2 = Date.parse('2026-12-16T01:32:00Z');
   const lunch = Date.parse('2026-12-16T03:30:00Z');
   const afternoon = Date.parse('2026-12-16T05:01:00Z');
-  const body = { section_list: [
-    { last_close: 10, point_list: [
-      { time: t2, cur_price: 10.3 }, { time: t1, cur_price: 10.1 }, { time: t2, cur_price: 10.2 },
-      { time: t1 + 1, cur_price: 0 }, { time: lunch, cur_price: 10.2 }, { time: afternoon, cur_price: 10.4 },
-    ]},
-  ]};
+  const body = {
+    section_list: [
+      {
+        last_close: 10,
+        point_list: [
+          { time: t2, cur_price: 10.3 },
+          { time: t1, cur_price: 10.1 },
+          { time: t2, cur_price: 10.2 },
+          { time: t1 + 1, cur_price: 0 },
+          { time: lunch, cur_price: 10.2 },
+          { time: afternoon, cur_price: 10.4 },
+        ],
+      },
+    ],
+  };
   const series = parseIntraday(body, 'SH.600519');
   assert.equal(series.date, '2026-12-16');
   assert.equal(series.prevClose, 10);
-  assert.deepEqual(series.points.map((point) => point.t), [t1, t2, lunch, afternoon]);
-  assert.deepEqual(series.points.map((point) => point.p), [10.1, 10.2, 10.2, 10.4]);
-  assert.equal(parseIntraday({ section_list: [{ point_list: [{ time: t1, cur_price: 10 }] }] }, 'SH.600519'), null);
+  assert.deepEqual(
+    series.points.map(point => point.t),
+    [t1, t2, lunch, afternoon],
+  );
+  assert.deepEqual(
+    series.points.map(point => point.p),
+    [10.1, 10.2, 10.2, 10.4],
+  );
+  assert.equal(
+    parseIntraday({ section_list: [{ point_list: [{ time: t1, cur_price: 10 }] }] }, 'SH.600519'),
+    null,
+  );
   assert.equal(parseIntraday({}, 'SH.600519'), null);
 });
 
 test('日K去重校验，仅使用已收盘的有效日 K', () => {
-  const body = { kline_list: [
-    { date: '20261216', open: 10, high: 10.5, low: 9.8, close: 10.2, volume: 1000, turnover_rate: 0.004 },
-    { date: '20261215', open: 9.9, high: 10.1, low: 9.7, close: 10, volume: 900, turnover_rate: 0.007 },
-    { date: '20261215', open: 9.9, high: 10.1, low: 9.7, close: 10, volume: 900, turnover_rate: 0.007 },
-    { date: '20261214', open: 9.7, high: 10, low: 9.6, close: 9.9, volume: 800 },
-    { date: '20261213', open: 9.8, high: 9.5, low: 9.6, close: 9.9, volume: 700 },
-    { date: 'bad', open: 1, high: 1, low: 1, close: 1, volume: 0 },
-  ]};
+  const body = {
+    kline_list: [
+      { date: '20261216', open: 10, high: 10.5, low: 9.8, close: 10.2, volume: 1000, turnover_rate: 0.004 },
+      { date: '20261215', open: 9.9, high: 10.1, low: 9.7, close: 10, volume: 900, turnover_rate: 0.007 },
+      { date: '20261215', open: 9.9, high: 10.1, low: 9.7, close: 10, volume: 900, turnover_rate: 0.007 },
+      { date: '20261214', open: 9.7, high: 10, low: 9.6, close: 9.9, volume: 800 },
+      { date: '20261213', open: 9.8, high: 9.5, low: 9.6, close: 9.9, volume: 700 },
+      { date: 'bad', open: 1, high: 1, low: 1, close: 1, volume: 0 },
+    ],
+  };
   const open = parseKline(body, '20261216', false);
-  assert.deepEqual(open.bars.map((bar) => bar.date), ['20261214', '20261215']);
+  assert.deepEqual(
+    open.bars.map(bar => bar.date),
+    ['20261214', '20261215'],
+  );
   assert.equal(open.asOf, '2026-12-15');
   assert.equal(open.bars[1].turnoverRate, 0.007);
   assert.equal(open.bars[0].turnoverRate, null);
   const closed = parseKline(body, '20261216', true);
-  assert.deepEqual(closed.bars.map((bar) => bar.date), ['20261214', '20261215', '20261216']);
+  assert.deepEqual(
+    closed.bars.map(bar => bar.date),
+    ['20261214', '20261215', '20261216'],
+  );
   assert.equal(parseKline({ kline_list: [] }, '20261216', true), null);
 });
 
 test('详情错误安全分类，不透出原始响应内容', () => {
   assert.equal(unwrapBody({ ret_code: 0, data: { ok: 1 } }).ok, 1);
-  assert.throws(() => unwrapBody({ ret_code: -9, ret_msg: '没有行情权限' }), (error) => error.kind === 'denied');
-  assert.throws(() => unwrapBody({ ret_code: -1, ret_msg: '请求频率超限' }), (error) => error.kind === 'ratelimit');
+  assert.throws(
+    () => unwrapBody({ ret_code: -9, ret_msg: '没有行情权限' }),
+    error => error.kind === 'denied',
+  );
+  assert.throws(
+    () => unwrapBody({ ret_code: -1, ret_msg: '请求频率超限' }),
+    error => error.kind === 'ratelimit',
+  );
   try {
     unwrapBody({ ret_code: -1, ret_msg: 'secret-path /usr/local/token' });
     assert.fail('应抛出错误');
@@ -308,12 +424,29 @@ const flush = async () => {
 
 test('详情服务加载概览资源，按间隔与交易时段轮询', async () => {
   const clock = { now: tradingTime, today: '2026-12-16', closed: false };
-  let snapshotRow = { code: 'SH.600519', update_time: tradingTime - 5000, last_price: 10.2, prev_close_price: 10 };
-  const { service, requests } = makeService((path) => {
+  let snapshotRow = {
+    code: 'SH.600519',
+    update_time: tradingTime - 5000,
+    last_price: 10.2,
+    prev_close_price: 10,
+  };
+  const { service, requests } = makeService(path => {
     if (path === 'snapshot') return { ret_code: 0, data: { snapshot_list: [snapshotRow] } };
-    if (path.endsWith('/rt-data')) return { ret_code: 0, data: { section_list: [{ last_close: 10, point_list: [
-      { time: tradingTime - 60_000, cur_price: 10.1 }, { time: tradingTime - 30_000, cur_price: 10.2 },
-    ]}] } };
+    if (path.endsWith('/rt-data'))
+      return {
+        ret_code: 0,
+        data: {
+          section_list: [
+            {
+              last_close: 10,
+              point_list: [
+                { time: tradingTime - 60_000, cur_price: 10.1 },
+                { time: tradingTime - 30_000, cur_price: 10.2 },
+              ],
+            },
+          ],
+        },
+      };
     throw new Error('unexpected ' + path);
   }, clock);
   service.setTarget('SH.600519', 'overview');
@@ -355,12 +488,16 @@ test('详情服务加载概览资源，按间隔与交易时段轮询', async ()
 test('权限拒绝停止轮询并保留同日旧数据，手动刷新可恢复', async () => {
   const clock = { now: tradingTime, today: '2026-12-16', closed: false };
   let snapshotOk = true;
-  const { service, requests } = makeService((path) => {
+  const { service, requests } = makeService(path => {
     if (path === 'snapshot' && !snapshotOk) return { ret_code: -9, ret_msg: '行情权限不足' };
-    if (path === 'snapshot') return { ret_code: 0, data: { snapshot_list: [{ code: 'SH.600519', update_time: clock.now - 1000, last_price: 10.2 }] } };
+    if (path === 'snapshot')
+      return {
+        ret_code: 0,
+        data: { snapshot_list: [{ code: 'SH.600519', update_time: clock.now - 1000, last_price: 10.2 }] },
+      };
     return { ret_code: 0, data: { section_list: [] } };
   }, clock);
-  const snapshotCalls = () => requests.filter((request) => request.path === 'snapshot').length;
+  const snapshotCalls = () => requests.filter(request => request.path === 'snapshot').length;
   service.setTarget('SH.600519', 'overview');
   service.tick({ visible: true, trading: true });
   await flush();
@@ -391,12 +528,16 @@ test('权限拒绝停止轮询并保留同日旧数据，手动刷新可恢复',
 test('查询失败保留同日旧数据并按退避重试', async () => {
   const clock = { now: tradingTime, today: '2026-12-16', closed: false };
   let snapshotOk = true;
-  const { service, requests } = makeService((path) => {
+  const { service, requests } = makeService(path => {
     if (path === 'snapshot' && !snapshotOk) return { ret_code: -1, ret_msg: 'internal error' };
-    if (path === 'snapshot') return { ret_code: 0, data: { snapshot_list: [{ code: 'SH.600519', update_time: clock.now - 1000, last_price: 10.2 }] } };
+    if (path === 'snapshot')
+      return {
+        ret_code: 0,
+        data: { snapshot_list: [{ code: 'SH.600519', update_time: clock.now - 1000, last_price: 10.2 }] },
+      };
     return { ret_code: 0, data: { section_list: [] } };
   }, clock);
-  const snapshotCalls = () => requests.filter((request) => request.path === 'snapshot').length;
+  const snapshotCalls = () => requests.filter(request => request.path === 'snapshot').length;
   service.setTarget('SH.600519', 'overview');
   service.tick({ visible: true, trading: true });
   await flush();
@@ -424,12 +565,25 @@ test('查询失败保留同日旧数据并按退避重试', async () => {
 
 test('日线按完成交易日缓存，收盘确认后失效重取', async () => {
   const clock = { now: Date.parse('2026-12-16T01:00:00Z'), today: '2026-12-16', closed: false };
-  const { service, requests } = makeService((path) => {
+  const { service, requests } = makeService(path => {
     assert.ok(path.endsWith('/history-kline'));
-    return { ret_code: 0, data: { kline_list: [
-      { date: '20261215', open: 9.9, high: 10.1, low: 9.7, close: 10, volume: 900, turnover_rate: 0.007 },
-      { date: '20261216', open: 10, high: 10.3, low: 9.9, close: 10.2, volume: 500, turnover_rate: 0.004 },
-    ]}};
+    return {
+      ret_code: 0,
+      data: {
+        kline_list: [
+          { date: '20261215', open: 9.9, high: 10.1, low: 9.7, close: 10, volume: 900, turnover_rate: 0.007 },
+          {
+            date: '20261216',
+            open: 10,
+            high: 10.3,
+            low: 9.9,
+            close: 10.2,
+            volume: 500,
+            turnover_rate: 0.004,
+          },
+        ],
+      },
+    };
   }, clock);
   service.setTarget('SH.600519', 'technical');
   service.tick({ visible: true, trading: true });
@@ -468,16 +622,22 @@ test('切股乱序时详情数据按标的隔离，重置后丢弃迟到结果',
   let resolveA = () => {};
   const { service, requests } = makeService((path, _params, code) => {
     if (path === 'snapshot' && code === 'SH.600519') {
-      return new Promise((resolve) => {
-        resolveA = () => resolve({ ret_code: 0, data: { snapshot_list: [
-          { code: 'SH.600519', update_time: clock.now - 1000, last_price: 10.5 },
-        ]}});
+      return new Promise(resolve => {
+        resolveA = () =>
+          resolve({
+            ret_code: 0,
+            data: { snapshot_list: [{ code: 'SH.600519', update_time: clock.now - 1000, last_price: 10.5 }] },
+          });
       });
     }
-    if (path === 'snapshot') return { ret_code: 0, data: { snapshot_list: [{ code: 'SZ.000001', update_time: clock.now - 1000, last_price: 20.4 }] } };
+    if (path === 'snapshot')
+      return {
+        ret_code: 0,
+        data: { snapshot_list: [{ code: 'SZ.000001', update_time: clock.now - 1000, last_price: 20.4 }] },
+      };
     return { ret_code: 0, data: { section_list: [] } };
   }, clock);
-  const snapshotCalls = () => requests.filter((request) => request.path === 'snapshot').length;
+  const snapshotCalls = () => requests.filter(request => request.path === 'snapshot').length;
   service.setTarget('SH.600519', 'overview');
   service.tick({ visible: true, trading: true });
   await flush();
@@ -516,14 +676,18 @@ test('切股乱序时详情数据按标的隔离，重置后丢弃迟到结果',
 test('详情数据不进入提醒管线，真实推送的越线基准不受影响', () => {
   const crossing = new Crossings();
   crossing.update(rule, price(104), at);
-  const detailRow = parseSnapshot({ snapshot_list: [
-    { code: 'SH.600519', update_time: at, last_price: 106, prev_close_price: 100 },
-  ]}, 'SH.600519');
+  const detailRow = parseSnapshot(
+    { snapshot_list: [{ code: 'SH.600519', update_time: at, last_price: 106, prev_close_price: 100 }] },
+    'SH.600519',
+  );
   assert.equal(detailRow.last, 106);
   assert.equal(detailRow.change5, null);
   assert.equal(crossing.update(rule, price(106, at + 1000), at + 1000), 106);
   // 快照行存在但价格字段无效（0 视为缺失）：返回对象本身，字段为 null 由界面显示「—」
-  const emptyRow = parseSnapshot({ snapshot_list: [{ code: 'SH.600519', update_time: at, last_price: 0 }] }, 'SH.600519');
+  const emptyRow = parseSnapshot(
+    { snapshot_list: [{ code: 'SH.600519', update_time: at, last_price: 0 }] },
+    'SH.600519',
+  );
   assert.equal(emptyRow.last, null);
   assert.equal(emptyRow.updateTime, at);
 });
@@ -556,9 +720,20 @@ test('分组等权平均涨跌幅跳过缺失行情与缺失昨收', () => {
 
 test('自选表头按拼音和数值排序，缺失值置底，恢复原顺序且不影响分组', () => {
   const { sortWatch, nextWatchSort, validSort } = require('../dist/domain.js');
-  const stocks = ['中国平安', '比亚迪', '贵州茅台', '招商银行'].map((name, i) => ({ name, symbol: String(i), pinned: true }));
-  const quotes = { 0: price(105), 1: price(12, at, { prevClose: 10 }), 2: price(120, at, { prevClose: null }) };
-  const order = mode => sortWatch(stocks, quotes, mode).map(s => s.symbol).join('');
+  const stocks = ['中国平安', '比亚迪', '贵州茅台', '招商银行'].map((name, i) => ({
+    name,
+    symbol: String(i),
+    pinned: true,
+  }));
+  const quotes = {
+    0: price(105),
+    1: price(12, at, { prevClose: 10 }),
+    2: price(120, at, { prevClose: null }),
+  };
+  const order = mode =>
+    sortWatch(stocks, quotes, mode)
+      .map(s => s.symbol)
+      .join('');
   assert.equal(order('name-asc'), '1230');
   assert.equal(order('price-desc'), '2013');
   assert.equal(order('price-asc'), '1023');
@@ -594,12 +769,28 @@ test('跨组移动只移除源组成员，添加保留原组，非法位置无�
 
 test('分时按时间去重，再按真实成交量计算累计均价', () => {
   const time = Date.parse('2026-12-16T09:31:00+08:00');
-  const series = parseIntraday({ volume_precision: 1, section_list: [{ point_list: [
-    { time, cur_price: 8, volume: 10, turnover: 8 },
-    { time: time + 60000, cur_price: 12, volume: 300, turnover: 360 },
-    { time, cur_price: 10, volume: 100, turnover: 100 },
-  ] }] }, 'SH.600519');
-  assert.deepEqual(series.points.map(p => [p.volume, p.average]), [[10, 10], [30, 11.5]]);
+  const series = parseIntraday(
+    {
+      volume_precision: 1,
+      section_list: [
+        {
+          point_list: [
+            { time, cur_price: 8, volume: 10, turnover: 8 },
+            { time: time + 60000, cur_price: 12, volume: 300, turnover: 360 },
+            { time, cur_price: 10, volume: 100, turnover: 100 },
+          ],
+        },
+      ],
+    },
+    'SH.600519',
+  );
+  assert.deepEqual(
+    series.points.map(p => [p.volume, p.average]),
+    [
+      [10, 10],
+      [30, 11.5],
+    ],
+  );
 });
 
 const { queryDiagnostics } = require('../dist/permissions.js');
@@ -608,30 +799,54 @@ test('权限诊断只读取沪深股票权限和账户订阅用量，不返回�
   const calls = [];
   const report = await queryDiagnostics(async (path, params) => {
     calls.push([path, params]);
-    return { ret_code: 0, data: path === 'permissions' ? {
-      uid: 123456, open_api_granted: true, quotas: { sub_limit: 120 },
-      markets: [
-        { market: 'US', items: [{ key: 'cn_sh', category: 'stock', level: 'LV2' }] },
-        { market: 'CN', items: [
-          { key: 'cn_sz', exchange: 'SZ', category: 'index', level: 'LV2' },
-          { key: 'cn_sz', exchange: 'SZ', category: 'stock', level: 'LV1' },
-          { key: 'cn_sh', exchange: 'SH', category: 'stock', level: 'NONE' },
-        ] },
-      ],
-    } : { total: 100, used: 100, remaining: 0 } };
+    return {
+      ret_code: 0,
+      data:
+        path === 'permissions'
+          ? {
+              uid: 123456,
+              open_api_granted: true,
+              quotas: { sub_limit: 120 },
+              markets: [
+                { market: 'US', items: [{ key: 'cn_sh', category: 'stock', level: 'LV2' }] },
+                {
+                  market: 'CN',
+                  items: [
+                    { key: 'cn_sz', exchange: 'SZ', category: 'index', level: 'LV2' },
+                    { key: 'cn_sz', exchange: 'SZ', category: 'stock', level: 'LV1' },
+                    { key: 'cn_sh', exchange: 'SH', category: 'stock', level: 'NONE' },
+                  ],
+                },
+              ],
+            }
+          : { total: 100, used: 100, remaining: 0 },
+    };
   });
-  assert.deepEqual(calls, [['permissions', {}], ['quotas/subscription', {}]]);
+  assert.deepEqual(calls, [
+    ['permissions', {}],
+    ['quotas/subscription', {}],
+  ]);
   assert.deepEqual(JSON.parse(JSON.stringify(report)), {
-    granted: true, sh: 'NONE', sz: 'LV1', total: 100, used: 100, remaining: 0,
+    granted: true,
+    sh: 'NONE',
+    sz: 'LV1',
+    total: 100,
+    used: 100,
+    remaining: 0,
   });
 });
 
 test('权限诊断部分失败保留上限，缺失权限和未知枚举不当作 NONE', async () => {
   const report = await queryDiagnostics(async path => {
     if (path === 'quotas/subscription') return { ret_code: -11 };
-    return { ret_code: 0, data: { open_api_granted: false, quotas: { sub_limit: 0 },
-      markets: [{ market: 'CN', items: [{ key: 'cn_sh', category: 'stock', level: 'unexpected' }] }],
-    } };
+    return {
+      ret_code: 0,
+      data: {
+        open_api_granted: false,
+        quotas: { sub_limit: 0 },
+        markets: [{ market: 'CN', items: [{ key: 'cn_sh', category: 'stock', level: 'unexpected' }] }],
+      },
+    };
   });
   assert.equal(report.granted, false);
   assert.equal(report.total, 0);
@@ -643,14 +858,18 @@ test('权限诊断部分失败保留上限，缺失权限和未知枚举不当�
 });
 
 test('权限查询被拒不影响额度结果，外部错误文本不返回界面', async () => {
-  const report = await queryDiagnostics(async path => path === 'permissions'
-    ? { ret_code: -9, ret_msg: 'private-test-message' }
-    : { ret_code: 0, data: { total: 12, used: 3, remaining: 9 } });
+  const report = await queryDiagnostics(async path =>
+    path === 'permissions'
+      ? { ret_code: -9, ret_msg: 'private-test-message' }
+      : { ret_code: 0, data: { total: 12, used: 3, remaining: 9 } },
+  );
   assert.equal(report.granted, null);
   assert.equal(report.remaining, 9);
   assert.match(report.permissionError, /拒绝/);
   assert.doesNotMatch(JSON.stringify(report), /private-test-message/);
-  const failed = await queryDiagnostics(async () => { throw new Error('重新授权 private-test-message'); });
+  const failed = await queryDiagnostics(async () => {
+    throw new Error('重新授权 private-test-message');
+  });
   assert.doesNotMatch(JSON.stringify(failed), /private-test-message/);
   assert.equal(failed.total, null);
 });
@@ -660,12 +879,18 @@ const probeNow = Date.parse('2026-12-16T10:05:30+08:00');
 
 async function startProbe(context) {
   const socket = new FakeSocket();
-  const probe = new PushProbe({ token: async () => 'sample-credential', now: () => probeNow, changed() {} }, () => socket);
+  const probe = new PushProbe(
+    { token: async () => 'sample-credential', now: () => probeNow, changed() {} },
+    () => socket,
+  );
   context.after(() => probe.clear());
   probe.start();
   await Promise.resolve();
   socket.open();
-  assert.deepEqual(socket.sent.map(row => row.action), ['auth']);
+  assert.deepEqual(
+    socket.sent.map(row => row.action),
+    ['auth'],
+  );
   return { probe, socket };
 }
 
@@ -676,16 +901,24 @@ test('独立推送测试区分两市结果、初始报价、过期报价和实�
   assert.deepEqual(sh.quote, ['SH.600519']);
   socket.receive({ ret_code: -9, data: { id: 'ignored' } });
   assert.equal(socket.sent.length, 2);
-  socket.receive({ ret_code: -9, data: { id: sh.id }, error: { code: 'permission_denied' }, ret_msg: 'private-text' });
+  socket.receive({
+    ret_code: -9,
+    data: { id: sh.id },
+    error: { code: 'permission_denied' },
+    ret_msg: 'private-text',
+  });
   const sz = socket.sent[2];
   assert.deepEqual(sz.quote, ['SZ.000001']);
   socket.receive({ ret_code: 0, data: { id: sz.id } });
   assert.equal(probe.result.stage, 'observe');
   const [first, second] = probe.result.subscriptions;
   assert.match(first.response, /-9.*permission_denied/);
-  const quote = (at, suspension = false) => socket.receive({
-    type: 'QUOTE', symbol: 'SZ.000001', data: { last_price: 12, data_time_ms: at, suspension },
-  });
+  const quote = (at, suspension = false) =>
+    socket.receive({
+      type: 'QUOTE',
+      symbol: 'SZ.000001',
+      data: { last_price: 12, data_time_ms: at, suspension },
+    });
   quote(probeNow - 90000);
   quote(probeNow - 60000);
   quote(probeNow - 1000, true);
@@ -723,8 +956,10 @@ test('测试鉴权错误不订阅、不回显原文，取消后忽略迟到应�
 
 test('测试在授权等待期间取消后不再创建连接', async () => {
   let opened = false;
-  const probe = new PushProbe({ token: async () => 'sample', changed() {}, now: () => probeNow },
-    () => { opened = true; return new FakeSocket(); });
+  const probe = new PushProbe({ token: async () => 'sample', changed() {}, now: () => probeNow }, () => {
+    opened = true;
+    return new FakeSocket();
+  });
   probe.start();
   probe.clear();
   await Promise.resolve();
@@ -764,11 +999,19 @@ test('报价轮询只补查被拒股票，交易时段每四秒一次，休市�
 });
 
 test('报价限频兼容 HTTP 429、业务限频和额度服务异常，按服务端指定时间恢复', async () => {
-  for (const [status, body, seconds] of [[429, {}, 90], [200, { ret_code: -11 }, 10],
-    [200, { code: -11 }, 0], [200, { ret_code: -13 }, 0], [200, { error: { code: 'rate_limited' } }, 30]]) {
+  for (const [status, body, seconds] of [
+    [429, {}, 90],
+    [200, { ret_code: -11 }, 10],
+    [200, { code: -11 }, 0],
+    [200, { ret_code: -13 }, 0],
+    [200, { error: { code: 'rate_limited' } }, 30],
+  ]) {
     const poll = new QuotePolling();
     const symbols = poll.take(fallbackStocks, true, 1000);
-    const response = Response.json(body, { status, headers: seconds ? { 'Retry-After': String(seconds) } : {} });
+    const response = Response.json(body, {
+      status,
+      headers: seconds ? { 'Retry-After': String(seconds) } : {},
+    });
     await assert.rejects(poll.read(response, () => 1500));
     poll.failed(symbols, 1000, 1500);
     const retryAt = 1500 + (seconds || 60) * 1000;
@@ -780,7 +1023,9 @@ test('报价限频兼容 HTTP 429、业务限频和额度服务异常，按服�
 
 test('报价网络失败退避一分钟，超出 400 只的股票优先补查', async () => {
   const poll = new QuotePolling();
-  const stocks = Object.fromEntries(Array.from({ length: 401 }, (_, i) => ['SH.' + (600000 + i), '行情权限不足']));
+  const stocks = Object.fromEntries(
+    Array.from({ length: 401 }, (_, i) => ['SH.' + (600000 + i), '行情权限不足']),
+  );
   const first = poll.take(stocks, true, 1000);
   assert.equal(first.length, 400);
   const second = poll.take(stocks, true, 5000);
@@ -795,9 +1040,21 @@ test('报价网络失败退避一分钟，超出 400 只的股票优先补查', 
 test('盘中快照可以计入盈亏，所有股票报价达到收盘时间后才能标记收盘', () => {
   const { dailyProfit } = require('../dist/positions.js');
   const close = Date.parse('2026-12-16T15:00:00+08:00');
-  const books = ['SH.600519', 'SZ.000001'].map(symbol => ({ symbol, name: '', trades: [
-    { id: symbol, day: '2026-12-15', at: at - 86400000, quantity: 100, fee: 0, kind: 'opening', price: 110 },
-  ] }));
+  const books = ['SH.600519', 'SZ.000001'].map(symbol => ({
+    symbol,
+    name: '',
+    trades: [
+      {
+        id: symbol,
+        day: '2026-12-15',
+        at: at - 86400000,
+        quantity: 100,
+        fee: 0,
+        kind: 'opening',
+        price: 110,
+      },
+    ],
+  }));
   const quotes = {
     'SH.600519': price(101, close, { snapshot: true }),
     'SZ.000001': price(98, close - 2000, { symbol: 'SZ.000001', snapshot: true }),

@@ -13,14 +13,17 @@ export function tradeBuckets(trades: Trade[], period: ChartPeriod, times: number
     if (trade.kind === 'opening') continue;
     let time = periodStart(period, trade.at);
     if (period === 'intraday') {
-      let left = 0, right = times.length;
+      let left = 0,
+        right = times.length;
       while (left < right) {
         const mid = (left + right) >>> 1;
         if (times[mid] < time) left = mid + 1;
         else right = mid;
       }
-      const nearest = left === times.length || (left && time - times[left - 1] < times[left] - time)
-        ? times[left - 1] : times[left];
+      const nearest =
+        left === times.length || (left && time - times[left - 1] < times[left] - time)
+          ? times[left - 1]
+          : times[left];
       if (Math.abs(nearest - time) > 60000 || chinaClock(nearest).date !== trade.day) continue;
       time = nearest;
     }

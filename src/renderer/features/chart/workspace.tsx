@@ -5,7 +5,14 @@ import { Menu as AntMenu } from 'antd';
 import type { MenuProps } from 'antd';
 import { ArrowDownToLine, Copy, Maximize2, Minimize2, Plus, Settings2, Trash2 } from 'lucide-react';
 import type { DetailView, IntradayPoint, ViewState } from '../../../shared/domain';
-import { chartChange, chartTimeSeconds, displayBars, isMinutePeriod, mergeBars, periodLabel } from '../../../shared/kline';
+import {
+  chartChange,
+  chartTimeSeconds,
+  displayBars,
+  isMinutePeriod,
+  mergeBars,
+  periodLabel,
+} from '../../../shared/kline';
 import type { Adjustment, CandleBar, ChartPeriod, ChartQuery, KlinePage } from '../../../shared/kline';
 import type { ChartPrefs, SubIndicatorType } from '../../../shared/chart-prefs';
 import type { LogicalRange, SeriesMarker, Time, UTCTimestamp } from 'lightweight-charts';
@@ -42,7 +49,7 @@ interface WorkspaceProps {
 export function ChartWorkspace(props: WorkspaceProps) {
   const { mode, chartPrefs } = props.state;
   const key = [mode, props.symbol, chartPrefs.period, chartPrefs.adjustment, props.big].join(':');
-  return <ChartSession key={key} {...props}/>;
+  return <ChartSession key={key} {...props} />;
 }
 
 function ChartSession({ state, symbol, detail, intraday, big = false }: WorkspaceProps) {
@@ -61,7 +68,13 @@ function ChartSession({ state, symbol, detail, intraday, big = false }: Workspac
   const [page, setPage] = useState<KlinePage | null>(null);
   const [busy, setBusy] = useState(false);
   const [hover, setHover] = useState<{ time: Time; x: number; y: number; left: boolean } | null>(null);
-  const [menu, setMenu] = useState<{ x: number; y: number; price: number | null; lineId: string | null; lineKind: 'hline' | null } | null>(null);
+  const [menu, setMenu] = useState<{
+    x: number;
+    y: number;
+    price: number | null;
+    lineId: string | null;
+    lineKind: 'hline' | null;
+  } | null>(null);
   const [hVersion, setHVersion] = useState(0);
   const [showLatest, setShowLatest] = useState(false);
   const quote = state.quotes[symbol];
@@ -82,9 +95,7 @@ function ChartSession({ state, symbol, detail, intraday, big = false }: Workspac
         notify(next.note || '历史数据加载失败');
         return;
       }
-      setPage(prev => mode === 'older' && prev
-        ? { ...next, bars: mergeBars(prev.bars, next.bars) }
-        : next);
+      setPage(prev => (mode === 'older' && prev ? { ...next, bars: mergeBars(prev.bars, next.bars) } : next));
     } catch {
       if (seq === seqRef.current) notify('图表数据暂不可用，请稍后重试');
     } finally {
@@ -93,27 +104,42 @@ function ChartSession({ state, symbol, detail, intraday, big = false }: Workspac
   }, []);
 
   useEffect(() => {
-    if (period === 'intraday') { setPage(null); return; }
+    if (period === 'intraday') {
+      setPage(null);
+      return;
+    }
     void fetchPage({ symbol, period, adjustment, count: 250 }, 'replace');
   }, [symbol, period, adjustment, state.mode, state.chartRevision, fetchPage]);
 
   const pageRef = useRef(page);
   pageRef.current = page;
-  const onRange = useCallback((range: LogicalRange | null, lastIndex: number) => {
-    if (restored.current && range && lastIndex >= 0 && (big || window.innerWidth < 900 || state.layout === 'expanded')) {
-      viewports.delete(viewportKey);
-      viewports.set(viewportKey, { from: range.from - lastIndex, to: range.to - lastIndex });
-      if (viewports.size > 30) viewports.delete(viewports.keys().next().value!);
-    }
-    // 离开最新区域时显示「回到最新」。
-    setShowLatest(!!range && lastIndex >= 0 && range.to < lastIndex - 0.5);
-    const current = pageRef.current;
-    if (!current?.hasMore || loadingOlder.current || !range) return;
-    if (range.from > 30 || !current.bars.length) return;
-    loadingOlder.current = true;
-    void fetchPage({ symbol, period, adjustment, count: 250, before: current.bars[0].time }, 'older')
-      .finally(() => { loadingOlder.current = false; });
-  }, [fetchPage, symbol, period, adjustment, viewportKey, big, state.layout]);
+  const onRange = useCallback(
+    (range: LogicalRange | null, lastIndex: number) => {
+      if (
+        restored.current &&
+        range &&
+        lastIndex >= 0 &&
+        (big || window.innerWidth < 900 || state.layout === 'expanded')
+      ) {
+        viewports.delete(viewportKey);
+        viewports.set(viewportKey, { from: range.from - lastIndex, to: range.to - lastIndex });
+        if (viewports.size > 30) viewports.delete(viewports.keys().next().value!);
+      }
+      // 离开最新区域时显示「回到最新」。
+      setShowLatest(!!range && lastIndex >= 0 && range.to < lastIndex - 0.5);
+      const current = pageRef.current;
+      if (!current?.hasMore || loadingOlder.current || !range) return;
+      if (range.from > 30 || !current.bars.length) return;
+      loadingOlder.current = true;
+      void fetchPage(
+        { symbol, period, adjustment, count: 250, before: current.bars[0].time },
+        'older',
+      ).finally(() => {
+        loadingOlder.current = false;
+      });
+    },
+    [fetchPage, symbol, period, adjustment, viewportKey, big, state.layout],
+  );
 
   // 手动刷新：分时走详情刷新，其余周期直接重发当前查询（force 绕过缓存新鲜度）。
   const refresh = useCallback(() => {
@@ -129,26 +155,39 @@ function ChartSession({ state, symbol, detail, intraday, big = false }: Workspac
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    const instance = new ChartController(container, state.chartPrefs, !big, {
-      onLegend: params => {
-        if (!params?.point || params.time == null) return setHover(null);
-        const x = params.point.x + instance.chart.priceScale('left').width();
-        const y = params.paneIndex ? instance.chart.panes()[0].getHeight() : params.point.y;
-        setHover({ time: params.time, x, y, left: x > container.clientWidth / 2 });
+    const instance = new ChartController(
+      container,
+      state.chartPrefs,
+      !big,
+      {
+        onLegend: params => {
+          if (!params?.point || params.time == null) return setHover(null);
+          const x = params.point.x + instance.chart.priceScale('left').width();
+          const y = params.paneIndex ? instance.chart.panes()[0].getHeight() : params.point.y;
+          setHover({ time: params.time, x, y, left: x > container.clientWidth / 2 });
+        },
+        onRange: (range, lastIndex) => onRangeRef.current(range, lastIndex),
+        onContext: info => setMenu(info.price == null && !info.lineId ? null : info),
+        onHLineDrag: (id, price) => {
+          horizontalLines.set(
+            symbol,
+            (horizontalLines.get(symbol) ?? []).map(line => (line.id === id ? { ...line, price } : line)),
+          );
+          setHVersion(value => value + 1);
+        },
+        onPlotDoubleClick: () =>
+          void act({ type: 'window-layout', layout: bigRef.current ? 'compact' : 'chart' }),
       },
-      onRange: (range, lastIndex) => onRangeRef.current(range, lastIndex),
-      onContext: info => setMenu(info.price == null && !info.lineId ? null : info),
-      onHLineDrag: (id, price) => {
-        horizontalLines.set(symbol, (horizontalLines.get(symbol) ?? [])
-          .map(line => line.id === id ? { ...line, price } : line));
-        setHVersion(value => value + 1);
-      },
-      onPlotDoubleClick: () => void act({ type: 'window-layout', layout: bigRef.current ? 'compact' : 'chart' }),
-    }, digits);
+      digits,
+    );
     controllerRef.current = instance;
     // 卸载时让所有在途请求失效，需要读取最新序号。
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    return () => { seqRef.current++; instance.remove(); controllerRef.current = null; };
+    return () => {
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      seqRef.current++;
+      instance.remove();
+      controllerRef.current = null;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [symbol, big]);
 
@@ -158,16 +197,26 @@ function ChartSession({ state, symbol, detail, intraday, big = false }: Workspac
 
   const tick = state.chartTick;
   const tickForming = useMemo(() => {
-    if (!prefs.formingBar || adjustment === 'backward' || !tick?.forming ||
-        tick.symbol !== symbol || tick.period !== period || tick.adjustment !== adjustment) return null;
+    if (
+      !prefs.formingBar ||
+      adjustment === 'backward' ||
+      !tick?.forming ||
+      tick.symbol !== symbol ||
+      tick.period !== period ||
+      tick.adjustment !== adjustment
+    )
+      return null;
     return period === '1d' ? { ...tick.forming, prevClose: quotePrevClose } : tick.forming;
   }, [tick, prefs.formingBar, quotePrevClose, period, adjustment, symbol]);
   const previous = useRef<CandleBar | null>(null);
   useEffect(() => {
     const bar = previous.current;
     if (bar && tickForming && bar.time < tickForming.time) {
-      setPage(old => old && old.bars.length && old.bars.at(-1)!.time < bar.time
-        ? { ...old, bars: [...old.bars, { ...bar, completed: true }] } : old);
+      setPage(old =>
+        old && old.bars.length && old.bars.at(-1)!.time < bar.time
+          ? { ...old, bars: [...old.bars, { ...bar, completed: true }] }
+          : old,
+      );
     }
     previous.current = tickForming;
   }, [tickForming]);
@@ -179,22 +228,42 @@ function ChartSession({ state, symbol, detail, intraday, big = false }: Workspac
     return [...bySecond.values()].sort((a, b) => a.t - b.t);
   }, [intradayPoints]);
   const pointTime = (t: number) => Math.floor(chartTimeSeconds(t) / 1000) as UTCTimestamp;
-  const trades = state.hidePositions ? undefined : state.positions.find(book => book.symbol === symbol)?.trades;
-  const buckets = useMemo(() => tradeBuckets(trades ?? [], period, period === 'intraday'
-    ? points.map(point => point.t) : bars.map(bar => bar.time)), [trades, period, points, bars]);
+  const trades = state.hidePositions
+    ? undefined
+    : state.positions.find(book => book.symbol === symbol)?.trades;
+  const buckets = useMemo(
+    () =>
+      tradeBuckets(
+        trades ?? [],
+        period,
+        period === 'intraday' ? points.map(point => point.t) : bars.map(bar => bar.time),
+      ),
+    [trades, period, points, bars],
+  );
   const overlayLines = useMemo<LinePoints[]>(() => {
     if (period !== 'intraday') return mainOverlayLines(prefs, bars, period);
-    const data = points.flatMap(p => p.average == null ? [] : [{ time: pointTime(p.t), value: p.average }]);
+    const data = points.flatMap(p => (p.average == null ? [] : [{ time: pointTime(p.t), value: p.average }]));
     return data.length ? [{ id: 'average', label: '均价', color: '#F6C26B', data }] : [];
   }, [prefs, bars, period, points]);
   const subLines = useMemo<SubSpec[]>(() => {
     if (period !== 'intraday') return subSpecs(prefs, bars, period, subOf(prefs), maxSubs);
-    const data = points.flatMap((p, i) => p.volume == null ? [] : [{
-      time: pointTime(p.t), value: p.volume, color: upDownColor(prefs, p.p >= (points[i - 1]?.p ?? p.p)),
-    }]);
-    return data.length ? [{ kind: 'vol', histograms: [{ id: 'vol', color: '#69D7AD', data }], lines: [], guides: [] }] : [];
+    const data = points.flatMap((p, i) =>
+      p.volume == null
+        ? []
+        : [
+            {
+              time: pointTime(p.t),
+              value: p.volume,
+              color: upDownColor(prefs, p.p >= (points[i - 1]?.p ?? p.p)),
+            },
+          ],
+    );
+    return data.length
+      ? [{ kind: 'vol', histograms: [{ id: 'vol', color: '#69D7AD', data }], lines: [], guides: [] }]
+      : [];
   }, [prefs, bars, period, points, maxSubs]);
-  const reference = adjustment === 'backward' || !quotePrevClose || quotePrevClose <= 0 ? null : quotePrevClose;
+  const reference =
+    adjustment === 'backward' || !quotePrevClose || quotePrevClose <= 0 ? null : quotePrevClose;
   useEffect(() => {
     const controller = controllerRef.current;
     if (!controller) return;
@@ -207,7 +276,9 @@ function ChartSession({ state, symbol, detail, intraday, big = false }: Workspac
       const lastIndex = bars.length - 1;
       restored.current = true;
       if (saved && saved.to + lastIndex >= 0) {
-        controller.chart.timeScale().setVisibleLogicalRange({ from: saved.from + lastIndex, to: saved.to + lastIndex });
+        controller.chart
+          .timeScale()
+          .setVisibleLogicalRange({ from: saved.from + lastIndex, to: saved.to + lastIndex });
       }
     }
   }, [period, adjustment, points, reference, prefs, bars, overlayLines, subLines, viewportKey]);
@@ -219,13 +290,15 @@ function ChartSession({ state, symbol, detail, intraday, big = false }: Workspac
       const bucket = buckets.get(time);
       if (!bucket) return;
       const slot = period === 'intraday' ? pointTime(time) : toTimeOf(period, bars[index]);
-      if (bucket.buy) markers.push({ time: slot, position: 'belowBar', shape: 'arrowUp', color: '#FF818B', text: 'B' });
-      if (bucket.sell) markers.push({ time: slot, position: 'aboveBar', shape: 'arrowDown', color: '#50D6A0', text: 'S' });
+      if (bucket.buy)
+        markers.push({ time: slot, position: 'belowBar', shape: 'arrowUp', color: '#FF818B', text: 'B' });
+      if (bucket.sell)
+        markers.push({ time: slot, position: 'aboveBar', shape: 'arrowDown', color: '#50D6A0', text: 'S' });
     });
     controllerRef.current?.setTradeMarkers(markers);
   }, [buckets, period, points, bars]);
 
-  const currentPrice = adjustment === 'backward' ? null : quote?.price ?? snapshot?.last ?? null;
+  const currentPrice = adjustment === 'backward' ? null : (quote?.price ?? snapshot?.last ?? null);
   useEffect(() => {
     if (currentPrice != null) controllerRef.current?.setQuotePrice(currentPrice, reference);
   }, [currentPrice, reference, bars, points, prefs]);
@@ -233,33 +306,54 @@ function ChartSession({ state, symbol, detail, intraday, big = false }: Workspac
   useEffect(() => {
     const controller = controllerRef.current;
     if (!controller) return;
-    controller.setHLines((horizontalLines.get(symbol) ?? []).map(line => ({
-      id: line.id, price: line.price, color: '#8A94A6',
-      label: '线 ¥' + line.price.toFixed(digits), dashed: false, axisLabel: false,
-    })));
+    controller.setHLines(
+      (horizontalLines.get(symbol) ?? []).map(line => ({
+        id: line.id,
+        price: line.price,
+        color: '#8A94A6',
+        label: '线 ¥' + line.price.toFixed(digits),
+        dashed: false,
+        axisLabel: false,
+      })),
+    );
   }, [hVersion, symbol, digits, page]);
 
   const selectedTime = prefs.crosshair ? hover?.time : undefined;
-  const barIndex = selectedTime == null ? bars.length - 1
-    : bars.findIndex(bar => sameTime(toTimeOf(period, bar), selectedTime));
+  const barIndex =
+    selectedTime == null
+      ? bars.length - 1
+      : bars.findIndex(bar => sameTime(toTimeOf(period, bar), selectedTime));
   const currentBar = bars[barIndex];
-  const currentPoint = selectedTime == null ? null : points.find(point => pointTime(point.t) === selectedTime);
+  const currentPoint =
+    selectedTime == null ? null : points.find(point => pointTime(point.t) === selectedTime);
   const bucket = buckets.get(currentPoint?.t ?? currentBar?.time ?? -1);
   const hoverPrice = currentBar?.close ?? currentPoint?.p;
   const base = currentBar
-    ? (period === '1d' ? currentBar.prevClose : bars[barIndex - 1]?.close ?? currentBar.prevClose)
+    ? period === '1d'
+      ? currentBar.prevClose
+      : (bars[barIndex - 1]?.close ?? currentBar.prevClose)
     : reference;
   const currentChange = hoverPrice == null ? null : chartChange(hoverPrice, base);
   const changeColor = !currentChange?.delta ? undefined : upDownColor(prefs, currentChange.delta > 0);
-  const target = selectedTime ?? (currentBar ? toTimeOf(period, currentBar) : points.length ? pointTime(points.at(-1)!.t) : null);
+  const target =
+    selectedTime ??
+    (currentBar ? toTimeOf(period, currentBar) : points.length ? pointTime(points.at(-1)!.t) : null);
   function legendValue(data: LinePoints['data'], volume = false) {
     const point = target == null ? undefined : data.find(item => sameTime(item.time, target));
     return !point ? '—' : volume ? sharesText(point.value) : point.value.toFixed(digits);
   }
   const legendOverlay = overlayLines.map(line => ({ ...line, value: legendValue(line.data) }));
   const legendSub = subLines.flatMap(spec => [
-    ...spec.histograms.map(hist => ({ label: SUB_LABEL[spec.kind], color: '#A9B2C1', value: legendValue(hist.data, spec.kind === 'vol') })),
-    ...spec.lines.map(line => ({ label: line.label, color: line.color, value: legendValue(line.data, spec.kind === 'vol' || spec.kind === 'obv') })),
+    ...spec.histograms.map(hist => ({
+      label: SUB_LABEL[spec.kind],
+      color: '#A9B2C1',
+      value: legendValue(hist.data, spec.kind === 'vol'),
+    })),
+    ...spec.lines.map(line => ({
+      label: line.label,
+      color: line.color,
+      value: legendValue(line.data, spec.kind === 'vol' || spec.kind === 'obv'),
+    })),
   ]);
 
   // ---------- 右键菜单 ----------
@@ -278,9 +372,12 @@ function ChartSession({ state, symbol, detail, intraday, big = false }: Workspac
   const toggleHLine = (price: number) => {
     const lines = horizontalLines.get(symbol) ?? [];
     const existing = lines.find(line => Math.abs(line.price - price) < 1e-9);
-    horizontalLines.set(symbol, existing
-      ? lines.filter(line => line.id !== existing.id)
-      : [...lines, { id: 'h:' + Date.now() + ':' + lines.length, price }]);
+    horizontalLines.set(
+      symbol,
+      existing
+        ? lines.filter(line => line.id !== existing.id)
+        : [...lines, { id: 'h:' + Date.now() + ':' + lines.length, price }],
+    );
     setHVersion(value => value + 1);
   };
 
@@ -290,34 +387,102 @@ function ChartSession({ state, symbol, detail, intraday, big = false }: Workspac
       closeMenu();
       const price = menu?.price ?? 0;
       switch (key) {
-        case 'hline': if (price > 0) toggleHLine(price); break;
+        case 'hline':
+          if (price > 0) toggleHLine(price);
+          break;
         case 'copy':
-          void navigator.clipboard.writeText(price.toFixed(digits))
+          void navigator.clipboard
+            .writeText(price.toFixed(digits))
             .then(() => notify('已复制价格 ' + price.toFixed(digits)))
             .catch(() => notify('复制失败'));
           break;
-        case 'latest': controllerRef.current?.goRealtime(); break;
-        case 'reset': controllerRef.current?.resetScale(); break;
-        case 'big': void act({ type: 'window-layout', layout: big ? 'compact' : 'chart' }); break;
-        case 'settings': show({ kind: 'chart-settings' }); break;
+        case 'latest':
+          controllerRef.current?.goRealtime();
+          break;
+        case 'reset':
+          controllerRef.current?.resetScale();
+          break;
+        case 'big':
+          void act({ type: 'window-layout', layout: big ? 'compact' : 'chart' });
+          break;
+        case 'settings':
+          show({ kind: 'chart-settings' });
+          break;
         case 'delete-hline':
-          horizontalLines.set(symbol, (horizontalLines.get(symbol) ?? []).filter(line => line.id !== menu?.lineId));
+          horizontalLines.set(
+            symbol,
+            (horizontalLines.get(symbol) ?? []).filter(line => line.id !== menu?.lineId),
+          );
           setHVersion(value => value + 1);
           break;
       }
     },
-    items: menu?.lineKind === 'hline' ? [
-      { key: 'delete-hline', danger: true, label: <span className="menu-row"><Trash2 size={13}/>删除水平线</span> },
-    ] : [
-      { key: 'hline', disabled: !menu?.price, label: <span className="menu-row"><Plus size={13}/>添加/移除水平线</span> },
-      { key: 'copy', disabled: !menu?.price, label: <span className="menu-row"><Copy size={13}/>复制价格</span> },
-      { type: 'divider' },
-      { key: 'latest', label: <span className="menu-row"><ArrowDownToLine size={13}/>回到最新</span> },
-      { key: 'reset', label: '重置视图' },
-      { type: 'divider' },
-      { key: 'big', label: <span className="menu-row">{big ? <Minimize2 size={13}/> : <Maximize2 size={13}/>}{big ? '退出大图' : '放大图表'}</span> },
-      { key: 'settings', label: <span className="menu-row"><Settings2 size={13}/>图表设置</span> },
-    ],
+    items:
+      menu?.lineKind === 'hline'
+        ? [
+            {
+              key: 'delete-hline',
+              danger: true,
+              label: (
+                <span className="menu-row">
+                  <Trash2 size={13} />
+                  删除水平线
+                </span>
+              ),
+            },
+          ]
+        : [
+            {
+              key: 'hline',
+              disabled: !menu?.price,
+              label: (
+                <span className="menu-row">
+                  <Plus size={13} />
+                  添加/移除水平线
+                </span>
+              ),
+            },
+            {
+              key: 'copy',
+              disabled: !menu?.price,
+              label: (
+                <span className="menu-row">
+                  <Copy size={13} />
+                  复制价格
+                </span>
+              ),
+            },
+            { type: 'divider' },
+            {
+              key: 'latest',
+              label: (
+                <span className="menu-row">
+                  <ArrowDownToLine size={13} />
+                  回到最新
+                </span>
+              ),
+            },
+            { key: 'reset', label: '重置视图' },
+            { type: 'divider' },
+            {
+              key: 'big',
+              label: (
+                <span className="menu-row">
+                  {big ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+                  {big ? '退出大图' : '放大图表'}
+                </span>
+              ),
+            },
+            {
+              key: 'settings',
+              label: (
+                <span className="menu-row">
+                  <Settings2 size={13} />
+                  图表设置
+                </span>
+              ),
+            },
+          ],
   };
 
   const periods = big ? ALL_PERIODS : SMALL_PERIODS;
@@ -329,96 +494,248 @@ function ChartSession({ state, symbol, detail, intraday, big = false }: Workspac
 
   const subKinds = subOf(prefs).slice(0, maxSubs);
 
-  return <div className={'chart-workspace' + (big ? ' big' : '')}>
-    <div className="chart-toolbar">
-      {periods.map(key =>
-        <button key={key} className={'period-tab' + (period === key ? ' active' : '')}
-          onClick={() => void act({ type: 'chart-prefs', patch: { period: key } })}>{periodLabel[key]}</button>)}
-      {!big && <MoreMenu period={period} options={morePeriods} onPick={key => void act({ type: 'chart-prefs', patch: { period: key } })}
-        adjustment={period !== 'intraday' && !isMinutePeriod(period) ? adjustment : null}
-        onAdjust={value => void act({ type: 'chart-prefs', patch: { adjustment: value } })}
-        onRefresh={refresh}
-        onSettings={() => show({ kind: 'chart-settings' })}
-        onToggleBig={() => void act({ type: 'window-layout', layout: 'chart' })}/>}
-      {big && period !== 'intraday' && !isMinutePeriod(period) && <div className="seg">
-        {(['none', 'forward', 'backward'] as const).map(value =>
-          <button key={value} className={'period-tab' + (adjustment === value ? ' active' : '')}
-            onClick={() => void act({ type: 'chart-prefs', patch: { adjustment: value } })}>
-            {value === 'none' ? '不复权' : value === 'forward' ? '前复权' : '后复权'}</button>)}
-      </div>}
-      <span className="flex-spacer"/>
-      {big && <button className="period-tab" onClick={refresh}>刷新</button>}
-      {big && <button className="period-tab" title="图表设置" onClick={() => show({ kind: 'chart-settings' })}><Settings2 size={12}/></button>}
-      {big && <button className="period-tab" title="退出大图 Esc" onClick={() => void act({ type: 'window-layout', layout: 'compact' })}><Minimize2 size={12}/></button>}
-    </div>
-    {legendOverlay.length > 0 && <div className="chart-legend">
-      {legendOverlay.map(item => <span key={item.label} style={{ color: item.color }}>{item.label} {item.value}</span>)}
-    </div>}
-    <div className="chart-plot">
-      {big && bars.length > 0 && <div className="chart-legend">
-        {currentBar ? <>
-          <span className="legend-time">{timeText(period, currentBar)}</span>
-          <span>开 <b>{currentBar.open.toFixed(digits)}</b></span>
-          <span>高 <b>{currentBar.high.toFixed(digits)}</b></span>
-          <span>低 <b>{currentBar.low.toFixed(digits)}</b></span>
-          <span>收 <b style={{ color: changeColor }}>{currentBar.close.toFixed(digits)}</b></span>
-          {currentChange && <span className={currentChange.delta < 0 ? 'down' : 'up'}>
-            {signedAmount(currentChange.delta, symbol)} {percent(currentChange.pct)}</span>}
-          <span>量 <b>{sharesText(currentBar.volume)}</b></span>
-        </> : <span>—</span>}
-      </div>}
-      <div className="chart-frame">
-        {prefs.crosshair && hover && hoverPrice != null && !menu &&
-          <div className={bucket ? 'chart-readout with-trades' : 'chart-readout'} role="tooltip" style={{
-            left: hover.left ? undefined : 'min(' + (hover.x + 10) + 'px, 100% - var(--bubble-width))',
-            right: hover.left ? 'min(100% - ' + (hover.x - 10) + 'px, 100% - var(--bubble-width))' : undefined,
-            top: 'clamp(3px, ' + (hover.y - 32) + 'px, 100% - var(--bubble-height) - 3px)',
-          }}>
-            <span className="readout-time">{currentBar ? timeText(period, currentBar) : currentPoint && minuteClock.format(currentPoint.t)}</span>
-            <span>{currentBar?.completed ? '收盘' : '价格'}<b>{hoverPrice.toFixed(digits)}</b></span>
-            <span>{period === 'intraday' || period === '1d' ? '涨跌幅' : '较前柱'}<b style={{ color: changeColor }}>{percent(currentChange?.pct ?? null)}</b></span>
-            {bucket?.buy && <span>买 {bucket.buy.quantity} 股<b>{amount(bucket.buy.cash / bucket.buy.quantity, symbol)}</b></span>}
-            {bucket?.sell && <span>卖 {bucket.sell.quantity} 股<b>{amount(bucket.sell.cash / bucket.sell.quantity, symbol)}</b></span>}
-          </div>}
-        <div className="chart-panes" ref={containerRef} tabIndex={0} aria-label="K线图表"
-          onKeyDown={event => {
-            if (event.key === 'ArrowLeft') { event.preventDefault(); controllerRef.current?.shiftVisible(-1); }
-            if (event.key === 'ArrowRight') { event.preventDefault(); controllerRef.current?.shiftVisible(1); }
-          }}/>
+  return (
+    <div className={'chart-workspace' + (big ? ' big' : '')}>
+      <div className="chart-toolbar">
+        {periods.map(key => (
+          <button
+            key={key}
+            className={'period-tab' + (period === key ? ' active' : '')}
+            onClick={() => void act({ type: 'chart-prefs', patch: { period: key } })}
+          >
+            {periodLabel[key]}
+          </button>
+        ))}
+        {!big && (
+          <MoreMenu
+            period={period}
+            options={morePeriods}
+            onPick={key => void act({ type: 'chart-prefs', patch: { period: key } })}
+            adjustment={period !== 'intraday' && !isMinutePeriod(period) ? adjustment : null}
+            onAdjust={value => void act({ type: 'chart-prefs', patch: { adjustment: value } })}
+            onRefresh={refresh}
+            onSettings={() => show({ kind: 'chart-settings' })}
+            onToggleBig={() => void act({ type: 'window-layout', layout: 'chart' })}
+          />
+        )}
+        {big && period !== 'intraday' && !isMinutePeriod(period) && (
+          <div className="seg">
+            {(['none', 'forward', 'backward'] as const).map(value => (
+              <button
+                key={value}
+                className={'period-tab' + (adjustment === value ? ' active' : '')}
+                onClick={() => void act({ type: 'chart-prefs', patch: { adjustment: value } })}
+              >
+                {value === 'none' ? '不复权' : value === 'forward' ? '前复权' : '后复权'}
+              </button>
+            ))}
+          </div>
+        )}
+        <span className="flex-spacer" />
+        {big && (
+          <button className="period-tab" onClick={refresh}>
+            刷新
+          </button>
+        )}
+        {big && (
+          <button className="period-tab" title="图表设置" onClick={() => show({ kind: 'chart-settings' })}>
+            <Settings2 size={12} />
+          </button>
+        )}
+        {big && (
+          <button
+            className="period-tab"
+            title="退出大图 Esc"
+            onClick={() => void act({ type: 'window-layout', layout: 'compact' })}
+          >
+            <Minimize2 size={12} />
+          </button>
+        )}
       </div>
+      {legendOverlay.length > 0 && (
+        <div className="chart-legend">
+          {legendOverlay.map(item => (
+            <span key={item.label} style={{ color: item.color }}>
+              {item.label} {item.value}
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="chart-plot">
+        {big && bars.length > 0 && (
+          <div className="chart-legend">
+            {currentBar ? (
+              <>
+                <span className="legend-time">{timeText(period, currentBar)}</span>
+                <span>
+                  开 <b>{currentBar.open.toFixed(digits)}</b>
+                </span>
+                <span>
+                  高 <b>{currentBar.high.toFixed(digits)}</b>
+                </span>
+                <span>
+                  低 <b>{currentBar.low.toFixed(digits)}</b>
+                </span>
+                <span>
+                  收 <b style={{ color: changeColor }}>{currentBar.close.toFixed(digits)}</b>
+                </span>
+                {currentChange && (
+                  <span className={currentChange.delta < 0 ? 'down' : 'up'}>
+                    {signedAmount(currentChange.delta, symbol)} {percent(currentChange.pct)}
+                  </span>
+                )}
+                <span>
+                  量 <b>{sharesText(currentBar.volume)}</b>
+                </span>
+              </>
+            ) : (
+              <span>—</span>
+            )}
+          </div>
+        )}
+        <div className="chart-frame">
+          {prefs.crosshair && hover && hoverPrice != null && !menu && (
+            <div
+              className={bucket ? 'chart-readout with-trades' : 'chart-readout'}
+              role="tooltip"
+              style={{
+                left: hover.left ? undefined : 'min(' + (hover.x + 10) + 'px, 100% - var(--bubble-width))',
+                right: hover.left
+                  ? 'min(100% - ' + (hover.x - 10) + 'px, 100% - var(--bubble-width))'
+                  : undefined,
+                top: 'clamp(3px, ' + (hover.y - 32) + 'px, 100% - var(--bubble-height) - 3px)',
+              }}
+            >
+              <span className="readout-time">
+                {currentBar
+                  ? timeText(period, currentBar)
+                  : currentPoint && minuteClock.format(currentPoint.t)}
+              </span>
+              <span>
+                {currentBar?.completed ? '收盘' : '价格'}
+                <b>{hoverPrice.toFixed(digits)}</b>
+              </span>
+              <span>
+                {period === 'intraday' || period === '1d' ? '涨跌幅' : '较前柱'}
+                <b style={{ color: changeColor }}>{percent(currentChange?.pct ?? null)}</b>
+              </span>
+              {bucket?.buy && (
+                <span>
+                  买 {bucket.buy.quantity} 股<b>{amount(bucket.buy.cash / bucket.buy.quantity, symbol)}</b>
+                </span>
+              )}
+              {bucket?.sell && (
+                <span>
+                  卖 {bucket.sell.quantity} 股<b>{amount(bucket.sell.cash / bucket.sell.quantity, symbol)}</b>
+                </span>
+              )}
+            </div>
+          )}
+          <div
+            className="chart-panes"
+            ref={containerRef}
+            tabIndex={0}
+            aria-label="K线图表"
+            onKeyDown={event => {
+              if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                controllerRef.current?.shiftVisible(-1);
+              }
+              if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                controllerRef.current?.shiftVisible(1);
+              }
+            }}
+          />
+        </div>
+      </div>
+      {legendSub.length > 0 && (
+        <div className="chart-legend">
+          {legendSub.map(item => (
+            <span key={item.label} style={{ color: item.color }}>
+              {item.label} {item.value}
+            </span>
+          ))}
+        </div>
+      )}
+      {period !== 'intraday' && (
+        <div className="chart-subbar">
+          {(['vol', 'macd', 'kdj', 'rsi', 'obv'] as SubKind[]).map(kind => {
+            const active = subKinds.includes(kind);
+            // 点击即切换：已显示则关闭；未显示且副图满员时替换最后一个。
+            const next: SubIndicatorType[] = active
+              ? subKinds.filter(item => item !== kind)
+              : subKinds.length >= maxSubs
+                ? [...subKinds.slice(0, maxSubs - 1), kind]
+                : [...subKinds, kind];
+            return (
+              <button
+                key={kind}
+                className={'period-tab' + (active ? ' active' : '')}
+                title={active ? '关闭 ' + SUB_LABEL[kind] : '切换到 ' + SUB_LABEL[kind]}
+                onClick={() =>
+                  void act({ type: 'chart-prefs', patch: { subs: next.map(type => ({ type })) } })
+                }
+              >
+                {SUB_LABEL[kind]}
+              </button>
+            );
+          })}
+          <span className="flex-spacer" />
+          <button
+            className="period-tab"
+            hidden={!showLatest}
+            onClick={() => controllerRef.current?.goRealtime()}
+          >
+            回到最新 →
+          </button>
+        </div>
+      )}
+      <div className="chart-note">
+        {!big && selectedTime != null && currentBar ? (
+          <span>
+            开 {currentBar.open.toFixed(digits)}　高 {currentBar.high.toFixed(digits)}　低{' '}
+            {currentBar.low.toFixed(digits)}
+            {currentBar.volume != null && '　量 ' + sharesText(currentBar.volume)}
+          </span>
+        ) : (
+          <span>{noteParts.filter(Boolean).join(' · ')}</span>
+        )}
+      </div>
+      {period === 'intraday' && !intraday?.points.length && <div className="chart-empty">暂无走势</div>}
+      {period !== 'intraday' && !page?.bars.length && !!page && (
+        <div className="chart-empty">
+          {page.status === 'denied' ? 'K线数据权限不足' : page.status === 'error' ? page.note : '暂无K线数据'}
+        </div>
+      )}
+      {menu && (
+        <div
+          className="menu-mask"
+          onClick={closeMenu}
+          onContextMenu={event => {
+            event.preventDefault();
+            closeMenu();
+          }}
+        />
+      )}
+      {menu && (
+        <div
+          className="chart-menu"
+          style={{
+            left: Math.max(4, Math.min(menu.x + 8, window.innerWidth - 196)),
+            top: Math.max(4, Math.min(menu.y + 6, window.innerHeight - 330)),
+          }}
+        >
+          <AntMenu
+            theme="dark"
+            mode="inline"
+            selectable={false}
+            items={menuProps.items}
+            onClick={menuProps.onClick}
+            style={{ border: 0, background: 'transparent' }}
+          />
+        </div>
+      )}
     </div>
-    {legendSub.length > 0 && <div className="chart-legend">
-      {legendSub.map(item => <span key={item.label} style={{ color: item.color }}>{item.label} {item.value}</span>)}
-    </div>}
-    {period !== 'intraday' && <div className="chart-subbar">
-      {(['vol', 'macd', 'kdj', 'rsi', 'obv'] as SubKind[]).map(kind => {
-        const active = subKinds.includes(kind);
-        // 点击即切换：已显示则关闭；未显示且副图满员时替换最后一个。
-        const next: SubIndicatorType[] = active
-          ? subKinds.filter(item => item !== kind)
-          : subKinds.length >= maxSubs
-            ? [...subKinds.slice(0, maxSubs - 1), kind]
-            : [...subKinds, kind];
-        return <button key={kind} className={'period-tab' + (active ? ' active' : '')}
-          title={active ? '关闭 ' + SUB_LABEL[kind] : '切换到 ' + SUB_LABEL[kind]}
-          onClick={() => void act({ type: 'chart-prefs', patch: { subs: next.map(type => ({ type })) } })}>{SUB_LABEL[kind]}</button>;
-      })}
-      <span className="flex-spacer"/>
-      <button className="period-tab" hidden={!showLatest} onClick={() => controllerRef.current?.goRealtime()}>回到最新 →</button>
-    </div>}
-    <div className="chart-note">
-      {!big && selectedTime != null && currentBar
-        ? <span>开 {currentBar.open.toFixed(digits)}　高 {currentBar.high.toFixed(digits)}　低 {currentBar.low.toFixed(digits)}
-          {currentBar.volume != null && '　量 ' + sharesText(currentBar.volume)}</span>
-        : <span>{noteParts.filter(Boolean).join(' · ')}</span>}
-    </div>
-    {period === 'intraday' && !intraday?.points.length && <div className="chart-empty">暂无走势</div>}
-    {period !== 'intraday' && !page?.bars.length && !!page &&
-      <div className="chart-empty">{page.status === 'denied' ? 'K线数据权限不足' : page.status === 'error' ? page.note : '暂无K线数据'}</div>}
-    {menu && <div className="menu-mask" onClick={closeMenu} onContextMenu={event => { event.preventDefault(); closeMenu(); }}/>}
-    {menu && <div className="chart-menu"
-      style={{ left: Math.max(4, Math.min(menu.x + 8, window.innerWidth - 196)), top: Math.max(4, Math.min(menu.y + 6, window.innerHeight - 330)) }}>
-      <AntMenu theme="dark" mode="inline" selectable={false} items={menuProps.items} onClick={menuProps.onClick} style={{ border: 0, background: 'transparent' }}/>
-    </div>}
-  </div>;
+  );
 }

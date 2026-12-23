@@ -1,6 +1,9 @@
 @import './styles/variables.css';
 @import './styles/global.css';
 @import './features/watchlist/watchlist.css';
+@import './styles/controls.css';
+@import './features/stock-detail/overview.css';
+@import './styles/panels.css';
 @import './features/stock-detail/detail.css';
 @import './features/groups/groups.css';
 @import './styles/responsive.css';

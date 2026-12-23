@@ -2,7 +2,18 @@ import '@ant-design/v5-patch-for-react-19';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ConfigProvider, Tooltip, theme } from 'antd';
-import { CalendarDays, BriefcaseBusiness, Layers, Maximize2, Minimize2, Plus, Search, Settings2, Star, X } from 'lucide-react';
+import {
+  CalendarDays,
+  BriefcaseBusiness,
+  Layers,
+  Maximize2,
+  Minimize2,
+  Plus,
+  Search,
+  Settings2,
+  Star,
+  X,
+} from 'lucide-react';
 import { ProfitCalendar } from '../features/calendar/profit-calendar';
 import type { ViewState } from '../../shared/domain';
 import { act, search, show, subscribe, update, useUi } from '../store/store';
@@ -16,7 +27,10 @@ import { ChartPage } from '../features/chart/page';
 import '../styles.css';
 
 const tabs = [
-  ['watch', '自选', Star], ['groups', '分组', Layers], ['positions', '持仓', BriefcaseBusiness], ['calendar', '盈亏', CalendarDays],
+  ['watch', '自选', Star],
+  ['groups', '分组', Layers],
+  ['positions', '持仓', BriefcaseBusiness],
+  ['calendar', '盈亏', CalendarDays],
 ] as const;
 
 function Time() {
@@ -25,7 +39,11 @@ function Time() {
     const timer = setInterval(() => set(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  return <time title="北京时间" id="clock">{clock.format(now)}</time>;
+  return (
+    <time title="北京时间" id="clock">
+      {clock.format(now)}
+    </time>
+  );
 }
 
 function Header({ state }: { state: ViewState }) {
@@ -34,43 +52,101 @@ function Header({ state }: { state: ViewState }) {
   const big = state.layout !== 'compact';
   // 注：导航条提取为变量，规避 esbuild 对「片段内 {cond && <nav>…} 后紧跟 </>」的解析误报。
   const tabsNav = !chart && (
-    <nav className="tabs" aria-label="盯盘页面">{tabs.map(([key, title, Icon]) =>
-      <button key={key} data-view={key} aria-current={(view === 'detail' ? origin : view) === key ? 'page' : undefined}
-        onClick={() => update({ view: key })}><Icon size={13}/>{title}</button>)}</nav>
+    <nav className="tabs" aria-label="盯盘页面">
+      {tabs.map(([key, title, Icon]) => (
+        <button
+          key={key}
+          data-view={key}
+          aria-current={(view === 'detail' ? origin : view) === key ? 'page' : undefined}
+          onClick={() => update({ view: key })}
+        >
+          <Icon size={13} />
+          {title}
+        </button>
+      ))}
+    </nav>
   );
-  return <>
-    <header className="toolbar">
-      <h1 className="expanded-only dashboard-title"><img src="./icon.png" alt="" width={19} height={19}/>随笺</h1>
-      <Time/>
-      <div className="window-actions">
-        {state.layout === 'expanded' && <button id="portfolio-switch" onClick={() => update({ view: view === 'positions' ? 'watch' : 'positions' })}>
-          <BriefcaseBusiness size={14}/>{view === 'positions' ? '返回看板' : '持仓'}
-        </button>}
-        {!chart && <Tooltip title="搜索自选 Ctrl+F"><button id="open-search" onClick={search} aria-label="搜索自选"><Search/></button></Tooltip>}
-        {!chart && <Tooltip title="添加自选"><button id="add" aria-label="添加自选" onClick={() => show({ kind: 'stock' })}><Plus/></button></Tooltip>}
-        <Tooltip title="行情与设置"><button id="settings" aria-label="设置" onClick={() => show({ kind: 'settings' })}><Settings2/></button></Tooltip>
-        {!chart && <Tooltip title={big ? '小窗' : '放大'}><button id="toggle-layout" aria-label={big ? '小窗' : '放大'}
-          onClick={() => void act({ type: 'window-layout', layout: big ? 'compact' : 'expanded' })}>
-          {big ? <Minimize2/> : <Maximize2/>}</button></Tooltip>}
-        <Tooltip title="隐藏到托盘"><button id="close-window" aria-label="隐藏到托盘" onClick={() => void act({ type: 'close-window' })}><X/></button></Tooltip>
-      </div>
-    </header>
-    {tabsNav}
-  </>;
+  return (
+    <>
+      <header className="toolbar">
+        <h1 className="expanded-only dashboard-title">
+          <img src="./icon.png" alt="" width={19} height={19} />
+          随笺
+        </h1>
+        <Time />
+        <div className="window-actions">
+          {state.layout === 'expanded' && (
+            <button
+              id="portfolio-switch"
+              onClick={() => update({ view: view === 'positions' ? 'watch' : 'positions' })}
+            >
+              <BriefcaseBusiness size={14} />
+              {view === 'positions' ? '返回看板' : '持仓'}
+            </button>
+          )}
+          {!chart && (
+            <Tooltip title="搜索自选 Ctrl+F">
+              <button id="open-search" onClick={search} aria-label="搜索自选">
+                <Search />
+              </button>
+            </Tooltip>
+          )}
+          {!chart && (
+            <Tooltip title="添加自选">
+              <button id="add" aria-label="添加自选" onClick={() => show({ kind: 'stock' })}>
+                <Plus />
+              </button>
+            </Tooltip>
+          )}
+          <Tooltip title="行情与设置">
+            <button id="settings" aria-label="设置" onClick={() => show({ kind: 'settings' })}>
+              <Settings2 />
+            </button>
+          </Tooltip>
+          {!chart && (
+            <Tooltip title={big ? '小窗' : '放大'}>
+              <button
+                id="toggle-layout"
+                aria-label={big ? '小窗' : '放大'}
+                onClick={() => void act({ type: 'window-layout', layout: big ? 'compact' : 'expanded' })}
+              >
+                {big ? <Minimize2 /> : <Maximize2 />}
+              </button>
+            </Tooltip>
+          )}
+          <Tooltip title="隐藏到托盘">
+            <button
+              id="close-window"
+              aria-label="隐藏到托盘"
+              onClick={() => void act({ type: 'close-window' })}
+            >
+              <X />
+            </button>
+          </Tooltip>
+        </div>
+      </header>
+      {tabsNav}
+    </>
+  );
 }
 
 function Monitor({ state }: { state: ViewState }) {
   const { view, selected, tab, dialog } = useUi();
   const large = state.layout === 'expanded';
   const chart = state.layout === 'chart';
-  const stock = state.stocks.find(s => s.symbol === selected) ?? state.stocks.find(s => s.pinned) ?? state.stocks[0];
+  const stock =
+    state.stocks.find(s => s.symbol === selected) ?? state.stocks.find(s => s.pinned) ?? state.stocks[0];
   const symbol = stock?.symbol ?? '';
   const calendar = !chart && !large && view === 'calendar';
   const portfolio = !chart && view === 'positions';
   const target = (large && !portfolio) || chart || view === 'detail' ? symbol || null : null;
   const groups = (large && !portfolio) || (!chart && view === 'groups');
-  useLayoutEffect(() => { document.body.dataset.layout = state.layout; }, [state.layout]);
-  useLayoutEffect(() => { document.body.dataset.view = view; }, [view]);
+  useLayoutEffect(() => {
+    document.body.dataset.layout = state.layout;
+  }, [state.layout]);
+  useLayoutEffect(() => {
+    document.body.dataset.view = view;
+  }, [view]);
   // 进入大图时记住来源页面，退出后还原，避免大图切股后丢失原详情页。
   const prevLayout = useRef(state.layout);
   useEffect(() => {
@@ -82,54 +158,99 @@ function Monitor({ state }: { state: ViewState }) {
   useEffect(() => {
     if (symbol !== selected) update({ selected: symbol, ...(view === 'detail' ? { view: 'watch' } : {}) });
   }, [symbol, selected, view]);
-  useEffect(() => { void act({ type: 'groups-view', visible: groups }); }, [groups, state.mode]);
-  useEffect(() => { void act({ type: 'detail-target', symbol: target, tab }); }, [target, tab, state.mode]);
+  useEffect(() => {
+    void act({ type: 'groups-view', visible: groups });
+  }, [groups, state.mode]);
+  useEffect(() => {
+    void act({ type: 'detail-target', symbol: target, tab });
+  }, [target, tab, state.mode]);
   useEffect(() => {
     const keyboard = (event: KeyboardEvent) => {
       if (dialog) return;
-      if (event.ctrlKey && event.key.toLowerCase() === 'f') { event.preventDefault(); search(); }
-      if (event.key === 'Escape' && !chart && view === 'detail' && !large) update({ view: useUi.getState().origin });
+      if (event.ctrlKey && event.key.toLowerCase() === 'f') {
+        event.preventDefault();
+        search();
+      }
+      if (event.key === 'Escape' && !chart && view === 'detail' && !large)
+        update({ view: useUi.getState().origin });
       if (event.key === 'Escape' && chart) void act({ type: 'window-layout', layout: 'compact' });
     };
     window.addEventListener('keydown', keyboard);
     return () => window.removeEventListener('keydown', keyboard);
   }, [dialog, view, large, chart]);
-  return <>
-    <Header state={state}/>
-    {chart
-      ? <ChartPage state={state} symbol={symbol}/>
-      : calendar ? <main><ProfitCalendar key={state.mode} state={state}/></main>
-      : portfolio ? <main className="positions-main"><Positions key={state.mode} state={state}/></main>
-      : <main>
-          <Watch state={state} hidden={!large && view !== 'watch'}/>
-          <Groups state={state} hidden={!groups}/>
-          {(large || view === 'detail') && <Detail key={state.mode + symbol} state={state} symbol={symbol}/>}
-          {large && <ProfitCalendar key={state.mode} state={state}/>}
-        </main>}
-    <footer>
-      <button id="connection" className="connection" data-phase={state.connection.phase} title={state.connection.message} onClick={() => show({ kind: 'settings' })}>
-        <i/><span>{connectionLabels[state.connection.phase]}</span></button>
-      <span id="session">{state.mode === 'live' ? state.session : ''}</span>
-    </footer>
-    {dialog && <Dialogs state={state} dialog={dialog}/>}
-  </>;
+  return (
+    <>
+      <Header state={state} />
+      {chart ? (
+        <ChartPage state={state} symbol={symbol} />
+      ) : calendar ? (
+        <main>
+          <ProfitCalendar key={state.mode} state={state} />
+        </main>
+      ) : portfolio ? (
+        <main className="positions-main">
+          <Positions key={state.mode} state={state} />
+        </main>
+      ) : (
+        <main>
+          <Watch state={state} hidden={!large && view !== 'watch'} />
+          <Groups state={state} hidden={!groups} />
+          {(large || view === 'detail') && <Detail key={state.mode + symbol} state={state} symbol={symbol} />}
+          {large && <ProfitCalendar key={state.mode} state={state} />}
+        </main>
+      )}
+      <footer>
+        <button
+          id="connection"
+          className="connection"
+          data-phase={state.connection.phase}
+          title={state.connection.message}
+          onClick={() => show({ kind: 'settings' })}
+        >
+          <i />
+          <span>{connectionLabels[state.connection.phase]}</span>
+        </button>
+        <span id="session">{state.mode === 'live' ? state.session : ''}</span>
+      </footer>
+      {dialog && <Dialogs state={state} dialog={dialog} />}
+    </>
+  );
 }
 
 function Root() {
   const [state, set] = useState<ViewState>();
   const notice = useUi(s => s.notice);
   useEffect(() => subscribe(set), []);
-  return <>
-    {state && <Monitor state={state}/>}
-    {notice && <div role="status" id="toast">{notice}</div>}
-  </>;
+  return (
+    <>
+      {state && <Monitor state={state} />}
+      {notice && (
+        <div role="status" id="toast">
+          {notice}
+        </div>
+      )}
+    </>
+  );
 }
 
 createRoot(document.getElementById('root')!).render(
-  <ConfigProvider componentSize="small" theme={{
-    algorithm: [theme.darkAlgorithm, theme.compactAlgorithm],
-    token: { colorPrimary: '#8dbdff', colorBgBase: '#282C34', colorBgElevated: '#303640',
-      colorText: '#e7edf5', colorBorder: '#485365', fontSize: 14, borderRadius: 6,
-      fontFamily: getComputedStyle(document.documentElement).fontFamily, controlHeightSM: 29 },
-  }}><Root/></ConfigProvider>
+  <ConfigProvider
+    componentSize="small"
+    theme={{
+      algorithm: [theme.darkAlgorithm, theme.compactAlgorithm],
+      token: {
+        colorPrimary: '#8dbdff',
+        colorBgBase: '#282C34',
+        colorBgElevated: '#303640',
+        colorText: '#e7edf5',
+        colorBorder: '#485365',
+        fontSize: 14,
+        borderRadius: 6,
+        fontFamily: getComputedStyle(document.documentElement).fontFamily,
+        controlHeightSM: 29,
+      },
+    }}
+  >
+    <Root />
+  </ConfigProvider>,
 );

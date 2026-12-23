@@ -2,29 +2,44 @@ import { chinaClock, quotePermissionDenied } from '../../../shared/domain';
 import type { Connection, Quote } from '../../../shared/domain';
 
 export const openQuoteSocket = () => new WebSocket('wss://webapi-quote.futunn.com/ws');
-export const quoteAuth = (token: string) => ({ data: { auth_type: 'oauth2', authorization: 'Bearer ' + token } });
+export const quoteAuth = (token: string) => ({
+  data: { auth_type: 'oauth2', authorization: 'Bearer ' + token },
+});
 type Raw = Record<string, unknown>;
 export function object(value: unknown): Raw {
-  return typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Raw : {};
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Raw) : {};
 }
 
 export function parseQuote(frame: unknown, receivedAt: number, previous?: Quote): Quote | null {
   const message = object(frame);
-  if (message.type !== 'QUOTE' || typeof message.symbol !== 'string' || !/^(SH|SZ)\.\d{6}$/.test(message.symbol)) return null;
+  if (
+    message.type !== 'QUOTE' ||
+    typeof message.symbol !== 'string' ||
+    !/^(SH|SZ)\.\d{6}$/.test(message.symbol)
+  )
+    return null;
   const data = object(message.data);
-  const positive = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
+  const positive = (value: unknown) =>
+    typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
   const at = positive(data.data_time_ms);
   const suspended = data.suspension === true || data.sec_status === 'SUSPENDED';
   const price = positive(data.last_price) ?? (suspended ? previous?.price : null);
   if (!price || !at || at > receivedAt + 60_000) return null;
   const sameDay = previous && chinaClock(at).date === chinaClock(previous.at).date;
   return {
-    symbol: message.symbol, price, at, receivedAt, suspended,
+    symbol: message.symbol,
+    price,
+    at,
+    receivedAt,
+    suspended,
     prevClose: positive(data.prev_close_price) ?? (sameDay ? previous.prevClose : null),
     open: positive(data.open_price) ?? (sameDay ? previous.open : null),
     high: positive(data.high_price) ?? (sameDay ? previous.high : null),
     low: positive(data.low_price) ?? (sameDay ? previous.low : null),
-    volume: typeof data.volume === 'number' && Number.isFinite(data.volume) && data.volume >= 0 ? data.volume : null,
+    volume:
+      typeof data.volume === 'number' && Number.isFinite(data.volume) && data.volume >= 0
+        ? data.volume
+        : null,
   };
 }
 
@@ -59,7 +74,10 @@ export class FutuFeed {
   private renewOnReconnect = false;
   private refreshing = false;
 
-  constructor(private readonly hooks: Hooks, private readonly openSocket = openQuoteSocket) {}
+  constructor(
+    private readonly hooks: Hooks,
+    private readonly openSocket = openQuoteSocket,
+  ) {}
 
   start() {
     this.stop();
@@ -126,10 +144,14 @@ export class FutuFeed {
         clearTimeout(this.opening);
         this.send('auth', [], quoteAuth(token));
       });
-      socket.addEventListener('message', (event) => {
+      socket.addEventListener('message', event => {
         if (socket !== this.socket || typeof event.data !== 'string') return;
         let message: Raw;
-        try { message = object(JSON.parse(event.data)); } catch { return; }
+        try {
+          message = object(JSON.parse(event.data));
+        } catch {
+          return;
+        }
         this.handle(message);
       });
       socket.addEventListener('close', () => {
@@ -148,35 +170,49 @@ export class FutuFeed {
 
   private send(action: Pending['action'], symbols: string[], fields: Raw) {
     if (!this.socket || this.socket.readyState !== 1 || this.pending) return;
-    const id = 'monitor-' + (++this.seq);
+    const id = 'monitor-' + ++this.seq;
     this.pending = {
-      id, action, symbols,
+      id,
+      action,
+      symbols,
       timer: setTimeout(() => this.reconnect('富途响应超时，正在自动重连'), 10_000),
     };
     this.socket.send(JSON.stringify({ id, action, ...fields }));
   }
 
   private publish() {
-    this.hooks.subscriptions(Object.fromEntries([...this.desired].map((symbol) => [
-      symbol, this.rejected.get(symbol) ?? (this.active.has(symbol) ? '已订阅' : '待订阅'),
-    ])));
+    this.hooks.subscriptions(
+      Object.fromEntries(
+        [...this.desired].map(symbol => [
+          symbol,
+          this.rejected.get(symbol) ?? (this.active.has(symbol) ? '已订阅' : '待订阅'),
+        ]),
+      ),
+    );
   }
 
   private sync() {
     if (!this.authed || this.pending || this.refreshing) return;
-    const removed = [...this.active].filter((symbol) => !this.desired.has(symbol)).slice(0, 400);
+    const removed = [...this.active].filter(symbol => !this.desired.has(symbol)).slice(0, 400);
     if (removed.length) {
       this.send('unsubscribe', removed, { quote: removed });
       return;
     }
-    const added = [...this.desired].filter((symbol) => !this.active.has(symbol) && !this.rejected.has(symbol)).slice(0, 400);
+    const added = [...this.desired]
+      .filter(symbol => !this.active.has(symbol) && !this.rejected.has(symbol))
+      .slice(0, 400);
     if (added.length) this.send('subscribe', added, { quote: added });
   }
 
   private handle(message: Raw) {
     if (message.type === 'QUOTE') {
-      if (this.authed && typeof message.symbol === 'string' && this.desired.has(message.symbol)
-          && !this.rejected.has(message.symbol)) this.hooks.quote(message);
+      if (
+        this.authed &&
+        typeof message.symbol === 'string' &&
+        this.desired.has(message.symbol) &&
+        !this.rejected.has(message.symbol)
+      )
+        this.hooks.quote(message);
       return;
     }
     const pending = this.pending;
@@ -184,9 +220,10 @@ export class FutuFeed {
     const data = object(message.data);
     const id = message.id ?? data.id;
     if (id !== undefined && id !== pending.id) return;
-    const success = pending.action === 'auth' || pending.action === 'refresh'
-      ? typeof message.session_id === 'string'
-      : message.ret_code === 0;
+    const success =
+      pending.action === 'auth' || pending.action === 'refresh'
+        ? typeof message.session_id === 'string'
+        : message.ret_code === 0;
     const errorCode = Number(message.code ?? message.ret_code ?? 0);
     if (!success && !errorCode) return;
     clearTimeout(pending.timer);
@@ -202,14 +239,23 @@ export class FutuFeed {
       this.hooks.status({ phase: 'connected', message: '富途 WebSocket 已连接' });
       this.refresh = setInterval(() => void this.refreshSession(), 4 * 60_000);
     } else if (pending.action === 'subscribe') {
-      const skipped = new Map((Array.isArray(message.skipped) ? message.skipped : []).map((item) => {
-        const value = object(item);
-        return [value.code, value.reason] as const;
-      }));
+      const skipped = new Map(
+        (Array.isArray(message.skipped) ? message.skipped : []).map(item => {
+          const value = object(item);
+          return [value.code, value.reason] as const;
+        }),
+      );
       const subscribed: string[] = [];
       for (const symbol of pending.symbols) {
-        if (skipped.has(symbol)) this.rejected.set(symbol, skipped.get(symbol) === 'permission_denied' ? quotePermissionDenied : '不支持此标的');
-        else { this.active.add(symbol); subscribed.push(symbol); }
+        if (skipped.has(symbol))
+          this.rejected.set(
+            symbol,
+            skipped.get(symbol) === 'permission_denied' ? quotePermissionDenied : '不支持此标的',
+          );
+        else {
+          this.active.add(symbol);
+          subscribed.push(symbol);
+        }
       }
       this.hooks.subscribed(subscribed);
     } else if (pending.action === 'unsubscribe') {
@@ -230,7 +276,10 @@ export class FutuFeed {
       return;
     }
     const details: Record<number, string> = {
-      [-8]: '不支持此标的', [-9]: quotePermissionDenied, [-12]: '订阅额度不足', [4003]: '行情读取授权不足',
+      [-8]: '不支持此标的',
+      [-9]: quotePermissionDenied,
+      [-12]: '订阅额度不足',
+      [4003]: '行情读取授权不足',
     };
     if (pending.action === 'subscribe' && details[code]) {
       for (const symbol of pending.symbols) this.rejected.set(symbol, details[code]);

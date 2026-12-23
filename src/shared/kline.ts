@@ -43,20 +43,44 @@ export interface KlinePage {
 
 const ADJUSTMENT_AUTYPE: Record<Adjustment, number> = { none: 0, forward: 1, backward: 2 };
 const PERIOD_KTYPE: Record<Exclude<ChartPeriod, 'intraday'>, number> = {
-  '1m': 1, '5m': 6, '15m': 7, '30m': 8, '60m': 9, '1d': 2, '1w': 3, '1M': 4,
+  '1m': 1,
+  '5m': 6,
+  '15m': 7,
+  '30m': 8,
+  '60m': 9,
+  '1d': 2,
+  '1w': 3,
+  '1M': 4,
 };
 const PERIOD_COUNT: Record<ChartPeriod, number> = {
-  intraday: 1, '1m': 300, '5m': 250, '15m': 250, '30m': 250, '60m': 250, '1d': 250, '1w': 200, '1M': 120,
+  intraday: 1,
+  '1m': 300,
+  '5m': 250,
+  '15m': 250,
+  '30m': 250,
+  '60m': 250,
+  '1d': 250,
+  '1w': 200,
+  '1M': 120,
 };
 const MINUTE_PERIODS = { '1m': 1, '5m': 5, '15m': 15, '30m': 30, '60m': 60 } as const;
 const ALL_FORMING_PERIODS: ChartPeriod[] = ['1m', '5m', '15m', '30m', '60m', '1d', '1w', '1M'];
 
 export const chartPeriods: ChartPeriod[] = ['intraday', '1m', '5m', '15m', '30m', '60m', '1d', '1w', '1M'];
 export const periodLabel: Record<ChartPeriod, string> = {
-  intraday: '分时', '1m': '1分', '5m': '5分', '15m': '15分', '30m': '30分', '60m': '60分', '1d': '日K', '1w': '周K', '1M': '月K',
+  intraday: '分时',
+  '1m': '1分',
+  '5m': '5分',
+  '15m': '15分',
+  '30m': '30分',
+  '60m': '60分',
+  '1d': '日K',
+  '1w': '周K',
+  '1M': '月K',
 };
 
-export const isChartPeriod = (value: unknown): value is ChartPeriod => chartPeriods.includes(value as ChartPeriod);
+export const isChartPeriod = (value: unknown): value is ChartPeriod =>
+  chartPeriods.includes(value as ChartPeriod);
 export const isAdjustment = (value: unknown): value is Adjustment =>
   value === 'none' || value === 'forward' || value === 'backward';
 
@@ -116,9 +140,9 @@ export function businessDay(tradingDate: string): { year: number; month: number;
 }
 
 const SESSION_AM_START = 570; // 09:30
-const SESSION_AM_END = 690;   // 11:30
+const SESSION_AM_END = 690; // 11:30
 const SESSION_PM_START = 780; // 13:00
-const SESSION_PM_END = 900;   // 15:00
+const SESSION_PM_END = 900; // 15:00
 const dateAtMinute = (date: string, minute: number) =>
   Date.parse(`${date}T00:00:00${shanghaiOffset}`) + minute * 60_000;
 
@@ -242,24 +266,27 @@ export class FormingTracker {
     if (existing && existing.time !== start) existing.completed = true;
     const first = this.firsts.get(period);
     const openPrice = first && first.start === start ? first.price : quote.price;
-    const current: CandleBar = existing && existing.time === start ? existing : {
-      time: start,
-      tradingDate: clock.date,
-      open: openPrice,
-      high: openPrice,
-      low: openPrice,
-      close: quote.price,
-      volume: null,
-      turnover: null,
-      prevClose: null,
-      turnoverRate: null,
-      completed: false,
-    };
+    const current: CandleBar =
+      existing && existing.time === start
+        ? existing
+        : {
+            time: start,
+            tradingDate: clock.date,
+            open: openPrice,
+            high: openPrice,
+            low: openPrice,
+            close: quote.price,
+            volume: null,
+            turnover: null,
+            prevClose: null,
+            turnoverRate: null,
+            completed: false,
+          };
     current.high = Math.max(current.high, quote.price);
     current.low = Math.min(current.low, quote.price);
     current.close = quote.price;
     const volumeKey = period + '|' + start;
-    current.volume = this.brokenKeys.has(volumeKey) ? null : this.volumeByStart.get(volumeKey) ?? null;
+    current.volume = this.brokenKeys.has(volumeKey) ? null : (this.volumeByStart.get(volumeKey) ?? null);
     this.bars.set(period, current);
     return { ...current };
   }
@@ -288,19 +315,22 @@ export class FormingTracker {
     if (existing && existing.time !== start) existing.completed = true;
     const first = this.firsts.get(period);
     const openPrice = first && first.start === start ? first.price : quote.price;
-    const current: CandleBar = existing && existing.time === start ? existing : {
-      time: start,
-      tradingDate: clock.date,
-      open: openPrice,
-      high: openPrice,
-      low: openPrice,
-      close: quote.price,
-      volume: null,
-      turnover: null,
-      prevClose: null,
-      turnoverRate: null,
-      completed: false,
-    };
+    const current: CandleBar =
+      existing && existing.time === start
+        ? existing
+        : {
+            time: start,
+            tradingDate: clock.date,
+            open: openPrice,
+            high: openPrice,
+            low: openPrice,
+            close: quote.price,
+            volume: null,
+            turnover: null,
+            prevClose: null,
+            turnoverRate: null,
+            completed: false,
+          };
     current.high = Math.max(current.high, quote.price);
     current.low = Math.min(current.low, quote.price);
     current.close = quote.price;
@@ -310,14 +340,15 @@ export class FormingTracker {
 }
 
 function periodBySize(size: number): ChartPeriod {
-  return (Object.keys(MINUTE_PERIODS) as Array<keyof typeof MINUTE_PERIODS>)
-    .find((key) => MINUTE_PERIODS[key] === size) as ChartPeriod;
+  return (Object.keys(MINUTE_PERIODS) as Array<keyof typeof MINUTE_PERIODS>).find(
+    key => MINUTE_PERIODS[key] === size,
+  ) as ChartPeriod;
 }
 
 export function chartChange(price: number, base: number | null | undefined) {
   if (base == null || !Number.isFinite(base) || base <= 0 || !Number.isFinite(price)) return null;
   const delta = price - base;
-  return { delta, pct: Math.round(delta / base * 1e8) / 1e6 };
+  return { delta, pct: Math.round((delta / base) * 1e8) / 1e6 };
 }
 
 export function displayBars(history: CandleBar[], forming: CandleBar | null): CandleBar[] {
@@ -325,11 +356,17 @@ export function displayBars(history: CandleBar[], forming: CandleBar | null): Ca
   if (!forming || !last || forming.time < last.time) return history;
   if (forming.time > last.time) return [...history, forming];
   // 历史接口可能已经返回当前周期。保留开盘及已知极值，避免重复时间点。
-  return [...history.slice(0, -1), {
-    ...last, completed: false, close: forming.close,
-    high: Math.max(last.high, forming.high), low: Math.min(last.low, forming.low),
-    volume: forming.volume ?? last.volume,
-  }];
+  return [
+    ...history.slice(0, -1),
+    {
+      ...last,
+      completed: false,
+      close: forming.close,
+      high: Math.max(last.high, forming.high),
+      low: Math.min(last.low, forming.low),
+      volume: forming.volume ?? last.volume,
+    },
+  ];
 }
 
 // 按周期起点合并两段 K 线，按时间升序返回。
@@ -365,6 +402,7 @@ export function validateBar(bar: CandleBar): CandleBar | null {
   if (!finite(open) || !finite(high) || !finite(low) || !finite(close)) return null;
   if (high < low || high < open || high < close || low > open || low > close) return null;
   if (bar.volume != null && (!Number.isFinite(bar.volume) || bar.volume < 0)) return { ...bar, volume: null };
-  if (bar.turnover != null && (!Number.isFinite(bar.turnover) || bar.turnover < 0)) return { ...bar, turnover: null };
+  if (bar.turnover != null && (!Number.isFinite(bar.turnover) || bar.turnover < 0))
+    return { ...bar, turnover: null };
   return { ...bar };
 }
