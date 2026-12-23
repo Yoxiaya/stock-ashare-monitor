@@ -1,9 +1,9 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { DndContext, DragOverlay, PointerSensor, pointerWithin, useDndContext, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
 import { arrayMove } from '@dnd-kit/sortable';
-import type { ViewState } from '../shared/domain';
-import { act } from './store';
-import ui from './shell.module.css';
+import type { ViewState } from '../../shared/domain';
+import { act } from '../store/store';
+import ui from '../app/shell.module.css';
 
 type Row = { kind: 'watch' | 'group' | 'member'; id: string; group?: string; label: string };
 type Destination = { row: Row; edge: 'before' | 'after' | 'into' };
@@ -63,12 +63,14 @@ export function useRow(row: Row, enabled: boolean) {
   const id = identifier(row);
   const drag = useDraggable({ id, data: { row }, disabled: !enabled });
   const drop = useDroppable({ id, data: { row } });
+  const setDragRef = drag.setNodeRef;
+  const setDropRef = drop.setNodeRef;
   const { collisions } = useDndContext();
   const source: Row | undefined = drop.active?.data.current?.row;
   const edge = drop.isOver && source && !drag.isDragging && (source.kind === row.kind || source.kind === 'member')
     ? dropEdge(source, row, collisions?.[0]?.data?.after) : undefined;
   return {
-    ref: useCallback((el: HTMLElement | null) => { drag.setNodeRef(el); drop.setNodeRef(el); }, [drag.setNodeRef, drop.setNodeRef]),
+    ref: useCallback((el: HTMLElement | null) => { setDragRef(el); setDropRef(el); }, [setDragRef, setDropRef]),
     ...drag.listeners,
     'data-dragging': drag.isDragging || undefined,
     'data-drop': edge,

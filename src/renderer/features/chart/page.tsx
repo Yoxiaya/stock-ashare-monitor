@@ -1,15 +1,15 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Select } from 'antd';
-import { quoteChangeAmount, quoteValue, sortWatch } from '../../shared/domain';
-import type { ViewState } from '../../shared/domain';
-import { amount, percent, signedAmount, status, trend } from '../format';
-import { quantityOf } from '../../shared/positions';
-import { useIntraday } from '../detail';
+import { quoteChangeAmount, quoteValue, sortWatch } from '../../../shared/domain';
+import type { ViewState } from '../../../shared/domain';
+import { amount, percent, signedAmount, status, trend } from '../../format';
+import { quantityOf } from '../../../shared/positions';
+import { useIntraday } from '../stock-detail/detail';
 import { ChartWorkspace } from './workspace';
-import { act, update, useUi } from '../store';
+import { act, update, useUi } from '../../store/store';
 
 // 独立大图模式：复用当前窗口，完整周期工具栏与最多三个副图；来源布局由主进程保存还原。
-import { matchesStock } from '../security-search';
+import { matchesStock } from '../../security-search';
 
 export function ChartPage({ state, symbol }: { state: ViewState; symbol: string }) {
   const intraday = useIntraday(state, symbol);

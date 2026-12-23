@@ -1,15 +1,15 @@
-import { resolveSecurity, securityName } from './security-search';
+import { resolveSecurity, securityName } from '../security-search';
 import { SecurityInput } from './security-input';
 import { useState } from 'react';
 import { Button, Checkbox, Form, Input, InputNumber, Modal, Select, Switch } from 'antd';
-import { defaultChartPrefs } from '../shared/chart-prefs';
-import type { ChartPrefs } from '../shared/chart-prefs';
-import { type Command, type ViewState } from '../shared/domain';
-import { chartPeriods, periodLabel } from '../shared/kline';
-import type { Adjustment, ChartPeriod } from '../shared/kline';
-import { act, notify, run, show, type Dialog } from './store';
-import { PermissionPanel } from './permissions';
-import ui from './shell.module.css';
+import { defaultChartPrefs } from '../../shared/chart-prefs';
+import type { ChartPrefs } from '../../shared/chart-prefs';
+import { type Command, type ViewState } from '../../shared/domain';
+import { chartPeriods, periodLabel } from '../../shared/kline';
+import type { Adjustment, ChartPeriod } from '../../shared/kline';
+import { act, notify, run, show, type Dialog } from '../store/store';
+import { PermissionPanel } from '../features/settings/permissions';
+import ui from '../app/shell.module.css';
 
 type Values = { symbol: string; name: string; to: string };
 const required = [{ required: true, message: '请填写此项' }];

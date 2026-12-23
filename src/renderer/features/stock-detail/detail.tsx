@@ -1,10 +1,10 @@
 import { useState, useLayoutEffect, useMemo, useRef } from 'react';
 import { ChevronLeft, Maximize2, RefreshCw, Star } from 'lucide-react';
-import { chinaClock, quoteChangeAmount, quoteValue } from '../shared/domain';
-import type { DetailSnapshotData, IntradaySeries, Quote, ViewState } from '../shared/domain';
-import { amount, fullTime, int, money, percent, plainPct, ratioText, sharesText, signedAmount, status, trend, yuanText } from './format';
-import { ChartWorkspace } from './chart/workspace';
-import { act, pin, update, useUi } from './store';
+import { chinaClock, quoteChangeAmount, quoteValue } from '../../../shared/domain';
+import type { DetailSnapshotData, IntradaySeries, Quote, ViewState } from '../../../shared/domain';
+import { amount, fullTime, int, money, percent, plainPct, ratioText, sharesText, signedAmount, status, trend, yuanText } from '../../format';
+import { ChartWorkspace } from '../chart/workspace';
+import { act, pin, update, useUi } from '../../store/store';
 
 const escape = (value: unknown) => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',

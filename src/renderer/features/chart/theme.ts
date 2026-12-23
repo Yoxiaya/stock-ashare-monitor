@@ -1,8 +1,8 @@
 import { ColorType, CrosshairMode, LineStyle } from 'lightweight-charts';
 import type { DeepPartial, ChartOptions, BusinessDay, UTCTimestamp } from 'lightweight-charts';
-import { businessDay, chartTimeMs } from '../../shared/kline';
-import type { ChartPeriod } from '../../shared/kline';
-import type { ChartPrefs } from '../../shared/chart-prefs';
+import { businessDay, chartTimeMs } from '../../../shared/kline';
+import type { ChartPeriod } from '../../../shared/kline';
+import type { ChartPrefs } from '../../../shared/chart-prefs';
 
 // 图表配色与外观：与全局 #282C34 主题一致，红涨绿跌可由偏好切换。
 export const palette = {

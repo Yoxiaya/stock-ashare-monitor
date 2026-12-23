@@ -1,0 +1,177 @@
+/* 表格样式限定在自选列表：Lightweight Charts 内部也用 table/canvas，全局规则会污染图表布局 */
+#watch-view table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+#watch-view th {
+  height: 27px;
+  position: sticky;
+  top: 0;
+  color: var(--muted);
+  z-index: 1;
+  font-weight: 500;
+  font-size: 11px;
+  background: var(--panel);
+}
+#watch-view th, #watch-view td { padding: 0 5px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#watch-view th:first-child, #watch-view td:first-child { padding-left: 10px; width: 34%; text-align: left; }
+#watch-view th:nth-child(2) { width: 23%; }
+#watch-view th:nth-child(3) { width: 20%; }
+#watch-view th:nth-child(4) { width: 23%; }
+#watch-view th:nth-child(4), #watch-view td:nth-child(4) { padding-right: 10px; }
+#watch-view td { height: 36px; border-bottom: 1px solid #353B46; font-weight: 600; }
+#watch-view tbody tr:nth-child(even) td { background: #2B3039; }
+#watch-view .watch-price { font-size: 14px; font-weight: 600; }
+#watch-view .watch-delta { font-weight: 500; }
+#watch-view .watch-percent { font-size: 13px; font-weight: 500; }
+#watch-view tbody tr { cursor: pointer; }
+#watch-view tbody tr:is(:hover, :focus-within) td { background: var(--hover); }
+.watch-select {
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 3px 0;
+  color: var(--text);
+  font-weight: 500;
+}
+.watch-select :is(span, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.watch-select small { font-size: 10px; color: var(--muted); font-weight: 400; }
+.watch-select small em { font-style: normal; color: var(--amber); }
+.up { color: var(--red); }
+.down { color: var(--green); }
+.flat, .quote-muted { color: var(--muted); }
+.fund-results { display: grid; gap: 3px; padding: 6px 10px; }
+.fund-results button { text-align: left; font-size: 12px; padding: 4px 0; }
+.search-bar { display: flex; gap: 4px; align-items: center; padding: 5px 10px; }
+.empty { padding: 21px 10px; text-align: center; color: var(--muted); font-size: 11px; }
+
+footer {
+  flex: none;
+  justify-content: space-between;
+  gap: 7px;
+  height: 27px;
+  padding: 0 10px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  background: var(--bg);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+footer #session { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toolbar time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.connection {
+  gap: 6px;
+  flex: none;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  padding: 2px 0;
+}
+.connection:hover { color: var(--text); }
+.connection i { width: 6px; height: 6px; border-radius: 50%; background: #78889d; }
+.connection[data-phase=connected] i { background: var(--green); }
+.connection:is([data-phase=demo], [data-phase=retrying], [data-phase=authorizing], [data-phase=connecting]) i { background: var(--amber); }
+.connection[data-phase=error] i { background: var(--red); }
+
+.detail-actions, .focus-head, .selected, .price-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.detail-actions, .focus-head { justify-content: space-between; }
+.detail-actions { padding: 8px 11px; border-bottom: 1px solid var(--line); }
+.focus-head { padding: 8px 11px 0; align-items: start; }
+.selected { flex-wrap: wrap; }
+.selected h2 { font-size: 14px; }
+.tag, .focus-meta { color: var(--muted); font-size: 10px; }
+.focus-meta { display: grid; text-align: right; gap: 4px; flex: none; }
+.price-line { margin-top: 2px; font-variant-numeric: tabular-nums; }
+.price-change { display: flex; flex-direction: column; gap: 1px; font-size: 11px; font-weight: 650; }
+#focus-price { font-size: 25px; font-weight: 700; letter-spacing: -.025em; }
+#focus-change { font-weight: 650; }
+.chart-wrap { height: 83px; position: relative; margin: 6px 10px; }
+#chart-empty, #kline-empty { position: absolute; inset: 0; display: grid; place-content: center; color: var(--muted); pointer-events: none; }
+.quote-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 7px 11px; border-block: 1px solid var(--line); }
+.quote-stat { display: grid; gap: 2px; color: var(--muted); font-size: 10px; }
+.quote-stat strong { color: var(--text); font-size: 11px; font-weight: 620; font-variant-numeric: tabular-nums; }
+
+.text-button { color: var(--blue); background: none; border: 0; padding: 0; white-space: nowrap; }
+.text-button:hover { color: #c6e0ff; }
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px 3px;
+}
+#toast {
+  position: fixed;
+  z-index: 4;
+  pointer-events: none;
+  max-width: 320px;
+  margin: auto;
+  right: 8px;
+  bottom: 32px;
+  left: 8px;
+  padding: 8px 10px;
+  background: #26384e;
+  border: 1px solid #435c78;
+  border-radius: 6px;
+  box-shadow: 0 5px 18px #0005;
+}
+.error { color: var(--red); margin-top: 7px; }
+
+body[data-layout=expanded] .toolbar { height: 48px; padding-inline: 17px; }
+.dashboard-title { font-size: 16px; font-weight: 720; }
+
+body[data-layout=expanded] main {
+  display: grid;
+  grid-template-areas: "detail calendar groups" "watch calendar groups";
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, .92fr);
+  grid-template-rows: minmax(205px, .94fr) minmax(220px, 1fr);
+  gap: 12px;
+  padding: 12px;
+  overflow: auto;
+}
+body[data-layout=expanded] main > section {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+body[data-layout=expanded] #watch-view { grid-area: watch; }
+body[data-layout=expanded] #detail-view { grid-area: detail; display: block; overflow-y: auto; }
+body[data-layout=expanded] #groups-view { grid-area: groups; }
+body[data-layout=expanded] #profit-calendar { grid-area: calendar; }
+body[data-layout=expanded] .panel-head {
+  padding: 9px 13px;
+  min-height: 40px;
+  border-bottom: 1px solid var(--line);
+}
+body[data-layout=expanded] .panel-head h2 { font-size: 13px; }
+body[data-layout=expanded] .focus-head { padding: 11px 13px 0; }
+body[data-layout=expanded] .selected h2 { font-size: 17px; }
+body[data-layout=expanded] #focus-price { font-size: 31px; }
+body[data-layout=expanded] .chart-wrap { flex: 1; min-height: 79px; margin-inline: 12px; }
+body[data-layout=expanded] .detail-actions {
+  order: 1;
+  flex: none;
+  justify-content: flex-end;
+  border-bottom: 0;
+  padding: 6px 13px;
+  gap: 14px;
+}
+body[data-layout=expanded] .quote-stats { padding-inline: 13px; }
+body[data-layout=expanded] .quote-stat { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 5px; }
+body[data-layout=expanded] #watch-view :is(th, td):first-child { width: 21%; }
+body[data-layout=expanded] #watch-view th:nth-child(2) { width: 17%; }
+body[data-layout=expanded] #watch-view th:nth-child(3) { width: 14%; }
+body[data-layout=expanded] #watch-view th:nth-child(4) { width: 17%; }
+body[data-layout=expanded] #watch-view :is(th, td):nth-child(4) { padding-right: 5px; }
+body[data-layout=expanded] #watch-view th:nth-child(5) { width: 16%; }
+body[data-layout=expanded] #watch-view th:nth-child(6) { width: 15%; }
+body[data-layout=expanded] #watch-view :is(th, td):last-child { padding-right: 12px; }
+body[data-layout=expanded] .price-change { flex-direction: row; gap: 8px; font-size: 13px; }
+body[data-layout=expanded] .selected-stock td { background: #344257; }
+.quote-time, .quote-status { color: var(--muted); font-size: 11px; font-weight: 450; }
+.quote-status.attention { color: var(--amber); }

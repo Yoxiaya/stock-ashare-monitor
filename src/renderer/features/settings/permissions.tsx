@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Button } from 'antd';
-import { clock } from './format';
-import { act } from './store';
-import { probeSymbols, type ProbeSubscription, type PushTest, quotePermissionDenied, type QuoteDiagnostics, type QuoteLevel, type ViewState } from '../shared/domain';
-import ui from './shell.module.css';
+import { clock } from '../../format';
+import { act } from '../../store/store';
+import { probeSymbols, type ProbeSubscription, type PushTest, quotePermissionDenied, type QuoteDiagnostics, type QuoteLevel, type ViewState } from '../../../shared/domain';
+import ui from '../../app/shell.module.css';
 
 function levelText(level: QuoteLevel | null) {
   return level === 'NONE' ? '无实时权限' : level ?? '未知';

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Command, DesktopApi, DetailTab, Group, ViewState } from '../shared/domain';
+import type { Command, DesktopApi, DetailTab, Group, ViewState } from '../../shared/domain';
 
 declare global { interface Window { desktop: DesktopApi } }
 

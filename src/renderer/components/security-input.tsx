@@ -1,7 +1,7 @@
 import { AutoComplete } from 'antd';
-import type { Stock } from '../shared/domain';
+import type { Stock } from '../../shared/domain';
 import { useMemo } from 'react';
-import { securityMatches, securityName } from './security-search';
+import { securityMatches, securityName } from '../security-search';
 
 type Props = { id?: string; value?: string; onChange?: (value: string) => void; stocks: Stock[] };
 

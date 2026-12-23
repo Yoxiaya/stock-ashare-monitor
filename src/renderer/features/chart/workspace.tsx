@@ -1,21 +1,21 @@
-import { tradeBuckets } from '../../shared/positions';
-import { priceDigits } from '../../shared/domain';
+import { tradeBuckets } from '../../../shared/positions';
+import { priceDigits } from '../../../shared/domain';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Menu as AntMenu } from 'antd';
 import type { MenuProps } from 'antd';
 import { ArrowDownToLine, Copy, Maximize2, Minimize2, Plus, Settings2, Trash2 } from 'lucide-react';
-import type { DetailView, IntradayPoint, ViewState } from '../../shared/domain';
-import { bollingerBands, exponentialMovingAverage, kdj, macd, movingAverage, onBalanceVolume, rsi } from '../../shared/indicators';
-import { chartChange, chartTimeSeconds, displayBars, isMinutePeriod, mergeBars, periodLabel } from '../../shared/kline';
-import type { Adjustment, CandleBar, ChartPeriod, ChartQuery, KlinePage } from '../../shared/kline';
-import type { ChartPrefs, SubIndicatorType } from '../../shared/chart-prefs';
+import type { DetailView, IntradayPoint, ViewState } from '../../../shared/domain';
+import { chartChange, chartTimeSeconds, displayBars, isMinutePeriod, mergeBars, periodLabel } from '../../../shared/kline';
+import type { Adjustment, CandleBar, ChartPeriod, ChartQuery, KlinePage } from '../../../shared/kline';
+import type { ChartPrefs, SubIndicatorType } from '../../../shared/chart-prefs';
 import type { LogicalRange, SeriesMarker, Time, UTCTimestamp } from 'lightweight-charts';
-import { maColor, toChartTime } from './theme';
+
 import type { LinePoints, SubKind, SubSpec } from './controller';
 import { ChartController } from './controller';
-import { amount, minuteClock, percent, sharesText, signedAmount } from '../format';
-import { act, horizontalLines, notify, show } from '../store';
-
+import { amount, minuteClock, percent, sharesText, signedAmount } from '../../format';
+import { act, horizontalLines, notify, show } from '../../store/store';
+import { toTimeOf, sameTime, mainOverlayLines, subSpecs, upDownColor } from './series';
+import { MoreMenu } from './MoreMenu';
 const SUB_LABEL: Record<SubKind, string> = { vol: 'VOL', macd: 'MACD', kdj: 'KDJ', rsi: 'RSI', obv: 'OBV' };
 const ALL_PERIODS: ChartPeriod[] = ['intraday', '1m', '5m', '15m', '30m', '60m', '1d', '1w', '1M'];
 const SMALL_PERIODS: ChartPeriod[] = ['intraday', '5m', '15m', '1d', '1w'];
@@ -25,120 +25,6 @@ const isDailyPlus = (period: ChartPeriod) => period === '1d' || period === '1w' 
 function timeText(period: ChartPeriod, bar: CandleBar): string {
   if (isDailyPlus(period)) return bar.tradingDate;
   return bar.tradingDate.slice(5) + ' ' + minuteClock.format(bar.time);
-}
-
-function toTimeOf(period: ChartPeriod, bar: CandleBar): Time {
-  return toChartTime(period, bar.time, bar.tradingDate);
-}
-
-function sameTime(a: Time, b: Time) {
-  if (typeof a !== 'object' || typeof b !== 'object') return a === b;
-  return a.year === b.year && a.month === b.month && a.day === b.day;
-}
-
-function zipLine(period: ChartPeriod, bars: CandleBar[], values: Array<number | null>): LinePoints['data'] {
-  const data: LinePoints['data'] = [];
-  for (let index = 0; index < bars.length; index++) {
-    const value = values[index];
-    if (value == null) continue;
-    data.push({ time: toTimeOf(period, bars[index]), value });
-  }
-  return data;
-}
-
-function zipHist(period: ChartPeriod, bars: CandleBar[], values: Array<number | null>, colorOf: (index: number) => string) {
-  const data: Array<{ time: Time; value: number; color?: string }> = [];
-  for (let index = 0; index < bars.length; index++) {
-    const value = values[index];
-    if (value == null) continue;
-    data.push({ time: toTimeOf(period, bars[index]), value, color: colorOf(index) });
-  }
-  return data;
-}
-
-const upDownColor = (prefs: ChartPrefs, bullish: boolean) =>
-  bullish ? (prefs.redUp ? '#FF6B73' : '#46C98B') : (prefs.redUp ? '#46C98B' : '#FF6B73');
-
-function mainOverlayLines(prefs: ChartPrefs, bars: CandleBar[], period: ChartPeriod): LinePoints[] {
-  if (prefs.mainIndicator === 'off' || period === 'intraday') return [];
-  const closes = bars.map(bar => bar.close);
-  const lines: LinePoints[] = [];
-  const push = (label: string, values: Array<number | null>, color: string) =>
-    lines.push({ id: label, label, color, data: zipLine(period, bars, values) });
-  if (prefs.mainIndicator === 'boll') {
-    const bands = bollingerBands(closes, prefs.params.boll[0], prefs.params.boll[1]);
-    push('BOLL', bands.mid, maColor(0));
-    push('BOLL上', bands.upper, maColor(1));
-    push('BOLL下', bands.lower, maColor(2));
-    return lines;
-  }
-  const series = prefs.mainIndicator === 'ema' ? exponentialMovingAverage : movingAverage;
-  const prefix = prefs.mainIndicator === 'ema' ? 'EMA' : 'MA';
-  prefs.maPeriods.forEach((n, index) => push(prefix + n, series(closes, n), maColor(index)));
-  return lines;
-}
-
-function subSpecs(prefs: ChartPrefs, bars: CandleBar[], period: ChartPeriod, kinds: SubKind[], maxCount: number): SubSpec[] {
-  if (period === 'intraday') return [];
-  const closes = bars.map(bar => bar.close);
-  return kinds.slice(0, maxCount).map((kind): SubSpec => {
-    if (kind === 'vol') {
-      const data = zipHist(period, bars, bars.map(bar => bar.volume), index =>
-        upDownColor(prefs, bars[index].close >= bars[index].open));
-      const lines: LinePoints[] = [];
-      if (prefs.params.volMa) {
-        for (const n of [5, 10]) {
-          const values = movingAverage(bars.map(bar => bar.volume ?? 0), n)
-            .map((value, i) => bars.slice(Math.max(0, i + 1 - n), i + 1).some(bar => bar.volume == null) ? null : value);
-          lines.push({ id: 'vma' + n, label: 'VMA' + n, color: maColor(n === 5 ? 4 : 5), data: zipLine(period, bars, values) });
-        }
-      }
-      return { kind, histograms: [{ id: 'vol', color: '#69D7AD', data }], lines, guides: [] };
-    }
-    if (kind === 'macd') {
-      const [fast, slow, signal] = prefs.params.macd;
-      const result = macd(closes, fast, slow, signal);
-      return {
-        kind,
-        histograms: [{ id: 'hist', color: '#69D7AD', data: zipHist(period, bars, result.hist, index =>
-          upDownColor(prefs, (result.hist[index] ?? 0) >= 0)) }],
-        lines: [
-          { id: 'dif', label: 'DIF', color: '#F6C26B', data: zipLine(period, bars, result.dif) },
-          { id: 'dea', label: 'DEA', color: '#8DBBFF', data: zipLine(period, bars, result.dea) },
-        ],
-        guides: [{ price: 0, color: '#4A5568', label: '0' }],
-      };
-    }
-    if (kind === 'kdj') {
-      const input = bars.map(bar => ({ high: bar.high, low: bar.low, close: bar.close }));
-      const result = kdj(input, prefs.params.kdj[0]);
-      return {
-        kind,
-        histograms: [],
-        lines: [
-          { id: 'k', label: 'K', color: '#F6C26B', data: zipLine(period, bars, result.k) },
-          { id: 'd', label: 'D', color: '#8DBBFF', data: zipLine(period, bars, result.d) },
-          { id: 'j', label: 'J', color: '#C792EA', data: zipLine(period, bars, result.j) },
-        ],
-        guides: [{ price: 20, color: '#4A5568', label: '20' }, { price: 80, color: '#4A5568', label: '80' }],
-      };
-    }
-    if (kind === 'rsi') {
-      return {
-        kind,
-        histograms: [],
-        lines: [{ id: 'rsi', label: 'RSI' + prefs.params.rsi, color: '#62D6AA', data: zipLine(period, bars, rsi(closes, prefs.params.rsi)) }],
-        guides: [{ price: 30, color: '#4A5568', label: '30' }, { price: 70, color: '#4A5568', label: '70' }],
-      };
-    }
-    const input = bars.map(bar => ({ high: bar.high, low: bar.low, close: bar.close, volume: bar.volume ?? undefined }));
-    return {
-      kind: 'obv',
-      histograms: [],
-      lines: [{ id: 'obv', label: 'OBV', color: '#7FD3F2', data: zipLine(period, bars, onBalanceVolume(input)) }],
-      guides: [],
-    };
-  });
 }
 
 // 图表工作区：周期/复权工具栏 + 主副图 + 十字光标图例 + 右键菜单 + 历史分页。
@@ -161,7 +47,9 @@ export function ChartWorkspace(props: WorkspaceProps) {
 
 function ChartSession({ state, symbol, detail, intraday, big = false }: WorkspaceProps) {
   const digits = priceDigits(symbol);
-  const prefs = useMemo(() => state.chartPrefs, [JSON.stringify(state.chartPrefs)]);
+  // 每次 IPC 都会复制配置，内容不变时复用图表设置，避免频繁重绘。
+  const prefsKey = JSON.stringify(state.chartPrefs);
+  const prefs = useMemo<ChartPrefs>(() => JSON.parse(prefsKey), [prefsKey]);
   const period = prefs.period;
   const adjustment: Adjustment = period === 'intraday' || isMinutePeriod(period) ? 'none' : prefs.adjustment;
   const viewportKey = [state.mode, symbol, period, adjustment, state.layout].join(':');
@@ -225,7 +113,7 @@ function ChartSession({ state, symbol, detail, intraday, big = false }: Workspac
     loadingOlder.current = true;
     void fetchPage({ symbol, period, adjustment, count: 250, before: current.bars[0].time }, 'older')
       .finally(() => { loadingOlder.current = false; });
-  }, [fetchPage, symbol, period, adjustment, viewportKey]);
+  }, [fetchPage, symbol, period, adjustment, viewportKey, big, state.layout]);
 
   // 手动刷新：分时走详情刷新，其余周期直接重发当前查询（force 绕过缓存新鲜度）。
   const refresh = useCallback(() => {
@@ -258,6 +146,8 @@ function ChartSession({ state, symbol, detail, intraday, big = false }: Workspac
       onPlotDoubleClick: () => void act({ type: 'window-layout', layout: bigRef.current ? 'compact' : 'chart' }),
     }, digits);
     controllerRef.current = instance;
+    // 卸载时让所有在途请求失效，需要读取最新序号。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     return () => { seqRef.current++; instance.remove(); controllerRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [symbol, big]);
@@ -271,7 +161,7 @@ function ChartSession({ state, symbol, detail, intraday, big = false }: Workspac
     if (!prefs.formingBar || adjustment === 'backward' || !tick?.forming ||
         tick.symbol !== symbol || tick.period !== period || tick.adjustment !== adjustment) return null;
     return period === '1d' ? { ...tick.forming, prevClose: quotePrevClose } : tick.forming;
-  }, [tick?.seq, prefs.formingBar, quotePrevClose, period, adjustment, symbol]);
+  }, [tick, prefs.formingBar, quotePrevClose, period, adjustment, symbol]);
   const previous = useRef<CandleBar | null>(null);
   useEffect(() => {
     const bar = previous.current;
@@ -282,13 +172,12 @@ function ChartSession({ state, symbol, detail, intraday, big = false }: Workspac
     previous.current = tickForming;
   }, [tickForming]);
   const bars = useMemo(() => displayBars(page?.bars ?? [], tickForming), [page, tickForming]);
+  const intradayPoints = period === 'intraday' ? intraday?.points : undefined;
   const points = useMemo(() => {
     const bySecond = new Map<number, IntradayPoint>();
-    if (period === 'intraday') {
-      for (const point of intraday?.points ?? []) bySecond.set(Math.floor(point.t / 1000), point);
-    }
+    for (const point of intradayPoints ?? []) bySecond.set(Math.floor(point.t / 1000), point);
     return [...bySecond.values()].sort((a, b) => a.t - b.t);
-  }, [period === 'intraday' ? intraday?.points : null]);
+  }, [intradayPoints]);
   const pointTime = (t: number) => Math.floor(chartTimeSeconds(t) / 1000) as UTCTimestamp;
   const trades = state.hidePositions ? undefined : state.positions.find(book => book.symbol === symbol)?.trades;
   const buckets = useMemo(() => tradeBuckets(trades ?? [], period, period === 'intraday'
@@ -321,7 +210,7 @@ function ChartSession({ state, symbol, detail, intraday, big = false }: Workspac
         controller.chart.timeScale().setVisibleLogicalRange({ from: saved.from + lastIndex, to: saved.to + lastIndex });
       }
     }
-  }, [period, adjustment, points, reference, prefs, bars, overlayLines, subLines]);
+  }, [period, adjustment, points, reference, prefs, bars, overlayLines, subLines, viewportKey]);
 
   useEffect(() => {
     const markers: SeriesMarker<Time>[] = [];
@@ -348,7 +237,7 @@ function ChartSession({ state, symbol, detail, intraday, big = false }: Workspac
       id: line.id, price: line.price, color: '#8A94A6',
       label: '线 ¥' + line.price.toFixed(digits), dashed: false, axisLabel: false,
     })));
-  }, [hVersion, symbol, !!page]);
+  }, [hVersion, symbol, digits, page]);
 
   const selectedTime = prefs.crosshair ? hover?.time : undefined;
   const barIndex = selectedTime == null ? bars.length - 1
@@ -532,54 +421,4 @@ function ChartSession({ state, symbol, detail, intraday, big = false }: Workspac
       <AntMenu theme="dark" mode="inline" selectable={false} items={menuProps.items} onClick={menuProps.onClick} style={{ border: 0, background: 'transparent' }}/>
     </div>}
   </div>;
-}
-
-function MoreMenu({ period, options, onPick, adjustment, onAdjust, onRefresh, onSettings, onToggleBig }: {
-  period: ChartPeriod;
-  options: ChartPeriod[];
-  onPick: (period: ChartPeriod) => void;
-  adjustment: Adjustment | null;
-  onAdjust: (value: Adjustment) => void;
-  onRefresh: () => void;
-  onSettings: () => void;
-  onToggleBig: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const items: MenuProps['items'] = [
-    ...options.map(key => ({
-      key,
-      label: periodLabel[key] + (period === key ? ' ✓' : ''),
-    })),
-    ...(adjustment != null ? [
-      { type: 'divider' as const },
-      { key: 'adj-none', label: (adjustment === 'none' ? '● ' : '') + '不复权' },
-      { key: 'adj-forward', label: (adjustment === 'forward' ? '● ' : '') + '前复权' },
-      { key: 'adj-backward', label: (adjustment === 'backward' ? '● ' : '') + '后复权' },
-    ] : []),
-    { type: 'divider' as const },
-    { key: 'refresh', label: <span className="menu-row"><ArrowDownToLine size={12}/>刷新当前周期</span> },
-    { key: 'settings', label: <span className="menu-row"><Settings2 size={12}/>图表设置</span> },
-    { key: 'big', label: <span className="menu-row"><Maximize2 size={12}/>放大图表</span> },
-  ];
-  return <span className="dropdown-anchor">
-    <button className="period-tab" aria-expanded={open} onClick={() => setOpen(value => !value)}>⋯</button>
-    {open && <>
-      <div className="menu-mask" onClick={() => setOpen(false)}/>
-      <div className="chart-menu" style={{ right: 6, top: 32, maxHeight: 'calc(100vh - 40px)', overflowY: 'auto' }}>
-        <AntMenu theme="dark" mode="inline" selectable={false} items={items} style={{ border: 0, background: 'transparent' }}
-          onClick={({ key, domEvent }) => {
-            domEvent.stopPropagation();
-            setOpen(false);
-            if (key === 'adj-none' || key === 'adj-forward' || key === 'adj-backward') {
-              onAdjust(key === 'adj-none' ? 'none' : key === 'adj-forward' ? 'forward' : 'backward');
-              return;
-            }
-            if (key === 'refresh') { onRefresh(); return; }
-            if (key === 'settings') { onSettings(); return; }
-            if (key === 'big') { onToggleBig(); return; }
-            onPick(key as ChartPeriod);
-          }}/>
-      </div>
-    </>}
-  </span>;
 }

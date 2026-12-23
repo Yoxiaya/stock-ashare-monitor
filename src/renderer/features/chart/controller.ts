@@ -1,9 +1,9 @@
 import { AreaSeries, CandlestickSeries, HistogramSeries, LineSeries, LineStyle, createChart, createSeriesMarkers } from 'lightweight-charts';
 import type { IChartApi, IPriceLine, ISeriesApi, ISeriesMarkersPluginApi, LogicalRange, MouseEventParams, SeriesMarker, Time, UTCTimestamp } from 'lightweight-charts';
-import type { CandleBar, ChartPeriod } from '../../shared/kline';
-import { percent } from '../format';
-import { chartChange, chartTimeSeconds } from '../../shared/kline';
-import type { ChartPrefs } from '../../shared/chart-prefs';
+import type { CandleBar, ChartPeriod } from '../../../shared/kline';
+import { percent } from '../../format';
+import { chartChange, chartTimeSeconds } from '../../../shared/kline';
+import type { ChartPrefs } from '../../../shared/chart-prefs';
 import { candleOptions, chartOptions, palette, toChartTime } from './theme';
 
 export type SubKind = 'vol' | 'macd' | 'kdj' | 'rsi' | 'obv';

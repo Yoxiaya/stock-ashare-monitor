@@ -3,16 +3,17 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ConfigProvider, Tooltip, theme } from 'antd';
 import { CalendarDays, BriefcaseBusiness, Layers, Maximize2, Minimize2, Plus, Search, Settings2, Star, X } from 'lucide-react';
-import { ProfitCalendar } from './profit-calendar';
-import type { ViewState } from '../shared/domain';
-import { act, search, show, subscribe, update, useUi } from './store';
-import { clock, connectionLabels } from './format';
-import { Watch, Groups } from './lists';
-import { Dialogs } from './dialogs';
-import { Positions } from './positions';
-import { Detail } from './detail';
-import { ChartPage } from './chart/page';
-import './styles.css';
+import { ProfitCalendar } from '../features/calendar/profit-calendar';
+import type { ViewState } from '../../shared/domain';
+import { act, search, show, subscribe, update, useUi } from '../store/store';
+import { clock, connectionLabels } from '../format';
+import { Watch } from '../features/watchlist/Watchlist';
+import { Groups } from '../features/groups/Groups';
+import { Dialogs } from '../components/dialogs';
+import { Positions } from '../features/portfolio/PortfolioPage';
+import { Detail } from '../features/stock-detail/detail';
+import { ChartPage } from '../features/chart/page';
+import '../styles.css';
 
 const tabs = [
   ['watch', '自选', Star], ['groups', '分组', Layers], ['positions', '持仓', BriefcaseBusiness], ['calendar', '盈亏', CalendarDays],

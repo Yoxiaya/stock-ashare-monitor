@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Eye, EyeOff } from 'lucide-react';
-import { chinaClock, type ViewState } from '../shared/domain';
-import { act } from './store';
-import { clock, percent, signedAmount, trend } from './format';
+import { chinaClock, type ViewState } from '../../../shared/domain';
+import { act } from '../../store/store';
+import { clock, percent, signedAmount, trend } from '../../format';
 import css from './profit-calendar.module.css';
 
 const pad = (n: number) => String(n).padStart(2, '0');
