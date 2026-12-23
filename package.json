@@ -16,7 +16,8 @@
     "lint:fix": "eslint src --fix",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write src scripts tests",
-    "format:check": "prettier --check src scripts tests"
+    "format:check": "prettier --check src scripts tests",
+    "pretest": "node -e \"if (process.platform === 'win32') require('electron')\""
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",

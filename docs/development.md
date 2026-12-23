@@ -13,6 +13,17 @@
 
 开发版与安装版共用业务数据。运行前从托盘退出已有实例。调试持仓、授权和迁移时使用临时配置目录，参考 tests/fixtures/shared-profile.cjs。
 
+## 首次获取 Electron
+
+Windows 下 `npm test` 会先检查 Electron 可执行文件，缺失时先下载，再并行启动测试。首次运行 `npm start` 或 `npm run dev` 也可能触发下载。npm 注册表和 Electron 二进制下载源相互独立。
+
+若默认下载源不可用，可在当前 PowerShell 会话中指定你信任的镜像后重试。以下示例只影响当前终端。
+
+```powershell
+$env:ELECTRON_MIRROR = 'https://npmmirror.com/mirrors/electron/'
+npm test
+```
+
 ## 验收
 
 使用模拟数据检查 280 × 480 和 374 × 334 两种小窗、放大模式与大图返回。核对自选排序、分组折叠、交易录入和手续费补填、日历与图表标记。窗口改动还要检查托盘隐藏、恢复、退出。
