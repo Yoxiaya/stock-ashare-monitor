@@ -171,7 +171,6 @@ export class KlineService {
   load(entry: CacheEntry, query: ChartQuery, background = false) {
     const epoch = this.epoch;
     const seq = ++entry.seq;
-    const startedAt = this.hooks.now();
     entry.status = entry.status === 'ready' ? 'ready' : 'loading';
     entry.pending = (async () => {
       try {

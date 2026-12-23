@@ -3,7 +3,7 @@ import { priceDigits } from '../../shared/domain';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Menu as AntMenu } from 'antd';
 import type { MenuProps } from 'antd';
-import { ArrowDownToLine, Copy, Maximize2, Minimize2, Plus, Settings2, Star, Trash2 } from 'lucide-react';
+import { ArrowDownToLine, Copy, Maximize2, Minimize2, Plus, Settings2, Trash2 } from 'lucide-react';
 import type { DetailView, IntradayPoint, ViewState } from '../../shared/domain';
 import { bollingerBands, exponentialMovingAverage, kdj, macd, movingAverage, onBalanceVolume, rsi } from '../../shared/indicators';
 import { chartChange, chartTimeSeconds, displayBars, isMinutePeriod, mergeBars, periodLabel } from '../../shared/kline';
@@ -11,7 +11,7 @@ import type { Adjustment, CandleBar, ChartPeriod, ChartQuery, KlinePage } from '
 import type { ChartPrefs, SubIndicatorType } from '../../shared/chart-prefs';
 import type { LogicalRange, SeriesMarker, Time, UTCTimestamp } from 'lightweight-charts';
 import { maColor, toChartTime } from './theme';
-import type { LinePoints, PriceLineSpec, SubKind, SubSpec } from './controller';
+import type { LinePoints, SubKind, SubSpec } from './controller';
 import { ChartController } from './controller';
 import { amount, minuteClock, percent, sharesText, signedAmount } from '../format';
 import { act, horizontalLines, notify, show } from '../store';

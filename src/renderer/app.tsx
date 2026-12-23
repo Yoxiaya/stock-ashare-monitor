@@ -13,7 +13,6 @@ import { Positions } from './positions';
 import { Detail } from './detail';
 import { ChartPage } from './chart/page';
 import './styles.css';
-import ui from './shell.module.css';
 
 const tabs = [
   ['watch', '自选', Star], ['groups', '分组', Layers], ['positions', '持仓', BriefcaseBusiness], ['calendar', '盈亏', CalendarDays],

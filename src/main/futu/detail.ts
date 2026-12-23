@@ -129,7 +129,7 @@ export function parseSnapshot(data: unknown, symbol: string): DetailSnapshotData
 }
 
 // 解析当日分时。按毫秒时间去重升序，跳过仅有时间或价格无效的空点，保留午休断开，不补零。
-export function parseIntraday(data: unknown, symbol: string): IntradaySeries | null {
+export function parseIntraday(data: unknown, _symbol: string): IntradaySeries | null {
   const rawSections = (data as Raw)?.section_list;
   const sections = Array.isArray(rawSections) ? rawSections : [];
   const byTime = new Map<number, { p: number; volume?: number; turnover?: number }>();

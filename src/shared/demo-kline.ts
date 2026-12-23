@@ -51,7 +51,7 @@ function rawDaily(seed: number, days: string[]): Array<Omit<CandleBar, 'time' | 
   const random = mulberry32(seed);
   const bars = [];
   let price = 40 + random() * 60;
-  for (const date of days) {
+  for (let i = 0; i < days.length; i++) {
     const open = price;
     const drift = (random() - 0.5) * 0.06;
     const close = Math.max(1, open * (1 + drift));

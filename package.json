@@ -11,7 +11,12 @@
     "pack:zip": "npm run build && node scripts/pack-win.mjs --zip",
     "dev": "node scripts/dev.mjs",
     "start": "npm run build && electron .",
-    "test": "npm run build && node --test tests/*.test.cjs"
+    "test": "npm run build && node --test tests/*.test.cjs",
+    "lint": "eslint src",
+    "lint:fix": "eslint src --fix",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write src scripts tests",
+    "format:check": "prettier --check src scripts tests"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
@@ -20,9 +25,13 @@
     "@types/react-dom": "^19.3.0",
     "electron": "^45.7.0",
     "esbuild": "^0.25.12",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "innosetup-compiler": "6.3.1",
+    "prettier": "^3.10.3",
     "resedit": "^3.1.1",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0"
   },
   "dependencies": {
     "@ant-design/v5-patch-for-react-19": "^1.0.3",

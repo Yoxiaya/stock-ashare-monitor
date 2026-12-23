@@ -1,10 +1,5 @@
-import {
-  AreaSeries, CandlestickSeries, HistogramSeries, LineSeries, LineStyle, createChart, createSeriesMarkers,
-} from 'lightweight-charts';
-import type {
-  BusinessDay, IChartApi, IPriceLine, ISeriesApi, ISeriesMarkersPluginApi, LogicalRange,
-  MouseEventParams, SeriesMarker, Time, UTCTimestamp,
-} from 'lightweight-charts';
+import { AreaSeries, CandlestickSeries, HistogramSeries, LineSeries, LineStyle, createChart, createSeriesMarkers } from 'lightweight-charts';
+import type { IChartApi, IPriceLine, ISeriesApi, ISeriesMarkersPluginApi, LogicalRange, MouseEventParams, SeriesMarker, Time, UTCTimestamp } from 'lightweight-charts';
 import type { CandleBar, ChartPeriod } from '../../shared/kline';
 import { percent } from '../format';
 import { chartChange, chartTimeSeconds } from '../../shared/kline';
