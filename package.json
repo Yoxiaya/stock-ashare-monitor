@@ -1,7 +1,7 @@
 {
   "name": "ashare-monitor",
   "productName": "随笺",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "A-share quotes and portfolio calendar",
   "main": "dist/main.js",

@@ -2,9 +2,13 @@
 
 Windows 本机使用的 Electron + React + TypeScript 小工具。富途云端 WebSocket 提供沪深报价，SQLite 保存自选、分组、持仓和每日盈亏。
 
+[上手开发](docs/development.md) · [架构说明](docs/architecture.md) · [数据与隐私](docs/data-storage.md) · [更新记录](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md)
+
+> 行情更新受账号权限、快照间隔和网络状况影响。持仓与做 T 盈亏基于手工录入，仅供核对，请以券商成交记录和结算单为准。
+
 ## Windows 安装版
 
-从托盘右键退出旧版随笺，双击 `release/随笺-0.3.0-win-x64-Setup.exe`。安装程序使用中文向导，默认安装到当前用户的 `%LOCALAPPDATA%\Programs\随笺`，创建开始菜单入口，可取消桌面快捷方式。无需另外解压或安装 Node.js。当前安装包未签名。
+从托盘右键退出旧版随笺，双击 `release/随笺-0.4.0-win-x64-Setup.exe`。安装程序使用中文向导，默认安装到当前用户的 `%LOCALAPPDATA%\Programs\随笺`，创建开始菜单入口，可取消桌面快捷方式。无需另外解压或安装 Node.js。当前安装包未签名。
 
 从 ZIP 版切换时，请使用新的安装目录，安装程序不会删除原解压目录。旧的手动快捷方式可能仍指向解压版，请从新建的入口启动。以后退出随笺后运行新版安装程序即可升级。从 Windows 设置的「应用 → 已安装的应用」可卸载，卸载保留个人数据。
 
@@ -12,12 +16,12 @@ Windows 本机使用的 Electron + React + TypeScript 小工具。富途云端 W
 
 ## 从源码打包
 
-Windows 下使用 Node.js 22.12 或更新版本，首次安装或依赖变动时先执行 `npm ci`。构建产物按本机 Node 架构输出到 `release/`。
+Windows 下使用 Node.js 22.13+ 或 24 及以上版本（推荐 24 LTS），首次安装或依赖变动时先执行 `npm ci`。构建产物按本机 Node 架构输出到 `release/`。
 
 - `npm run pack:win` 生成安装程序。使用项目开发依赖中附带的 Inno Setup 编译器、`scripts/setup.iss` 和[简体中文翻译](https://raw.githubusercontent.com/kira-96/Inno-Setup-Chinese-Simplified-Translation/977acab5e417a7b17e3fb83fee13a3cc9394f33d/ChineseSimplified.isl)。升级时请保持 AppId 不变。
 - `npm run pack:zip` 通过 Windows PowerShell 和 .NET 生成免安装 ZIP。完整解压后双击 **随笺.exe**，保留旁边的 DLL、locales 和 resources 文件夹。
 
-图标源文件为 `src/main/assets/note.svg`，构建时自动生成 PNG 和多尺寸 ICO。
+图标源文件为 `assets/note.svg`，构建时自动生成 PNG 和多尺寸 ICO。
 
 ## 界面字体
 
@@ -25,7 +29,7 @@ Windows 下使用 Node.js 22.12 或更新版本，首次安装或依赖变动时
 
 ## 从源码启动
 
-需要 Node.js 22.12 或更新版本。在项目目录运行：
+需要 Node.js 22.13+ 或 24 及以上版本（推荐 24 LTS）。在项目目录运行：
 
 ```powershell
 npm ci
@@ -130,19 +134,16 @@ npm run dev
 
 ## 项目目录
 
-```text
-src/
-├── main/       Electron 主进程、窗口、托盘和本地数据
-│   ├── assets/ 窗口和托盘图标
-│   └── futu/   富途行情、详情快照与分时日K、OAuth 和加密凭据
-├── preload/    界面调用桌面能力的桥接层
-├── renderer/   index.ts 入口、app.tsx 主界面、store.ts 界面状态、lists.tsx 列表、drag.tsx 拖拽、dialogs.tsx 表单、detail.tsx 详情、charts.ts 图表
-└── shared/     共享类型、交易时段、行情计算与技术指标
-scripts/        构建和热更新脚本
-tests/          行情、盈亏、详情数据与凭据测试
-```
+| 目录 | 内容 |
+| --- | --- |
+| src/main | 应用启动、database、ipc、providers、services 和 window |
+| src/preload | 安全的桌面通信接口 |
+| src/renderer | app、components、features、store、styles 和字体 |
+| src/shared | 共享通信协议、持仓计算、行情规则与静态证券索引 |
+| scripts、assets | 构建脚本、安装向导和图标 |
+| tests、docs | 测试、开发文档和架构说明 |
 
-普通构建产物在 `dist/`，开发构建产物在 `dist-dev/`。
+提交前运行 `npm run lint`、`npm run format:check` 和 `npm test`。`npm run typecheck` 可单独检查类型。详见[开发指南](docs/development.md)。
 
 ## 接入富途
 
