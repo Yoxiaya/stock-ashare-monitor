@@ -10,6 +10,8 @@ const desktopEntries = {
   preload: 'src/preload/index.ts',
   'security-search': 'src/renderer/security-search.ts',
   domain: 'src/shared/domain.ts',
+  subscriptions: 'src/main/services/subscriptions.ts',
+  profile: 'src/main/database/profile.ts',
   positions: 'src/shared/positions.ts',
   indicators: 'src/shared/indicators.ts',
   kline: 'src/shared/kline.ts',
