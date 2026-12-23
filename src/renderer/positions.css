@@ -1,0 +1,80 @@
+body[data-layout=compact] .tabs button { padding: 0 1px; gap: 2px; white-space: nowrap; }
+@media (max-width: 319px) {
+  body[data-layout=compact] .tabs button svg { display: none; }
+}
+.window-actions #portfolio-switch { display: flex; width: auto; gap: 4px; padding: 0 8px; color: var(--blue); }
+body[data-layout=expanded] main.positions-main { display: block; overflow: hidden; padding: 12px; }
+#positions-view { font-variant-numeric: tabular-nums; }
+.position-head { padding: 6px 10px 9px; border-bottom: 1px solid var(--line); }
+.position-head small, .positions-table small { display: block; color: var(--muted); font-size: 10px; margin-top: 2px; }
+.position-tools { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 11px; }
+.position-tools button { color: var(--muted); }
+.position-tools #position-history { margin-left: auto; }
+.position-tools #position-add { color: var(--blue); }
+.position-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; }
+.position-totals strong { grid-column: 1/-1; font-size: 24px; font-weight: 600; }
+.position-totals button { padding: 4px 0; background: transparent; border: 0; text-align: left; color: var(--muted); font-size: 11px; }
+.position-totals button[aria-pressed=true] { color: var(--blue); }
+.position-totals button[aria-pressed=true]::before { content: ''; display: inline-block; width: 3px; height: 9px; margin-right: 4px; background: var(--blue); }
+.position-totals b { display: block; font-size: 14px; margin-top: 3px; }
+.position-totals span small, .positions-table span small { color: inherit; }
+.position-totals strong, .position-totals b { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.positions-table { width: 100%; font-size: 12px; border-collapse: collapse; table-layout: fixed; }
+.positions-table :is(th,td) { text-align: right; padding: 5px 2px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.positions-table th { position: sticky; top: 0; z-index: 1; background: var(--panel); }
+.positions-table button { display: inline-flex; align-items: center; font: inherit; background: transparent; padding: 0; color: inherit; border: 0; }
+.positions-table th button { font-size: 11px; color: var(--muted); }
+.positions-table th[aria-sort=ascending] button, .positions-table th[aria-sort=descending] button { color: var(--blue); }
+.positions-table th[aria-sort=none] svg { opacity: .45; }
+.positions-table :is(td,th):first-child { padding-left: 9px; text-align: left; width: 32%; }
+.positions-table td:first-child button { display: block; width: 100%; overflow: hidden; text-align: left; text-overflow: ellipsis; font-weight: 600; }
+.positions-table :is(td,th):nth-child(2) { width: 27%; }
+.positions-table :is(td,th):last-child { width: 24px; text-align: center; }
+.positions-table td:last-child button { color: var(--muted); padding: 7px 3px; }
+.positions-table tbody tr { cursor: pointer; }
+.positions-table tbody tr:hover { background: var(--hover); }
+.positions-table td { position: relative; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
+.positions-table td i { position: absolute; bottom: 0; right: 0; height: 2px; background: var(--blue); }
+.positions-table small.holding-warning { color: var(--amber); }
+.positions-empty { display: grid; justify-items: center; gap: 9px; margin: 32px 0; color: var(--muted); }
+.positions-empty b { color: var(--text); }
+.trade-editor { display: grid; gap: 7px; }
+.trade-editor label { display: grid; gap: 4px; font-size: 12px; }
+.trade-editor small, .position-record small { color: var(--muted); }
+.position-weights { display: flex; gap: 2px; height: 6px; margin-top: 12px; border-radius: 3px; overflow: hidden; }
+.trade-balance { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12px; }
+.trade-balance button { background: transparent; color: var(--blue); border: 0; }
+.trade-symbol { font-size: 11px; color: var(--muted); }
+.trade-symbol b { color: var(--text); }
+.trade-symbol span { float: right; }
+.position-record { position: relative; display: grid; gap: 4px; padding-block: 9px; font-size: 12px; border-top: 1px solid var(--line); }
+.position-record button { position: absolute; top: 7px; right: 0; background: none; border: none; color: var(--blue); }
+body[data-layout=expanded] .position-head { padding: 16px 20px; }
+body[data-layout=expanded] .position-totals { grid-template-columns: 1.3fr 1fr 1fr; align-items: center; }
+body[data-layout=expanded] .position-totals strong { grid-column: auto; font-size: 26px; }
+body[data-layout=expanded] .position-totals b { font-size: 19px; }
+body[data-layout=expanded] .positions-table { table-layout: auto; min-width: 750px; font-size: 13px; }
+body[data-layout=expanded] .positions-table :is(td,th) { padding: 10px 7px; width: auto; }
+body[data-layout=expanded] .positions-table :is(td,th):first-child { padding-left: 20px; }
+body[data-layout=expanded] .positions-table small { font-size: 11px; }
+
+#position-history { position: relative; }
+.fee-dot { display: inline-block; width: 6px; height: 6px; background: #ff737d; border-radius: 50%; }
+#position-history .fee-dot { position: absolute; right: 1px; top: 2px; box-shadow: 0 0 0 1px var(--bg); }
+.fee-note { color: #ff969d; font-size: 11px; }
+.fee-note .fee-dot { margin-right: 5px; vertical-align: 1px; }
+.ledger-day { margin-bottom: 10px; }
+.ledger-heading { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; color: var(--blue); }
+.trade-profit { background: #242a33; padding: 8px; margin-bottom: 6px; border-radius: 6px; font-size: 12px; }
+.trade-profit summary { cursor: pointer; }
+.trade-profit summary b { float: right; }
+.trade-profit > div { margin: 7px 0; }
+.trade-profit small, .trade-profit > div div { color: var(--muted); font-size: 11px; }
+.position-record b { padding-right: 32px; }
+.position-record { row-gap: 3px; }
+.ledger-day { padding-right: 5px; }
+@media (max-width: 310px) {
+  .positions-table :is(td,th):first-child { width: 29%; }
+  .positions-table :is(td,th):nth-child(2) { width: 29%; }
+  .positions-table td { font-size: 11px; }
+}

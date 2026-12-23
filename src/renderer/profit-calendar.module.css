@@ -1,0 +1,27 @@
+.panel { padding: 8px 9px; font-variant-numeric: tabular-nums; font-size: 12px; }
+.head, .total, .detail, .item { display: flex; align-items: center; gap: 6px; }
+.panel button { border: none; background: transparent; }
+.head button { color: var(--text); display: grid; place-items: center; min-width: 22px; height: 24px; border-radius: 4px; }
+.head button:hover { background: var(--hover); }
+.head .today { margin-left: auto; color: var(--blue); padding: 0 6px; }
+.total { padding: 8px 2px; }
+.total span, .detail small, .panel p, .grid > span { font-size: 11px; color: var(--muted); }
+.total strong { font-size: 17px; }
+.total span:last-child, .detail small { margin-left: auto; }
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 3px; text-align: center; }
+.grid > span { padding-bottom: 3px; }
+.grid button { height: clamp(31px, 7.6vh, 49px); border-radius: 5px; display: grid; align-content: center; justify-items: center; background: #303640; padding: 0; overflow: hidden; }
+.grid button:not(:global(.up), :global(.down), :global(.flat)) { color: var(--muted); }
+.grid button:disabled { opacity: .4; }
+.grid button:global(.up), .grid button:global(.down) { background: color-mix(in srgb, currentColor 14%, var(--bg)); }
+.grid button[aria-current=date] span { color: var(--blue); font-weight: 700; }
+.grid button:hover:enabled, .grid button[aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--blue); }
+.grid button b { font-size: 10px; line-height: 12px; }
+.detail { flex-wrap: wrap; margin-top: 9px; padding: 9px 2px; border-top: 1px solid var(--line); }
+.item { justify-content: space-between; padding: 4px 2px; }
+.item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel p { text-align: center; }
+@media (max-height: 365px) {
+  .grid button { height: 27px; font-size: 11px; }
+  .total, .detail { padding-block: 3px; }
+}
