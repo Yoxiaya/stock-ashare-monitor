@@ -1,4 +1,4 @@
-import { chinaClock, type Quote } from '../../domain';
+import { chinaClock, type Quote } from '@/shared/domain';
 import type { Trade, PositionBook } from './types';
 import { money, rate } from './money';
 import { positionValue, summarizePositions } from './valuation';

@@ -5,7 +5,10 @@ import { shell } from 'electron';
 import type { SavedGrant } from './credential-store';
 
 const base = 'https://webapi.futunn.com';
-const redirect = 'http://localhost:60355/callback';
+const CALLBACK_PORT = 60355;
+const AUTHORIZATION_TIMEOUT_MS = 180_000;
+const REQUEST_TIMEOUT_MS = 15_000;
+const redirect = 'http://localhost:' + CALLBACK_PORT + '/callback';
 
 async function oauthRequest(
   path: string,
@@ -16,7 +19,7 @@ async function oauthRequest(
     method: 'POST',
     headers: { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json' },
     body: form ? body : JSON.stringify(body),
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!response.ok) {
     const error = (await response.json().catch(() => ({}))) as { error?: string };
@@ -93,13 +96,28 @@ export async function authorizeFutu(clientId: string | undefined, saveClient: (c
     code_challenge: createHash('sha256').update(verifier).digest('base64url'),
   }).toString();
 
-  let onCode!: (code: string) => void;
-  let onFailure!: (error: Error) => void;
-  const result = new Promise<string>((resolve, reject) => {
-    onCode = resolve;
-    onFailure = reject;
+  const code = await requestAuthorizationCode(url, state);
+  return readToken(
+    clientId,
+    await oauthRequest(
+      'token',
+      new URLSearchParams({
+        grant_type: 'authorization_code',
+        client_id: clientId,
+        code,
+        redirect_uri: redirect,
+        code_verifier: verifier,
+      }),
+    ),
+  );
+}
+
+async function requestAuthorizationCode(url: URL, state: string) {
+  // 浏览器打开前就可能收到回调，统一在等待结果时报告错误。
+  let finish!: (outcome: string | Error) => void;
+  const result = new Promise<string | Error>(resolve => {
+    finish = resolve;
   });
-  void result.catch(() => {});
   const server = createServer((request, response) => {
     const callback = new URL(request.url ?? '/', redirect);
     response.setHeader('Content-Type', 'text/plain; charset=utf-8');
@@ -115,34 +133,23 @@ export async function authorizeFutu(clientId: string | undefined, saveClient: (c
     const code = callback.searchParams.get('code');
     if (!code) {
       response.writeHead(400).end('授权未完成，请返回随笺。');
-      onFailure(new Error('富途授权未完成。'));
+      finish(new Error('富途授权未完成。'));
       return;
     }
     response.end('已收到富途授权，请返回随笺查看连接状态。');
-    onCode(code);
+    finish(code);
   });
-  const timer = setTimeout(() => onFailure(new Error('富途授权超时，请重试。')), 180_000);
+  const timer = setTimeout(() => finish(new Error('富途授权超时，请重试。')), AUTHORIZATION_TIMEOUT_MS);
   try {
     const listening = once(server, 'listening');
-    server.listen(60355, 'localhost');
+    server.listen(CALLBACK_PORT, 'localhost');
     await listening.catch(() => {
-      throw new Error('无法在本机监听端口 60355，请检查端口占用后重试。');
+      throw new Error('无法在本机监听端口 ' + CALLBACK_PORT + '，请检查端口占用后重试。');
     });
     await shell.openExternal(url.toString());
     const code = await result;
-    return readToken(
-      clientId,
-      await oauthRequest(
-        'token',
-        new URLSearchParams({
-          grant_type: 'authorization_code',
-          client_id: clientId,
-          code,
-          redirect_uri: redirect,
-          code_verifier: verifier,
-        }),
-      ),
-    );
+    if (code instanceof Error) throw code;
+    return code;
   } finally {
     clearTimeout(timer);
     server.close();

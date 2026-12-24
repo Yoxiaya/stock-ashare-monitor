@@ -1,13 +1,13 @@
-import { matchesStock, securityMatches } from '../../security-search';
+import { matchesStock, securityMatches } from '@/renderer/security-search';
 import { useEffect, useRef } from 'react';
 import { Dropdown, Input, type InputRef } from 'antd';
 import { Search, X } from 'lucide-react';
-import { nextWatchSort, quoteChangeAmount, quoteValue, sortWatch } from '../../../shared/domain';
-import type { Stock, ViewState, WatchColumn } from '../../../shared/domain';
-import { act, selectStock, show, update, useUi } from '../../store/store';
-import { clock, percent, signedAmount, status, trend } from '../../format';
-import { DragList, useRow } from '../../components/drag';
-import { stockMenu, Price, watchStatus, mutedStates, type Props } from '../../components/stock-row';
+import { nextWatchSort, quoteChangeAmount, quoteValue, sortWatch } from '@/shared/domain';
+import type { Stock, ViewState, WatchColumn } from '@/shared/domain';
+import { act, selectStock, show, update, useUi } from '@/renderer/store/store';
+import { clock, percent, signedAmount, status, trend } from '@/renderer/format';
+import { DragList, useRow } from '@/renderer/components/drag';
+import { stockMenu, Price, watchStatus, mutedStates, type Props } from '@/renderer/components/stock-row';
 const columns: [WatchColumn, string][] = [
   ['name', '名称'],
   ['price', '现价'],

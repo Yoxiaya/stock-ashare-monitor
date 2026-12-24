@@ -1,129 +1,12 @@
-import { useState, useLayoutEffect, useMemo, useRef } from 'react';
+import { useRef } from 'react';
 import { ChevronLeft, Maximize2, RefreshCw, Star } from 'lucide-react';
-import { chinaClock, quoteChangeAmount, quoteValue } from '../../../shared/domain';
-import type { DetailSnapshotData, IntradaySeries, Quote, ViewState } from '../../../shared/domain';
-import {
-  amount,
-  fullTime,
-  int,
-  money,
-  percent,
-  plainPct,
-  ratioText,
-  sharesText,
-  signedAmount,
-  status,
-  trend,
-  yuanText,
-} from '../../format';
-import { ChartWorkspace } from '../chart/workspace';
-import { act, pin, update, useUi } from '../../store/store';
-
-const escape = (value: unknown) =>
-  String(value).replace(
-    /[&<>"']/g,
-    char =>
-      ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;',
-      })[char] ?? char,
-  );
-
-interface OvItem {
-  label: string;
-  display: string;
-  title?: string;
-  cls?: string;
-}
-
-// 概览分组（量价/活跃度/盘口/估值/规模/阶段表现），沿用快照解析结果与单位口径。
-function overviewGroupsHtml(data: DetailSnapshotData | null): string {
-  if (!data) return '';
-  const upDown = (value: number | null) => (value == null || value === 0 ? '' : value > 0 ? 'up' : 'down');
-  const item = ({ label, display, title, cls }: OvItem) =>
-    '<div class="ov-item"><span>' +
-    escape(label) +
-    '</span><strong' +
-    (cls ? ' class="' + cls + '"' : '') +
-    (title ? ' title="' + escape(title) + '"' : '') +
-    '>' +
-    escape(display) +
-    '</strong></div>';
-  const priceItem = (label: string, value: number | null): OvItem => ({
-    label,
-    display: value == null ? '—' : value.toFixed(2),
-    title: value == null ? undefined : '¥' + money.format(value),
-  });
-  const group = (title: string, items: OvItem[]) =>
-    '<section class="ov-group"><h3>' +
-    escape(title) +
-    '</h3><div class="ov-grid">' +
-    items.map(item).join('') +
-    '</div></section>';
-  return [
-    group('量价', [
-      {
-        label: '成交量',
-        display: sharesText(data.volume),
-        title: data.volume == null ? undefined : int.format(Math.round(data.volume)) + ' 股',
-      },
-      {
-        label: '成交额',
-        display: yuanText(data.turnover),
-        title: data.turnover == null ? undefined : '¥' + money.format(data.turnover),
-      },
-      priceItem('成交均价', data.avgPrice),
-    ]),
-    group('活跃度', [
-      { label: '换手率', display: plainPct(data.turnoverRate) },
-      { label: '振幅', display: plainPct(data.amplitude) },
-      { label: '量比', display: ratioText(data.volumeRatio) },
-    ]),
-    group('盘口 · 一档', [
-      priceItem('买一价', data.bidPrice),
-      priceItem('卖一价', data.askPrice),
-      { label: '委比', display: percent(data.bidAskRatio), cls: upDown(data.bidAskRatio) },
-    ]),
-    group('估值', [
-      { label: '市盈率（静）', display: ratioText(data.pe) },
-      { label: '市盈率 TTM', display: ratioText(data.peTtm) },
-      { label: '市净率', display: ratioText(data.pb) },
-      { label: '股息率 TTM', display: plainPct(data.dividendTtm) },
-    ]),
-    group('规模', [
-      {
-        label: '总市值',
-        display: yuanText(data.totalMarketVal),
-        title: data.totalMarketVal == null ? undefined : '¥' + money.format(data.totalMarketVal),
-      },
-      {
-        label: '流通市值',
-        display: yuanText(data.circularMarketVal),
-        title: data.circularMarketVal == null ? undefined : '¥' + money.format(data.circularMarketVal),
-      },
-      {
-        label: '总股本',
-        display: sharesText(data.issuedShares),
-        title: data.issuedShares == null ? undefined : int.format(Math.round(data.issuedShares)) + ' 股',
-      },
-      {
-        label: '流通股本',
-        display: sharesText(data.outstandingShares),
-        title:
-          data.outstandingShares == null ? undefined : int.format(Math.round(data.outstandingShares)) + ' 股',
-      },
-    ]),
-    group('阶段表现 · 按快照基准价', [
-      { label: '5日涨跌幅', display: percent(data.change5), cls: upDown(data.change5) },
-      { label: '20日涨跌幅', display: percent(data.change20), cls: upDown(data.change20) },
-      { label: '60日涨跌幅', display: percent(data.change60), cls: upDown(data.change60) },
-    ]),
-  ].join('');
-}
-
+import { chinaClock, quoteChangeAmount, quoteValue } from '@/shared/domain';
+import type { DetailSnapshotData, Quote, ViewState } from '@/shared/domain';
+import { amount, fullTime, percent, signedAmount, status, trend } from '@/renderer/format';
+import { ChartWorkspace } from '@/renderer/features/chart/ChartWorkspace';
+import { act, pin, update, useUi } from '@/renderer/store/store';
+import { useIntraday } from './useIntraday';
+import { OverviewGroups } from './OverviewGroups';
 // 基础行情优先用实时报价，仅缺项用同一交易日的快照补齐。
 function mergedBasics(quote: Quote | undefined, data: DetailSnapshotData | null) {
   const sameDay = !!(
@@ -142,55 +25,6 @@ function mergedBasics(quote: Quote | undefined, data: DetailSnapshotData | null)
   };
 }
 
-// 分时数据按需经 run 取回（批量数据不进 ViewState）；无分时时回退「最近报价」并标注原因。
-export function useIntraday(
-  state: ViewState,
-  symbol: string,
-): { points: IntradaySeries['points']; reason: string; prevClose?: number | null } {
-  const detail = state.detail && state.detail.symbol === symbol ? state.detail : null;
-  const cache = useRef<{ key: string; series: IntradaySeries | null }>({ key: '', series: null });
-  const [, bump] = useState(0);
-  const intradayKey = detail
-    ? detail.symbol +
-      '|' +
-      detail.intraday.status +
-      '|' +
-      detail.intraday.at +
-      '|' +
-      detail.intraday.fetchedAt
-    : 'none';
-  const ready = detail?.intraday.status === 'ready';
-  useLayoutEffect(() => {
-    if (!ready || cache.current.key === intradayKey) return;
-    const wanted = intradayKey;
-    let active = true;
-    void window.desktop
-      .run({ type: 'detail-chart', resource: 'intraday' })
-      .then(result => {
-        if (!active) return;
-        cache.current = { key: wanted, series: result.intraday ?? null };
-        bump(value => value + 1);
-      })
-      .catch(() => {
-        if (active) cache.current.key = '';
-      });
-    return () => {
-      active = false;
-    };
-  }, [intradayKey, ready]);
-  if (cache.current.key === intradayKey && cache.current.series?.points.length) {
-    return { points: cache.current.series.points, prevClose: cache.current.series.prevClose, reason: '' };
-  }
-  const fallback = state.series[symbol] ?? [];
-  if (fallback.length > 1) {
-    return {
-      points: fallback,
-      reason: detail?.intraday.note || '分时暂不可用 · 显示最近报价',
-    };
-  }
-  return { points: [], reason: detail?.intraday.note || '分时加载中' };
-}
-
 export function Detail({ state, symbol }: { state: ViewState; symbol: string }) {
   const { origin } = useUi();
   const root = useRef<HTMLElement>(null);
@@ -198,16 +32,6 @@ export function Detail({ state, symbol }: { state: ViewState; symbol: string }) 
   const quote = state.quotes[symbol];
   const snap = detail && detail.snapshot.status === 'ready' ? detail.data : null;
   const intraday = useIntraday(state, symbol);
-  const intradayKey = detail
-    ? detail.symbol +
-      '|' +
-      detail.intraday.status +
-      '|' +
-      detail.intraday.at +
-      '|' +
-      detail.intraday.fetchedAt
-    : 'none';
-
   const stock = state.stocks.find(item => item.symbol === symbol);
   const delta = quote
     ? quoteChangeAmount(quote)
@@ -220,8 +44,6 @@ export function Detail({ state, symbol }: { state: ViewState; symbol: string }) 
       ? (delta / snap.prevClose) * 100
       : null;
   const basics = mergedBasics(quote, snap);
-  const groupsKey = detail ? intradayKey + '|' + (snap ? 'd' : '') : 'none';
-  const groupsHtml = useMemo(() => overviewGroupsHtml(snap), [groupsKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const notes: string[] = [];
   if (snap) notes.push('快照 ' + fullTime(snap.updateTime));
   if (detail?.snapshot.note) notes.push(detail.snapshot.note);
@@ -297,7 +119,9 @@ export function Detail({ state, symbol }: { state: ViewState; symbol: string }) 
           刷新
         </button>
       </div>
-      <div id="overview-groups" dangerouslySetInnerHTML={{ __html: groupsHtml }} />
+      <div id="overview-groups">
+        <OverviewGroups data={snap} />
+      </div>
     </section>
   );
 }

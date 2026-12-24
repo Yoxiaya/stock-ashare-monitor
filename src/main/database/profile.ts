@@ -1,6 +1,5 @@
-import { type PositionBook, type PositionPrefs } from '../../shared/positions';
-
-import type { Alert, Group, Rule, SortSettings, Stock } from '../../shared/domain';
+import { type PositionBook, type PositionPrefs } from '@/shared/positions';
+import type { Alert, Group, Rule, SortSettings, Stock } from '@/shared/domain';
 
 export const sample = [
   { symbol: 'SH.600519', name: '贵州茅台', price: 1468.52, close: 1451.3 },

@@ -44,7 +44,7 @@ body[data-layout='expanded'] main.positions-main {
 .position-tools button {
   color: var(--muted);
 }
-.position-tools #position-history {
+.position-tools #position-fees {
   margin-left: auto;
 }
 .position-tools #position-add {
@@ -192,6 +192,32 @@ body[data-layout='expanded'] main.positions-main {
   display: grid;
   gap: 7px;
 }
+.fee-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.fee-label button {
+  font-size: 11px;
+  background: none;
+  border: 0;
+  color: var(--blue);
+  padding: 0;
+}
+.trade-fee-input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+.trade-time summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12px;
+}
+.trade-time[open] summary {
+  margin-bottom: 4px;
+}
+.trade-fee,
 .trade-editor label {
   display: grid;
   gap: 4px;
@@ -351,4 +377,19 @@ body[data-layout='expanded'] .positions-table small {
   .positions-table td {
     font-size: 11px;
   }
+}
+
+.fee-confirmed {
+  color: #62d6aa;
+}
+.fee-estimated {
+  color: #f6c26b;
+}
+.fee-back {
+  background: none;
+  border: none;
+  color: var(--blue);
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
 }

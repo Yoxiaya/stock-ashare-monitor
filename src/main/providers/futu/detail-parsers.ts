@@ -1,5 +1,5 @@
-import { chinaClock } from '../../../shared/domain';
-import type { DetailSnapshotData, IntradaySeries, KlineBar, KlineSeries } from '../../../shared/domain';
+import { chinaClock } from '@/shared/domain';
+import type { DetailSnapshotData, IntradaySeries, KlineBar, KlineSeries } from '@/shared/domain';
 import { object } from './feed';
 
 type Raw = Record<string, unknown>;

@@ -14,13 +14,13 @@ import {
   Star,
   Trash2,
 } from 'lucide-react';
-import { equalWeightChange, quoteValue, sortWatch } from '../../../shared/domain';
-import type { Group, Stock, ViewState } from '../../../shared/domain';
-import { act, pin, selectStock, show } from '../../store/store';
-import { percent, status, trend } from '../../format';
-import { DragList, useRow } from '../../components/drag';
-import ui from '../../app/shell.module.css';
-import { stockMenu, Price, type Props } from '../../components/stock-row';
+import { equalWeightChange, quoteValue, sortWatch } from '@/shared/domain';
+import type { Group, Stock, ViewState } from '@/shared/domain';
+import { act, pin, selectStock, show } from '@/renderer/store/store';
+import { percent, status, trend } from '@/renderer/format';
+import { DragList, useRow } from '@/renderer/components/drag';
+import ui from '@/renderer/app/shell.module.css';
+import { stockMenu, Price, type Props } from '@/renderer/components/stock-row';
 function Member({ state, stock, group }: { state: ViewState; stock: Stock; group: Group }) {
   const { symbol, pinned, name } = stock;
   const q = state.quotes[symbol];

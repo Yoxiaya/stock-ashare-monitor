@@ -1,6 +1,6 @@
 import { FutuFeed, object, parseQuote } from './feed';
-import { getFutu } from '../../services/market-client';
-import type { QuoteProvider, Snapshot } from '../quote-provider';
+import { getFutu } from '@/main/services/market-client';
+import type { QuoteProvider, Snapshot } from '@/main/providers/quote-provider';
 
 export class FutuProvider extends FutuFeed implements QuoteProvider {
   async getSnapshots(symbols: string[]) {

@@ -1,3 +1,3 @@
-import { bootstrap } from './bootstrap';
+import { bootstrap, reportStartupError } from './bootstrap';
 
-bootstrap();
+void bootstrap().catch(reportStartupError);

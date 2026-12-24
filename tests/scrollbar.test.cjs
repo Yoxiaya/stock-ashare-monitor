@@ -5,7 +5,7 @@ const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 
 test(
-  'Windows 滚动条出现时内容宽度稳定，指标变化时图表位置及高度稳定',
+  'Windows 滚动条出现时内容宽度稳定，指标变化时图表位置及高度稳定，分割线不遮挡菜单，多层弹窗返回保留位置，日历可切换收益率',
   { skip: process.platform !== 'win32' },
   () => {
     const profile = mkdtempSync(join(tmpdir(), 'stock-scrollbar-'));

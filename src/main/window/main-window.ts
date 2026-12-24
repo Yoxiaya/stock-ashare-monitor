@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, shell } from 'electron';
+import { dialog, app, BrowserWindow, Menu, shell } from 'electron';
 import { watch } from 'node:fs';
 import { join } from 'node:path';
 import { compactSize } from './layout';
@@ -42,7 +42,7 @@ export function createMainWindow(
   window.webContents.on('did-start-loading', () => clearProbe());
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (url === 'https://www.tradingview.com/') {
-      void shell.openExternal('https://www.tradingview.com/').catch(() => {});
+      void shell.openExternal(url).catch(() => dialog.showErrorBox('打开链接失败', '请检查系统默认浏览器。'));
     }
     return { action: 'deny' };
   });
@@ -55,7 +55,11 @@ export function createMainWindow(
     }
   });
   window.once('ready-to-show', showWindow);
-  void window.loadFile(join(__dirname, 'index.html'));
+  void window.loadFile(join(__dirname, 'index.html')).catch(() => {
+    if (window.isDestroyed()) return;
+    dialog.showErrorBox('界面加载失败', '请检查应用文件是否完整。');
+    app.quit();
+  });
   if (development) watchDevelopmentWindow(window);
   return window;
 }

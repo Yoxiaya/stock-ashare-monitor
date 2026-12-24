@@ -1,4 +1,4 @@
-import { chinaClock, staleAfter, type ViewState } from '../../../shared/domain';
+import { chinaClock, staleAfter, type ViewState } from '@/shared/domain';
 import {
   positionValue,
   summarizePositions,
@@ -7,7 +7,7 @@ import {
   type PositionValue,
   type Trade,
   type TradeKind,
-} from '../../../shared/positions';
+} from '@/shared/positions';
 
 export const kinds = { opening: '已有持仓', buy: '买入', sell: '卖出' };
 export type Editor = { book?: PositionBook; trade?: Trade; kind: TradeKind };
@@ -44,3 +44,5 @@ export function selectPortfolio(state: ViewState, now: number) {
     });
   return { all, rows, summary, day };
 }
+
+export type Portfolio = ReturnType<typeof selectPortfolio>;

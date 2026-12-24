@@ -1,4 +1,4 @@
-import type { Quote } from '../../shared/domain';
+import type { Quote } from '@/shared/domain';
 
 export interface Snapshot {
   symbol: string;

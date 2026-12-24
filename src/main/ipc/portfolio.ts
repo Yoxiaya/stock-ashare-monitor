@@ -1,12 +1,13 @@
-import { adjustProfitFee, changeBooks, positionFields, quantityOf } from '../../shared/positions';
-import { pruneStocks } from '../services/subscriptions';
+import type { MarketState } from '@/main/state/market';
+import type { MarketSession } from '@/main/services/market-session';
+import { profits } from '@/main/services/profit';
+import { adjustProfitFee, changeBooks, positionFields, quantityOf } from '@/shared/positions';
+import { pruneStocks } from '@/main/services/subscriptions';
 import { randomUUID } from 'node:crypto';
-
-import { chinaClock, normalizeSymbol } from '../../shared/domain';
-import type { Command, Mode, ViewState } from '../../shared/domain';
-
-import { writeSetting, transaction } from '../database/settings';
-import { type Saved, sample } from '../database/profile';
+import { chinaClock, normalizeSymbol } from '@/shared/domain';
+import type { Command, Mode, ViewState } from '@/shared/domain';
+import { writeSetting, transaction } from '@/main/database/settings';
+import { type Saved, sample } from '@/main/database/profile';
 
 export function updatePreferences(
   input: Extract<Command, { type: 'position-prefs' | 'position-privacy' }>,
@@ -89,4 +90,18 @@ export function updatePortfolio(
       !feeOnly && (!old || old.day === chinaClock(Date.now()).date || old.quantity !== next?.quantity),
     simulateSymbol: mode === 'demo' && book && !stock && quantityOf(book) ? symbol : undefined,
   };
+}
+
+export function handlePortfolio(
+  input: Extract<Command, { type: 'position' | 'position-prefs' | 'position-privacy' }>,
+  state: MarketState,
+  market: MarketSession,
+) {
+  if (input.type !== 'position') return updatePreferences(input, state.mode, state.saved);
+  const update = updatePortfolio(input, state.mode, state.saved, state.quotes, profits);
+  state.saved = update.profile;
+  market.forgetSymbols(update.removed);
+  market.recordProfit(update.recalculate);
+  if (update.simulateSymbol) market.simulate(update.simulateSymbol);
+  market.syncSymbols();
 }

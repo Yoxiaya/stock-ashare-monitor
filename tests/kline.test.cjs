@@ -698,3 +698,56 @@ test('图表百分比以指定的参考价为基准，区分平盘与缺失', ()
   assert.equal(chartChange(11, 10).pct, 10);
   for (const base of [null, undefined, 0, -1, NaN, Infinity]) assert.equal(chartChange(11, base), null);
 });
+
+test('右键查看某日分时只使用该日的不复权分钟线，翻页不改变日 K 视口', async () => {
+  const symbol = 'SZ.000158';
+  const date = '2026-12-15';
+  const minute = time => ({
+    time_key: Date.parse(time + '+08:00'),
+    open: 10,
+    high: 11,
+    low: 9,
+    close: 10,
+    volume: 100,
+    turnover: 1000,
+    last_close: 9.8,
+  });
+  const { service, requests } = makeService(
+    (_path, params) =>
+      params.page_token
+        ? { ret_code: 0, data: { kline_list: [minute(date + 'T09:31:00'), minute(day + 'T09:30:00')] } }
+        : {
+            ret_code: 0,
+            data: { kline_list: [minute(date + 'T09:30:00')] },
+            pagination: { has_more: true, next_page_token: 'next' },
+          },
+    { today: day },
+  );
+  const daily = { symbol, period: '1d', adjustment: 'forward', count: 250 };
+  service.setViewing(daily);
+  const bars = await service.historicalMinutes(symbol, date);
+  assert.equal(bars.length, 2);
+  assert.ok(bars.every(bar => bar.tradingDate === date));
+  assert.equal(service.viewingQuery, daily);
+  assert.equal(requests.length, 2);
+  for (const { path, params } of requests) {
+    assert.equal(path, symbol + '/history-kline');
+    assert.equal(params.start, date);
+    assert.equal(params.end, day);
+    assert.equal(params.ktype, '1');
+    assert.equal(params.autype, '0');
+  }
+});
+
+test('分时缺失、权限拒绝和重复翻页令牌均能正常结束', async () => {
+  const query = route => makeService(route, { today: day }).service.historicalMinutes('SZ.000158', day);
+  assert.deepEqual(await query(() => ({ ret_code: 0, data: { kline_list: [] } })), []);
+  await assert.rejects(
+    query(() => ({ ret_code: -9, ret_msg: 'permission denied' })),
+    /权限/,
+  );
+  await assert.rejects(
+    query(() => ({ ret_code: 0, data: {}, pagination: { has_more: true, next_page_token: 'repeat' } })),
+    /分页/,
+  );
+});

@@ -115,7 +115,13 @@ export class WindowsGrantStore {
     } catch {
       throw new Error('无法将富途授权保存到本地。');
     } finally {
-      await unlink(temporary).catch(() => {});
+      try {
+        await unlink(temporary);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+          console.warn('未能清理本地授权临时文件。');
+        }
+      }
     }
   }
 }

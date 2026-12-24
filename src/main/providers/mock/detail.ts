@@ -1,4 +1,4 @@
-import type { DetailTab, DetailView, Quote } from '../../../shared/domain';
+import type { DetailTab, DetailView, Quote } from '@/shared/domain';
 // 模拟模式不请求富途：详情数据只用本地报价推导，缺失的指标显示「—」。
 export function demoDetailView(symbol: string, tab: DetailTab, quote: Quote | undefined): DetailView | null {
   if (!symbol) return null;

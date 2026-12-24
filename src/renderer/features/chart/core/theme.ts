@@ -1,11 +1,13 @@
 import { ColorType, CrosshairMode, LineStyle } from 'lightweight-charts';
 import type { DeepPartial, ChartOptions, BusinessDay, UTCTimestamp } from 'lightweight-charts';
-import { businessDay, chartTimeMs } from '../../../shared/kline';
-import type { ChartPeriod } from '../../../shared/kline';
-import type { ChartPrefs } from '../../../shared/chart-prefs';
+import { businessDay, chartTimeMs } from '@/shared/kline';
+import type { ChartPeriod } from '@/shared/kline';
+import type { ChartPrefs } from '@/shared/chart-prefs';
 
 // 图表配色与外观：与全局 #282C34 主题一致，红涨绿跌可由偏好切换。
 export const palette = {
+  buy: '#FF818B',
+  sell: '#50D6A0',
   bg: '#282C34',
   panel: '#30353F',
   grid: '#353B46',
@@ -23,18 +25,35 @@ export const palette = {
 
 export const maColor = (index: number) => palette.lineColors[index % palette.lineColors.length];
 
+export function latestPriceColor(price: number, reference: number | null, redUp: boolean) {
+  if (reference == null || reference <= 0 || price === reference) return palette.accent;
+  return price > reference === redUp ? palette.up : palette.down;
+}
+
+function crosshairStyle(prefs: ChartPrefs) {
+  return {
+    visible: prefs.crosshair,
+    labelVisible: prefs.crosshair,
+    color: '#6B7689',
+    width: 1,
+    style: LineStyle.Dashed,
+    labelBackgroundColor: '#303640',
+  } as const;
+}
 export function chartOptions(prefs: ChartPrefs, small: boolean): DeepPartial<ChartOptions> {
+  const isIntraday = prefs.period === 'intraday';
+  const rightOffset = small ? 0.5 : 2;
   return {
     layout: {
       attributionLogo: false,
       background: { type: ColorType.Solid, color: palette.bg },
       textColor: palette.muted,
       fontSize: small ? 9 : 10,
-      fontFamily: getComputedStyle(document.documentElement).fontFamily,
+      fontFamily: small ? 'Arial, MiSans, sans-serif' : getComputedStyle(document.documentElement).fontFamily,
       panes: {
         separatorColor: palette.paneDivider,
         separatorHoverColor: palette.accent,
-        enableResize: !small,
+        enableResize: true,
       },
     },
     grid: {
@@ -48,27 +67,17 @@ export function chartOptions(prefs: ChartPrefs, small: boolean): DeepPartial<Cha
       borderColor: palette.grid,
       timeVisible: !isDailyPlus(prefs.period),
       secondsVisible: false,
-      rightOffset: 2,
+      // 双边固定时图表库随画布宽度和分时点数计算缩小下限，放大仍沿用原行为。
+      lockVisibleTimeRangeOnResize: isIntraday,
+      fixLeftEdge: isIntraday,
+      fixRightEdge: isIntraday,
+      rightOffset: isIntraday ? 0 : rightOffset,
       barSpacing: small ? 4 : 6,
     },
     crosshair: {
       mode: CrosshairMode.Normal,
-      vertLine: {
-        visible: prefs.crosshair,
-        labelVisible: prefs.crosshair,
-        color: '#6B7689',
-        width: 1,
-        style: LineStyle.Dashed,
-        labelBackgroundColor: '#303640',
-      },
-      horzLine: {
-        visible: prefs.crosshair,
-        labelVisible: prefs.crosshair,
-        color: '#6B7689',
-        width: 1,
-        style: LineStyle.Dashed,
-        labelBackgroundColor: '#303640',
-      },
+      vertLine: crosshairStyle(prefs),
+      horzLine: crosshairStyle(prefs),
     },
     localization: { locale: 'zh-CN' },
     handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },

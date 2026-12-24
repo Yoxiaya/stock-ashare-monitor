@@ -1,5 +1,5 @@
-import { chinaClock, priceDigits, quotePermissionDenied, staleAfter } from '../shared/domain';
-import type { Quote, ViewState } from '../shared/domain';
+import { chinaClock, priceDigits, quotePermissionDenied, staleAfter } from '@/shared/domain';
+import type { Quote, ViewState } from '@/shared/domain';
 export const money = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const int = new Intl.NumberFormat('zh-CN');
 export const clock = new Intl.DateTimeFormat('zh-CN', {

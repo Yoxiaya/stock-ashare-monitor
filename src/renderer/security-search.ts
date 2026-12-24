@@ -1,6 +1,6 @@
-import { normalizeSymbol, type Stock } from '../shared/domain';
-import { etfs } from '../shared/data/etfs';
-import { stocks } from '../shared/data/stocks';
+import { normalizeSymbol, type Stock } from '@/shared/domain';
+import { etfs } from '@/shared/data/etfs';
+import { stocks } from '@/shared/data/stocks';
 
 const compact = (text: string) => text.toUpperCase().replace(/[.\s]/g, '');
 const keyOf = (query: string) => compact(query).replace(/^(\d{6})(SH|SZ)$/, '$2$1');

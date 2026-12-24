@@ -1,4 +1,4 @@
-import { chinaClock } from '../../../shared/domain';
+import { chinaClock } from '@/shared/domain';
 import type {
   DetailChartResource,
   DetailResourceView,
@@ -8,11 +8,11 @@ import type {
   DetailView,
   IntradaySeries,
   KlineSeries,
-} from '../../../shared/domain';
+} from '@/shared/domain';
 import { object } from './feed';
 import { parseSnapshot, parseIntraday, parseKline } from './detail-parsers';
 export { parseSnapshot, parseIntraday, parseKline };
-export { demoDetailView } from '../mock/detail';
+export { demoDetailView } from '@/main/providers/mock/detail';
 type Raw = Record<string, unknown>;
 export type FailureKind = 'denied' | 'ratelimit' | 'auth' | 'timeout' | 'error';
 
@@ -219,6 +219,8 @@ export class DetailService {
     };
   }
 
+  payload(resource: 'intraday'): IntradaySeries | null;
+  payload(resource: 'kline'): KlineSeries | null;
   payload(resource: DetailChartResource): IntradaySeries | KlineSeries | null {
     if (!this.target) return null;
     const record = this.records.get(this.target);

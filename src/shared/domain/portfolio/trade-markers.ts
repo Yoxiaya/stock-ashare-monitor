@@ -1,5 +1,5 @@
-import { periodStart, type ChartPeriod } from '../../kline';
-import { chinaClock } from '../../domain';
+import { periodStart, type ChartPeriod } from '@/shared/kline';
+import { chinaClock } from '@/shared/domain';
 import type { Trade } from './types';
 
 export type TradeBucket = Partial<Record<'buy' | 'sell', { quantity: number; cash: number }>>;

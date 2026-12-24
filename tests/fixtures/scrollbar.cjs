@@ -48,9 +48,48 @@ app
       }
     })()
   `);
+    await checkChartMenu(win);
+    await require('./portfolio-dialog.cjs').checkPortfolioDialog(win);
     app.exit(0);
   })
   .catch(error => {
     console.error(error);
     app.exit(1);
   });
+
+async function checkChartMenu(win) {
+  win.setSize(280, 480);
+  const library = join(
+    __dirname,
+    '../../node_modules/lightweight-charts/dist/lightweight-charts.standalone.production.js',
+  );
+  await win.webContents.executeJavaScript(readFileSync(library, 'utf8'));
+  await win.webContents.executeJavaScript(`
+    (async () => {
+      document.body.dataset.layout = 'compact';
+      document.body.innerHTML = '<div class="chart-workspace"><div class="chart-frame">' +
+        '<div class="chart-panes"></div></div><div class="menu-mask"></div>' +
+        '<div class="chart-menu compact-menu" style="left:100px"><button style="width:100%;height:24px">分时</button></div></div>';
+      const panes = document.querySelector('.chart-panes');
+      const chart = LightweightCharts.createChart(panes, {layout:{panes:{enableResize:true}}});
+      chart.addSeries(LightweightCharts.LineSeries, {}, 0);
+      chart.addSeries(LightweightCharts.HistogramSeries, {}, 1);
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const handle = [...panes.querySelectorAll('div')].find(item => item.style.cursor === 'row-resize' && item.offsetHeight > 0);
+      if (!handle) throw Error('未找到可拖动的分割线');
+      const menu = document.querySelector('.chart-menu');
+      const mask = document.querySelector('.menu-mask');
+      const button = menu.querySelector('button');
+      const rect = handle.getBoundingClientRect();
+      const y = rect.top + rect.height / 2;
+      menu.style.top = (y - menu.offsetHeight / 2) + 'px';
+      const hit = () => document.elementFromPoint(140, y);
+      if (hit() !== button) throw Error('分割线挡住了右键菜单');
+      menu.remove();
+      if (hit() !== mask) throw Error('分割线穿透了菜单遮罩');
+      mask.remove();
+      if (hit() !== handle) throw Error('关闭菜单后分割线无法操作');
+      chart.remove();
+    })()
+  `);
+}

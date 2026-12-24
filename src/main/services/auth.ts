@@ -1,12 +1,10 @@
 import { app, safeStorage } from 'electron';
-
 import { join } from 'node:path';
-
-import { refreshCredentials } from '../providers/futu/oauth';
-import type { Credentials } from '../providers/futu/oauth';
-import { parseSavedGrant, WindowsGrantStore } from '../providers/futu/credential-store';
-import type { SavedGrant } from '../providers/futu/credential-store';
-import { readSetting, writeSetting } from '../database/settings';
+import { refreshCredentials } from '@/main/providers/futu/oauth';
+import type { Credentials } from '@/main/providers/futu/oauth';
+import { parseSavedGrant, WindowsGrantStore } from '@/main/providers/futu/credential-store';
+import type { SavedGrant } from '@/main/providers/futu/credential-store';
+import { readSetting, writeSetting } from '@/main/database/settings';
 
 export let grantStore: WindowsGrantStore | undefined;
 export let savedGrant: SavedGrant | undefined;
@@ -14,7 +12,13 @@ export let authorizationMessage = '';
 let credentials: Credentials | undefined;
 let renewing: Promise<Credentials> | undefined;
 export async function storeCredentials(value: Credentials) {
-  if (renewing) await renewing.catch(() => {});
+  if (renewing) {
+    try {
+      await renewing;
+    } catch {
+      console.warn('旧授权续期失败，继续保存新授权。');
+    }
+  }
   const grant = parseSavedGrant(value);
   if (grantStore) await grantStore.save(grant);
   else {

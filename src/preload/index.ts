@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { DesktopApi, ViewState } from '../shared/domain';
+import type { DesktopApi, ViewState } from '@/shared/domain';
 
 const desktop: DesktopApi = {
   getState: () => ipcRenderer.invoke('monitor:state'),

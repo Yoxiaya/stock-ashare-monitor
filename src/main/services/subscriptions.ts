@@ -1,5 +1,5 @@
-import { quantityOf } from '../../shared/positions';
-import type { Saved } from '../database/profile';
+import { quantityOf } from '@/shared/positions';
+import type { Saved } from '@/main/database/profile';
 
 export function heldSymbols(saved: Saved) {
   return saved.positions.filter(book => quantityOf(book) > 0).map(book => book.symbol);

@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const {
+  estimateTradeFee,
   needsFee,
   roundTrips,
   adjustProfitFee,
@@ -28,7 +29,7 @@ function trade(books, kind, quantity, price, fee = 0, editId) {
   return changeBooks(books, cmd, at, String(books[0]?.trades.length ?? 0), quote);
 }
 
-test('已有仓位按昨收，今日买入按成交价，加仓含费用，减仓按加权成本', () => {
+test('已有仓位按昨收，今日买入按成交价，加仓含费用，减仓按卖出净额冲减成本', () => {
   let books = trade([], 'opening', 100, 10);
   assert.equal(books[0].symbol, 'SZ.000001');
   const first = positionValue(books[0], quote, today);
@@ -39,9 +40,9 @@ test('已有仓位按昨收，今日买入按成交价，加仓含费用，减�
   books = trade(books, 'sell', 50, 14, 3);
   const row = positionValue(books[0], quote, today);
   assert.equal(row.quantity, 150);
-  assert.equal(row.average, 11.02);
+  assert.equal(row.average, 1507 / 150);
   assert.equal(row.value, 1950);
-  assert.equal(row.floating, 297);
+  assert.equal(row.floating, 443);
   assert.equal(row.daily, 343);
   assert.equal(row.base, 2304);
   const next = positionValue(
@@ -50,7 +51,7 @@ test('已有仓位按昨收，今日买入按成交价，加仓含费用，减�
     '2026-12-22',
   );
   assert.equal(next.daily, -150);
-  assert.equal(next.floating, 147);
+  assert.equal(next.floating, 293);
 });
 
 test('清仓后恢复流水仍保留今日盈亏，次日不重复计入，重开仓独立计算成本', () => {
@@ -232,4 +233,36 @@ test('图表同日买卖均保留，不标记期初库存或错配到相邻日�
   assert.deepEqual(tradeBuckets(book.trades, 'intraday', [at - 1000]).get(at - 1000), both);
   assert.equal(tradeBuckets(book.trades, '1d', [start - 86400000]).size, 0);
   assert.equal(tradeBuckets(book.trades, 'intraday', [at - 120000]).size, 0);
+});
+
+test('跨日减仓将卖出净额摊入余仓，最后每股成本为 10.777', () => {
+  const symbol = 'SZ.000001';
+  const quantity = 200;
+  const lastFee = estimateTradeFee({ kind: 'sell', isFund: false, price: 11.2, quantity });
+  assert.equal(lastFee, 6.14);
+  const records = [
+    ['2025-03-03', 'buy', 12.34, 5.02],
+    ['2025-03-04', 'buy', 11.5, 5.02],
+    ['2025-03-05', 'sell', 12, 6.22],
+    ['2025-03-07', 'buy', 10, 5.02],
+    ['2025-03-10', 'sell', 11.2, lastFee],
+  ];
+  const trades = records.map(([day, kind, price, fee]) => ({
+    day,
+    kind,
+    price,
+    fee,
+    quantity,
+    id: day,
+    at: Date.parse(day + 'T10:00:00+08:00'),
+    previousClose: null,
+  }));
+  const book = { symbol, name: '模拟股票', trades };
+  const day = trades.at(-1).day;
+  const firstSale = positionValue({ ...book, trades: trades.slice(0, 3) }, undefined, day);
+  assert.equal(firstSale.average.toFixed(4), '11.9213');
+  const result = positionValue(book, undefined, day);
+  assert.equal(result.quantity, 200);
+  assert.equal(result.average.toFixed(4), '10.7771');
+  assert.equal(result.average.toFixed(3), '10.777');
 });

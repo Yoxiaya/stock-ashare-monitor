@@ -1,10 +1,8 @@
-import { dailyProfit, type DailyProfit } from '../../shared/positions';
-
-import { chinaClock } from '../../shared/domain';
-import type { Mode, ViewState } from '../../shared/domain';
-
-import { writeSetting, profitRows, deleteSetting } from '../database/settings';
-import { type Saved } from '../database/profile';
+import { dailyProfit, type DailyProfit } from '@/shared/positions';
+import { chinaClock } from '@/shared/domain';
+import type { Mode, ViewState } from '@/shared/domain';
+import { writeSetting, profitRows, deleteSetting } from '@/main/database/settings';
+import { type Saved } from '@/main/database/profile';
 
 export let profits: ViewState['profits'] = {};
 export let profitError = false;

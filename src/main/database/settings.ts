@@ -1,9 +1,7 @@
 import { app } from 'electron';
-
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-
-import type { Mode } from '../../shared/domain';
+import type { Mode } from '@/shared/domain';
 
 let db: DatabaseSync;
 export function openSettings() {

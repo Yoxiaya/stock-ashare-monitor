@@ -1,0 +1,124 @@
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.panel button {
+  border: none;
+  padding: 4px;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.panel button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.panel button:hover:enabled {
+  background: #ffffff0b;
+}
+.tabs,
+.overview {
+  background: #232832;
+  border-radius: 6px;
+}
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 3px;
+  font-size: 11px;
+}
+.tabs button[aria-pressed='true'] {
+  color: var(--blue);
+  background: #374454;
+}
+.month,
+.line,
+.dates label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.month button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+}
+.dates {
+  display: grid;
+  gap: 5px;
+}
+.dates input {
+  color-scheme: dark;
+  background: #232832;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 3px;
+  width: 75%;
+  font: inherit;
+}
+.overview {
+  padding: 8px 10px;
+}
+.overview strong {
+  display: block;
+  font-size: 22px;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.line {
+  min-height: 21px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.line b,
+.stock b {
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.section {
+  padding: 0 2px 7px;
+  border-bottom: 1px solid var(--line);
+}
+.section h4 {
+  margin: 0 0 4px;
+  font-size: 12px;
+}
+.section small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.section summary {
+  cursor: pointer;
+  color: var(--blue);
+  padding: 4px 0;
+}
+.stock {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto 12px;
+  width: 100%;
+  text-align: left;
+  align-items: center;
+  gap: 6px;
+}
+.stock span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.stock b {
+  text-align: right;
+  min-width: 46px;
+}
+.stock svg {
+  color: var(--muted);
+}

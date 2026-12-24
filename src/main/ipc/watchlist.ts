@@ -1,9 +1,7 @@
 import { randomUUID } from 'node:crypto';
-
-import { moveMember, normalizeSymbol, validSort } from '../../shared/domain';
-import type { Command, Group, Stock } from '../../shared/domain';
-
-import { type Saved, sample } from '../database/profile';
+import { moveMember, normalizeSymbol, validSort } from '@/shared/domain';
+import type { Command, Group, Stock } from '@/shared/domain';
+import { type Saved, sample } from '@/main/database/profile';
 
 export function requireStock(saved: Saved, symbol: string): Stock {
   const stock = saved.stocks.find(item => item.symbol === symbol);

@@ -1,4 +1,4 @@
-import { type Mode } from '../../domain';
+import { type Mode } from '@/shared/domain';
 
 export const positionFields = [
   'name',
@@ -15,14 +15,21 @@ export interface PositionPrefs {
   sort: { key: (typeof positionFields)[number]; desc: boolean } | null;
 }
 export type TradeKind = 'opening' | 'buy' | 'sell';
+export interface FeeBreakdown {
+  commission: number;
+  stampDuty: number;
+  transfer: number;
+}
 export interface TradeInput {
   kind: TradeKind;
   quantity: number;
   price: number;
   fee: number;
   feePending?: boolean;
+  feeSource?: 'estimated' | 'confirmed';
 }
 export interface Trade extends TradeInput {
+  feeBreakdown?: FeeBreakdown;
   id: string;
   at: number;
   day: string;

@@ -1,12 +1,9 @@
-import { chinaClock } from '../../shared/domain';
-import type { Command, Mode, ViewState } from '../../shared/domain';
-import { isAdjustment, isChartPeriod } from '../../shared/kline';
-
-import { demoKlinePage } from '../../shared/demo-kline';
-
-import { KlineService } from '../providers/futu/kline';
-
-import { type Saved } from '../database/profile';
+import { chinaClock } from '@/shared/domain';
+import type { Command, Mode, ViewState } from '@/shared/domain';
+import { isAdjustment, isChartPeriod } from '@/shared/kline';
+import { demoKlinePage } from '@/shared/demo-kline';
+import { KlineService } from '@/main/providers/futu/kline';
+import { type Saved } from '@/main/database/profile';
 
 export async function queryKline(
   input: Extract<Command, { type: 'kline-data' }>,
@@ -55,7 +52,7 @@ export async function queryKline(
         hasMore: page.hasMore,
         asOf: Date.now(),
         note: label + ' · 模拟行情',
-        status: 'ready',
+        status: 'ready' as const,
       },
     };
   }

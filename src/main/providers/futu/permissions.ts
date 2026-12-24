@@ -1,4 +1,4 @@
-import type { QuoteDiagnostics, QuoteLevel } from '../../../shared/domain';
+import type { QuoteDiagnostics, QuoteLevel } from '@/shared/domain';
 import { classifyRequestError, httpFailure } from './detail';
 import { object } from './feed';
 

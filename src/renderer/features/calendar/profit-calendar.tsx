@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Eye, EyeOff } from 'lucide-react';
-import { chinaClock, type ViewState } from '../../../shared/domain';
-import { act } from '../../store/store';
-import { clock, percent, signedAmount, trend } from '../../format';
+import { chinaClock, type ViewState } from '@/shared/domain';
+import { act } from '@/renderer/store/store';
+import { feeTotals, feeTrades } from '@/shared/positions';
+import { amount, clock, percent, signedAmount, trend } from '@/renderer/format';
 import css from './profit-calendar.module.css';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -19,8 +20,19 @@ function shortAmount(n: number) {
   return (n > 0 ? '+' : '−') + digits;
 }
 
-export function ProfitCalendar({ state }: { state: ViewState }) {
+// 七列小窗优先保留小幅波动的精度，完整百分比可在悬停和明细中查看。
+function shortReturn(value: number) {
+  if (!value) return '0%';
+  const absolute = Math.abs(value);
+  const digits = absolute >= 100 ? 0 : absolute >= 10 ? 1 : 2;
+  const label = Number(absolute.toFixed(digits));
+  if (!label) return '≈0%';
+  return (value < 0 ? '−' : '') + label + '%';
+}
+
+function useCalendar(state: ViewState) {
   const today = chinaClock(Date.now()).date;
+  const [showReturn, setShowReturn] = useState(false);
   const [selection, select] = useState('');
   const selected = selection || today;
   const month = selected.slice(0, 7);
@@ -35,22 +47,61 @@ export function ProfitCalendar({ state }: { state: ViewState }) {
     const next = new Date(Date.UTC(year, m - 1 + delta, 1)).toISOString().slice(0, 7);
     const latest = Object.keys(state.profits)
       .filter(day => day.startsWith(next))
-      .sort()
+      .toSorted()
       .at(-1);
     select(next === today.slice(0, 7) ? '' : (latest ?? next + '-01'));
   };
+  return {
+    showReturn,
+    setShowReturn,
+    today,
+    select,
+    selected,
+    month,
+    year,
+    m,
+    offset,
+    days,
+    hidden,
+    entries,
+    sum,
+    current,
+    changeMonth,
+  };
+}
+interface CalendarProps {
+  state: ViewState;
+  calendar: ReturnType<typeof useCalendar>;
+}
+function CalendarMetric({ calendar }: { calendar: CalendarProps['calendar'] }) {
+  const { showReturn, setShowReturn } = calendar;
   return (
-    <section id="profit-calendar" className={css.panel} aria-label="盈亏日历">
+    <div className={css.metric} role="group" aria-label="日历显示">
+      <button aria-pressed={!showReturn} onClick={() => setShowReturn(false)}>
+        金额
+      </button>
+      <button aria-pressed={showReturn} onClick={() => setShowReturn(true)}>
+        收益率
+      </button>
+    </div>
+  );
+}
+
+function CalendarHead({ state, calendar }: CalendarProps) {
+  const { year, m, changeMonth, select, month, today, hidden, entries, sum } = calendar;
+  return (
+    <>
       <div className={css.head}>
         <button aria-label="上个月" onClick={() => changeMonth(-1)}>
           <ChevronLeft size={15} />
         </button>
         <b>
-          {year} 年 {m} 月
+          {year}年{m}月
         </b>
         <button aria-label="下个月" disabled={month >= today.slice(0, 7)} onClick={() => changeMonth(1)}>
           <ChevronRight size={15} />
         </button>
+        <CalendarMetric calendar={calendar} />
         <button className={css.today} onClick={() => select('')}>
           今天
         </button>
@@ -68,32 +119,50 @@ export function ProfitCalendar({ state }: { state: ViewState }) {
         </strong>
         <span>已记 {entries.length} 天</span>
       </div>
-      <div className={css.grid}>
-        {Array.from('一二三四五六日', label => (
-          <span key={label}>{label}</span>
-        ))}
-        {Array.from({ length: days }, (_, i) => {
-          const day = month + '-' + pad(i + 1);
-          const item = state.profits[day];
-          const value = hidden ? null : item?.daily;
-          return (
-            <button
-              key={day}
-              data-day={day}
-              disabled={day > today}
-              style={!i ? { gridColumnStart: offset + 1 } : undefined}
-              aria-pressed={day === selected}
-              aria-current={day === today ? 'date' : undefined}
-              className={value == null ? '' : trend(value)}
-              title={value == null ? day : day + '  ' + signedAmount(value) + ' 元'}
-              onClick={() => select(day === today ? '' : day)}
-            >
-              <span>{i + 1}</span>
-              <b>{value != null ? shortAmount(value) : item ? '••' : ''}</b>
-            </button>
-          );
-        })}
-      </div>
+    </>
+  );
+}
+function CalendarGrid({ state, calendar }: CalendarProps) {
+  const { days, month, offset, selected, today, select, hidden, showReturn } = calendar;
+  return (
+    <div className={css.grid}>
+      {Array.from('一二三四五六日', label => (
+        <span key={label}>{label}</span>
+      ))}
+      {Array.from({ length: days }, (_, i) => {
+        const day = month + '-' + pad(i + 1);
+        const item = state.profits[day];
+        const value = hidden ? null : showReturn ? item?.pct : item?.daily;
+        const label = value == null ? '' : showReturn ? percent(value) : signedAmount(value) + ' 元';
+        const display =
+          value == null ? (hidden ? '••' : '—') : showReturn ? shortReturn(value) : shortAmount(value);
+        return (
+          <button
+            key={day}
+            data-day={day}
+            disabled={day > today}
+            style={!i ? { gridColumnStart: offset + 1 } : undefined}
+            aria-pressed={day === selected}
+            aria-current={day === today ? 'date' : undefined}
+            className={value == null ? '' : trend(value)}
+            title={label ? day + '  ' + label : day}
+            onClick={() => select(day === today ? '' : day)}
+          >
+            <span>{i + 1}</span>
+            <b className={showReturn ? css.rate : undefined}>{item ? display : ''}</b>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+export function ProfitCalendar({ state }: { state: ViewState }) {
+  const calendar = useCalendar(state);
+  const { selected, hidden, current, entries } = calendar;
+  return (
+    <section id="profit-calendar" className={css.panel} aria-label="盈亏日历">
+      <CalendarHead calendar={calendar} state={state} />
+      <CalendarGrid calendar={calendar} state={state} />
       {state.profitError && <p role="alert">部分盈亏记录读写失败</p>}
       <div className={css.detail}>
         <b>{selected.slice(5).replace('-', '/')}</b>
@@ -113,6 +182,7 @@ export function ProfitCalendar({ state }: { state: ViewState }) {
                 : (state.mode === 'demo' ? '模拟 ' : '估算 ') + clock.format(current.at).slice(0, 5)}
         </small>
       </div>
+      {!hidden && <DayFees state={state} day={selected} />}
       {current &&
         !hidden &&
         current.items.map(item => (
@@ -123,5 +193,39 @@ export function ProfitCalendar({ state }: { state: ViewState }) {
         ))}
       {!entries.length && <p>有持仓和有效报价后自动记录</p>}
     </section>
+  );
+}
+
+function DayFees({ state, day }: { state: ViewState; day: string }) {
+  const trades = state.positions.flatMap(book => feeTrades(book, { start: day, end: day }));
+  if (!trades.length) return null;
+  const totals = feeTotals(trades);
+  const record = state.profits[day];
+  const canRestoreGross =
+    record &&
+    trades.every(trade => trade.at <= record.at) &&
+    state.positions.every(
+      book =>
+        !book.trades.some(t => t.day === day && t.kind !== 'opening') ||
+        record.items.some(item => item.symbol === book.symbol),
+    );
+  return (
+    <div className={css.fees}>
+      {canRestoreGross && (
+        <div className={css.item}>
+          <span>费前盈亏</span>
+          <b>{signedAmount(record.daily + totals.total)}</b>
+        </div>
+      )}
+      <div className={css.item}>
+        <span>交易费用 · {totals.count} 笔</span>
+        <b>{amount(totals.total)}</b>
+      </div>
+      <small>
+        {record && '当日盈亏已扣费。'}
+        {totals.estimatedCount > 0 && '含预估 ' + amount(totals.estimated) + ' 元。'}
+        {totals.pending > 0 && totals.pending + ' 笔待补。'}
+      </small>
+    </div>
   );
 }

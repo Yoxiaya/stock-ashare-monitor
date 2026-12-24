@@ -11,9 +11,9 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import { arrayMove } from '@dnd-kit/sortable';
-import type { ViewState } from '../../shared/domain';
-import { act } from '../store/store';
-import ui from '../app/shell.module.css';
+import type { ViewState } from '@/shared/domain';
+import { act } from '@/renderer/store/store';
+import ui from '@/renderer/app/shell.module.css';
 
 type Row = { kind: 'watch' | 'group' | 'member'; id: string; group?: string; label: string };
 type Destination = { row: Row; edge: 'before' | 'after' | 'into' };

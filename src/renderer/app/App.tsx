@@ -14,17 +14,17 @@ import {
   Star,
   X,
 } from 'lucide-react';
-import { ProfitCalendar } from '../features/calendar/profit-calendar';
-import type { ViewState } from '../../shared/domain';
-import { act, search, show, subscribe, update, useUi } from '../store/store';
-import { clock, connectionLabels } from '../format';
-import { Watch } from '../features/watchlist/Watchlist';
-import { Groups } from '../features/groups/Groups';
-import { Dialogs } from '../components/dialogs';
-import { Positions } from '../features/portfolio/PortfolioPage';
-import { Detail } from '../features/stock-detail/detail';
-import { ChartPage } from '../features/chart/page';
-import '../styles.css';
+import { ProfitCalendar } from '@/renderer/features/calendar/profit-calendar';
+import type { ViewState } from '@/shared/domain';
+import { act, search, show, subscribe, update, useUi } from '@/renderer/store/store';
+import { clock, connectionLabels } from '@/renderer/format';
+import { Watch } from '@/renderer/features/watchlist/Watchlist';
+import { Groups } from '@/renderer/features/groups/Groups';
+import { Dialogs } from '@/renderer/components/dialogs';
+import { Positions } from '@/renderer/features/portfolio/PortfolioPage';
+import { Detail } from '@/renderer/features/stock-detail/detail';
+import { ChartPage } from '@/renderer/features/chart/components/ChartPage';
+import '@/renderer/styles.css';
 
 const tabs = [
   ['watch', '自选', Star],
@@ -173,7 +173,7 @@ function Monitor({ state }: { state: ViewState }) {
       }
       if (event.key === 'Escape' && !chart && view === 'detail' && !large)
         update({ view: useUi.getState().origin });
-      if (event.key === 'Escape' && chart) void act({ type: 'window-layout', layout: 'compact' });
+      if (event.key === 'Escape' && chart) void act({ type: 'exit-chart' });
     };
     window.addEventListener('keydown', keyboard);
     return () => window.removeEventListener('keydown', keyboard);

@@ -33,9 +33,44 @@
   top: 12px;
   right: 10px;
 }
-.dialog :global(.ant-modal-body) {
+/* 多级弹窗每页独立滚动，普通弹窗由 body 滚动，避免两道滚动条。 */
+.dialog :global(.ant-modal-body):not(:has(.dialogPage)),
+.dialogPage {
   max-height: calc(100vh - 92px);
   overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  margin-right: -10px;
+  padding-right: 4px;
+
+  &::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+  &::-webkit-scrollbar-track,
+  &::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    min-height: 24px;
+    border: 3px solid transparent;
+    border-radius: 9px;
+    background: #a7b9d052;
+    background-clip: padding-box;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    border-width: 2px;
+    background-color: #a7b9d09e;
+  }
+  &::-webkit-scrollbar-thumb:active {
+    background-color: var(--blue);
+  }
+}
+.dialogPage[hidden] {
+  display: none;
+}
+.dialog :global(.ant-modal-body):has(:global(.chart-settings)) {
+  max-height: min(430px, calc(100vh - 92px));
 }
 .dialog :global(.ant-form-item) {
   margin-bottom: 9px;

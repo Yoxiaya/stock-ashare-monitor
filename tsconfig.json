@@ -5,6 +5,7 @@
     "module": "CommonJS",
     "moduleResolution": "Node",
     "strict": true,
+    "paths": { "@/*": ["./src/*"] },
     "jsx": "react-jsx",
     "esModuleInterop": true,
     "skipLibCheck": true,

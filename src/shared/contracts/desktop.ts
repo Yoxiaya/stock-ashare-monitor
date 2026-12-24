@@ -1,24 +1,17 @@
-import type { ChartQuery, KlinePage } from '../kline';
-import type { DailyProfit, PositionBook, PositionCommand, PositionPrefs } from '../positions';
-import type { ChartPrefs } from '../chart-prefs';
+import type { ChartQuery, KlinePage } from '@/shared/kline';
+import type { DailyProfit, PositionBook, PositionCommand, PositionPrefs } from '@/shared/positions';
+import type { ChartPrefs } from '@/shared/chart-prefs';
 import type {
   IntradayPoint,
   IntradaySeries,
   KlineSeries,
-  Mode,
-  Stock,
-  Quote,
-  Group,
-  Connection,
-  SortSettings,
-  WindowLayout,
   DetailView,
   DetailTab,
   ChartTick,
   DetailChartResource,
-  WatchSort,
-  SortMode,
-} from '../domain';
+} from '@/shared/domain/detail';
+import type { Mode, Quote, Connection, WindowLayout } from '@/shared/domain/market';
+import type { Stock, Group, SortSettings, WatchSort, SortMode } from '@/shared/domain/watchlist';
 export interface ViewState {
   positions: PositionBook[];
   positionPrefs: PositionPrefs;
@@ -90,10 +83,12 @@ export type Command =
   | { type: 'notification-shortcut' }
   | { type: 'close-window' }
   | { type: 'window-layout'; layout: WindowLayout }
+  | { type: 'exit-chart' }
   | { type: 'reconnect' }
   | { type: 'detail-target'; symbol: string | null; tab: DetailTab }
   | { type: 'detail-refresh' }
   | { type: 'detail-chart'; resource: DetailChartResource }
+  | { type: 'detail-chart'; resource: 'historical-intraday'; symbol: string; date: string }
   | { type: 'groups-view'; visible: boolean }
   | { type: 'watch-order'; symbols: string[] }
   | { type: 'sort-mode'; page: 'watch'; mode: WatchSort }

@@ -1,4 +1,4 @@
-import { chinaClock, type Quote } from '../../domain';
+import { chinaClock, type Quote } from '@/shared/domain';
 import type { PositionBook } from './types';
 import { money, rate } from './money';
 export function positionValue(book: PositionBook, quote: Quote | undefined, day: string) {
@@ -15,9 +15,11 @@ export function positionValue(book: PositionBook, quote: Quote | undefined, day:
     const cash = t.quantity * t.price;
     if (today && t.previousClose != null && !previous) previous = t.previousClose;
     if (t.kind === 'sell') {
-      cost *= (quantity - t.quantity) / quantity;
+      const netProceeds = cash - t.fee;
       quantity -= t.quantity;
-      if (today) sold += cash - t.fee;
+      // 部分卖出的盈亏摊入余仓，清仓后不带入下一轮持仓。
+      cost = quantity === 0 ? 0 : cost - netProceeds;
+      if (today) sold += netProceeds;
     } else {
       cost += cash + t.fee;
       quantity += t.quantity;

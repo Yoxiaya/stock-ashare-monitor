@@ -1,7 +1,7 @@
-import { chinaClock } from '../../../shared/domain';
+import { chinaClock } from '@/shared/domain';
 import { object } from './feed';
 import { classifyRequestError, unwrapBody } from './detail';
-import type { Adjustment, CandleBar, ChartPeriod, ChartQuery, KlinePage } from '../../../shared/kline';
+import type { Adjustment, CandleBar, ChartPeriod, ChartQuery, KlinePage } from '@/shared/kline';
 import {
   autypeOf,
   historyKtype,
@@ -10,7 +10,7 @@ import {
   parseShanghaiTime,
   periodStart,
   validateBar,
-} from '../../../shared/kline';
+} from '@/shared/kline';
 
 type Raw = Record<string, unknown>;
 
@@ -144,6 +144,37 @@ export class KlineService {
   private curKlinePending?: Promise<void>;
 
   constructor(private readonly hooks: KlineHooks) {}
+
+  async historicalMinutes(symbol: string, date: string) {
+    const epoch = this.epoch;
+    const params = {
+      start: date,
+      end: shiftDay(date, 1),
+      ktype: String(historyKtype('1m')),
+      autype: String(autypeOf('none')),
+    };
+    let bars: CandleBar[] = [];
+    let token = '';
+    const seen = new Set<string>();
+    do {
+      const query = token ? { ...params, page_token: token } : params;
+      const body = await this.hooks.request(symbol + '/history-kline', query);
+      if (epoch !== this.epoch) throw new Error('行情会话已切换，请重新查询。');
+      const data = unwrapBody(body);
+      const page = parseKlineBars(data, '1m', this.hooks.today(), this.hooks.todayClosed());
+      bars = mergeBars(
+        bars,
+        page.filter(bar => bar.tradingDate === date),
+      );
+      const pagination = object(object(body).pagination);
+      if (!pagination.has_more) break;
+      const next = pagination.next_page_token;
+      if (typeof next !== 'string' || !next || seen.has(next)) throw new Error('分时数据分页异常。');
+      token = next;
+      seen.add(token);
+    } while (token);
+    return bars;
+  }
 
   private key(symbol: string, period: ChartPeriod, adjustment: Adjustment) {
     return symbol + '|' + period + '|' + adjustment;
@@ -320,7 +351,7 @@ export class KlineService {
     const epoch = this.epoch;
     const force = query.refresh === true;
     const entry = this.ensure(this.key(query.symbol, query.period, query.adjustment));
-    if (entry.pending) await entry.pending.catch(() => {});
+    if (entry.pending) await entry.pending;
     if (epoch !== this.epoch) return this.view(query, entry);
     if (force && !entry.pending) {
       entry.blocked = false;
@@ -331,7 +362,7 @@ export class KlineService {
     } else if (this.due(entry, query, trading)) {
       this.load(entry, query);
     }
-    if (entry.pending) await entry.pending.catch(() => {});
+    if (entry.pending) await entry.pending;
     return this.view(query, entry);
   }
 

@@ -1,7 +1,6 @@
-import { object } from '../providers/futu/feed';
-import { httpFailure } from '../providers/futu/detail';
-import { QuotePolling } from '../providers/futu/quote-polling';
-
+import { object } from '@/main/providers/futu/feed';
+import { httpFailure } from '@/main/providers/futu/detail';
+import { QuotePolling } from '@/main/providers/futu/quote-polling';
 import { getToken } from './auth';
 export const quotePolling = new QuotePolling();
 async function requestQuote(path: string, params: Record<string, string>, codeList?: string[]) {

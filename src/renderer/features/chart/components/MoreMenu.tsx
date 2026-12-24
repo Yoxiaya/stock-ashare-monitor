@@ -2,20 +2,10 @@ import { useState } from 'react';
 import { Menu as AntMenu } from 'antd';
 import type { MenuProps } from 'antd';
 import { ArrowDownToLine, Maximize2, Settings2 } from 'lucide-react';
+import { periodLabel } from '@/shared/kline';
+import type { Adjustment, ChartPeriod } from '@/shared/kline';
 
-import { periodLabel } from '../../../shared/kline';
-import type { Adjustment, ChartPeriod } from '../../../shared/kline';
-
-export function MoreMenu({
-  period,
-  options,
-  onPick,
-  adjustment,
-  onAdjust,
-  onRefresh,
-  onSettings,
-  onToggleBig,
-}: {
+interface MoreMenuProps {
   period: ChartPeriod;
   options: ChartPeriod[];
   onPick: (period: ChartPeriod) => void;
@@ -24,9 +14,9 @@ export function MoreMenu({
   onRefresh: () => void;
   onSettings: () => void;
   onToggleBig: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const items: MenuProps['items'] = [
+}
+function buildItems({ options, period, adjustment }: MoreMenuProps): MenuProps['items'] {
+  return [
     ...options.map(key => ({
       key,
       label: periodLabel[key] + (period === key ? ' ✓' : ''),
@@ -68,12 +58,26 @@ export function MoreMenu({
       ),
     },
   ];
+}
+function selectItem(key: string, props: MoreMenuProps) {
+  if (key === 'adj-none') return props.onAdjust('none');
+  if (key === 'adj-forward') return props.onAdjust('forward');
+  if (key === 'adj-backward') return props.onAdjust('backward');
+  if (key === 'refresh') return props.onRefresh();
+  if (key === 'settings') return props.onSettings();
+  if (key === 'big') return props.onToggleBig();
+  const period = props.options.find(option => option === key);
+  if (period) props.onPick(period);
+}
+export function MoreMenu(props: MoreMenuProps) {
+  const [isOpen, setOpen] = useState(false);
+  const items = buildItems(props);
   return (
     <span className="dropdown-anchor">
-      <button className="period-tab" aria-expanded={open} onClick={() => setOpen(value => !value)}>
+      <button className="period-tab" aria-expanded={isOpen} onClick={() => setOpen(value => !value)}>
         ⋯
       </button>
-      {open && (
+      {isOpen && (
         <>
           <div className="menu-mask" onClick={() => setOpen(false)} />
           <div
@@ -89,23 +93,7 @@ export function MoreMenu({
               onClick={({ key, domEvent }) => {
                 domEvent.stopPropagation();
                 setOpen(false);
-                if (key === 'adj-none' || key === 'adj-forward' || key === 'adj-backward') {
-                  onAdjust(key === 'adj-none' ? 'none' : key === 'adj-forward' ? 'forward' : 'backward');
-                  return;
-                }
-                if (key === 'refresh') {
-                  onRefresh();
-                  return;
-                }
-                if (key === 'settings') {
-                  onSettings();
-                  return;
-                }
-                if (key === 'big') {
-                  onToggleBig();
-                  return;
-                }
-                onPick(key as ChartPeriod);
+                selectItem(key, props);
               }}
             />
           </div>

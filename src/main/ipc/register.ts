@@ -1,6 +1,5 @@
 import { BrowserWindow, ipcMain } from 'electron';
-
-import type { Command, ViewState } from '../../shared/domain';
+import type { Command, ViewState } from '@/shared/domain';
 
 export function registerIpc(
   getWindow: () => BrowserWindow | undefined,

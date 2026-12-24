@@ -131,9 +131,7 @@ main > section {
 /* Windows 原生滚动条会占据内容宽度。只给纵向滚动容器预留单侧空间。 */
 main > section,
 body[data-layout='expanded'] main,
-.chart-settings,
-.chart-menu,
-.ant-modal-body {
+.chart-menu {
   scrollbar-gutter: stable;
 
   &::-webkit-scrollbar {

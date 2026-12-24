@@ -1,6 +1,6 @@
-import { chinaClock, quotePermissionDenied, type Quote, type ViewState } from '../../shared/domain';
-import type { Saved } from '../database/profile';
-import type { QuoteProvider } from '../providers/quote-provider';
+import { chinaClock, quotePermissionDenied, type Quote, type ViewState } from '@/shared/domain';
+import type { Saved } from '@/main/database/profile';
+import type { QuoteProvider } from '@/main/providers/quote-provider';
 import { heldSymbols, subscriptionTargets } from './subscriptions';
 import { quotePolling } from './market-client';
 

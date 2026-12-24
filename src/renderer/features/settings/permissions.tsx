@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from 'antd';
-import { clock } from '../../format';
-import { act } from '../../store/store';
+import { clock } from '@/renderer/format';
+import { act } from '@/renderer/store/store';
 import {
   probeSymbols,
   type ProbeSubscription,
@@ -10,8 +10,8 @@ import {
   type QuoteDiagnostics,
   type QuoteLevel,
   type ViewState,
-} from '../../../shared/domain';
-import ui from '../../app/shell.module.css';
+} from '@/shared/domain';
+import ui from '@/renderer/app/shell.module.css';
 
 function levelText(level: QuoteLevel | null) {
   return level === 'NONE' ? '无实时权限' : (level ?? '未知');
@@ -139,10 +139,9 @@ function PushPanel({ state, back }: { state: ViewState; back: () => void }) {
   );
 }
 
-export function PermissionPanel({ state, back }: { state: ViewState; back: () => void }) {
+function usePermissionReport(state: ViewState) {
   const [report, setReport] = useState<QuoteDiagnostics>();
   const [error, setError] = useState('');
-  const [testing, setTesting] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const blocked = !state.authorized
     ? '请先返回设置，完成富途浏览器授权。'
@@ -156,71 +155,89 @@ export function PermissionPanel({ state, back }: { state: ViewState; back: () =>
     let active = true;
     setReport(undefined);
     setError('');
-    void window.desktop
-      .run({ type: 'quote-diagnostics' })
-      .then(result => {
+    async function fetchDiagnostics() {
+      try {
+        const result = await window.desktop.run({ type: 'quote-diagnostics' });
         if (!active) return;
         if (result.diagnostics) setReport(result.diagnostics);
         else setError(result.error || '未能获取诊断结果。');
-      })
-      .catch(() => {
+      } catch {
         if (active) setError('应用连接暂不可用，请重试。');
-      });
+      }
+    }
+    void fetchDiagnostics();
     return () => {
       active = false;
     };
   }, [blocked, attempt]);
-  if (testing && !blocked) return <PushPanel state={state} back={() => setTesting(false)} />;
+  return { blocked, report, error, retry: () => setAttempt(n => n + 1) };
+}
+function PermissionDetails({ state, report }: { state: ViewState; report: QuoteDiagnostics }) {
+  return (
+    <>
+      <dl>
+        <dt>OpenAPI</dt>
+        <dd>{report.granted == null ? '未知' : report.granted ? '已授权' : '未授权或无额度'}</dd>
+        <dt>沪市实时行情</dt>
+        <dd>{levelText(report.sh)}</dd>
+        <dt>深市实时行情</dt>
+        <dd>{levelText(report.sz)}</dd>
+        <dt>订阅已用 / 总额</dt>
+        <dd>
+          {report.used ?? '—'} / {report.total ?? '—'}
+        </dd>
+        <dt>剩余订阅额度</dt>
+        <dd>{report.remaining ?? '—'}</dd>
+      </dl>
+      {report.permissionError && <p role="alert">权限查询 · {report.permissionError}</p>}
+      {report.quotaError && <p role="alert">额度查询 · {report.quotaError}</p>}
+      {subscriptionNotes(state, report).map(note => (
+        <p key={note}>{note}</p>
+      ))}
+    </>
+  );
+}
+export function PermissionPanel({ state, back }: { state: ViewState; back: () => void }) {
+  const [testing, setTesting] = useState(false);
+  const { blocked, report, error, retry } = usePermissionReport(state);
+  const showTest = testing && !blocked;
   const busy = !blocked && !report && !error;
   return (
-    <section className={ui.diagnostics} aria-label="行情权限诊断">
-      <div className={ui.inline}>
-        <Button type="text" size="small" onClick={back}>
-          ‹ 返回
-        </Button>
-        <strong>行情权限诊断</strong>
-        {!blocked && (
-          <Button size="small" loading={busy} onClick={() => setAttempt(n => n + 1)}>
-            刷新
-          </Button>
-        )}
+    <>
+      <div className={ui.dialogPage} hidden={showTest}>
+        <section className={ui.diagnostics} aria-label="行情权限诊断">
+          <div className={ui.inline}>
+            <Button type="text" size="small" onClick={back}>
+              ‹ 返回
+            </Button>
+            <strong>行情权限诊断</strong>
+            {!blocked && (
+              <Button size="small" loading={busy} onClick={retry}>
+                刷新
+              </Button>
+            )}
+          </div>
+          {!blocked && (
+            <Button size="small" block id="open-push-test" onClick={() => setTesting(true)}>
+              实时推送测试
+            </Button>
+          )}
+          {blocked ? (
+            <p>{blocked}</p>
+          ) : busy ? (
+            <p role="status">正在查询富途权限…</p>
+          ) : error ? (
+            <p role="alert">{error}</p>
+          ) : (
+            report && <PermissionDetails state={state} report={report} />
+          )}
+        </section>
       </div>
-      {!blocked && (
-        <Button size="small" block id="open-push-test" onClick={() => setTesting(true)}>
-          实时推送测试
-        </Button>
+      {showTest && (
+        <div className={ui.dialogPage}>
+          <PushPanel state={state} back={() => setTesting(false)} />
+        </div>
       )}
-      {blocked ? (
-        <p>{blocked}</p>
-      ) : busy ? (
-        <p role="status">正在查询富途权限…</p>
-      ) : error ? (
-        <p role="alert">{error}</p>
-      ) : (
-        report && (
-          <>
-            <dl>
-              <dt>OpenAPI</dt>
-              <dd>{report.granted == null ? '未知' : report.granted ? '已授权' : '未授权或无额度'}</dd>
-              <dt>沪市实时行情</dt>
-              <dd>{levelText(report.sh)}</dd>
-              <dt>深市实时行情</dt>
-              <dd>{levelText(report.sz)}</dd>
-              <dt>订阅已用 / 总额</dt>
-              <dd>
-                {report.used ?? '—'} / {report.total ?? '—'}
-              </dd>
-              <dt>剩余订阅额度</dt>
-              <dd>{report.remaining ?? '—'}</dd>
-            </dl>
-            {report.permissionError && <p role="alert">权限查询 · {report.permissionError}</p>}
-            {report.quotaError && <p role="alert">额度查询 · {report.quotaError}</p>}
-            {subscriptionNotes(state, report).map(note => (
-              <p key={note}>{note}</p>
-            ))}
-          </>
-        )
-      )}
-    </section>
+    </>
   );
 }

@@ -1,12 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { type MenuProps } from 'antd';
 import { FolderInput, FolderPlus, Star, Trash2 } from 'lucide-react';
-import { quotePermissionDenied } from '../../shared/domain';
-import type { Group, Stock, ViewState } from '../../shared/domain';
-import { pin, show } from '../store/store';
-import { amount } from '../format';
-
-import ui from '../app/shell.module.css';
+import { quotePermissionDenied } from '@/shared/domain';
+import type { Group, Stock, ViewState } from '@/shared/domain';
+import { pin, show } from '@/renderer/store/store';
+import { amount } from '@/renderer/format';
+import ui from '@/renderer/app/shell.module.css';
 
 export type Props = { state: ViewState; hidden: boolean };
 export const mutedStates = new Set([

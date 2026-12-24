@@ -1,7 +1,6 @@
-import { priceDigits } from '../../shared/domain';
-import type { Quote, Stock, ViewState } from '../../shared/domain';
-
-import { sample } from '../database/profile';
+import { priceDigits } from '@/shared/domain';
+import type { Quote, Stock, ViewState } from '@/shared/domain';
+import { sample } from '@/main/database/profile';
 
 let step = 0;
 export function simulateQuotes(

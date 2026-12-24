@@ -1067,3 +1067,39 @@ test('盘中快照可以计入盈亏，所有股票报价达到收盘时间后�
   quotes['SH.600519'].prevClose = 0;
   assert.equal(dailyProfit(books, quotes, close, true), null);
 });
+
+test('报价状态拒绝旧报价与同时间快照，跨日清空旧走势，移除后忽略推送', () => {
+  const { applyQuote } = require('../dist/quote-state.js');
+  const symbol = 'SZ.000001';
+  const state = { saved: { stocks: [{ symbol }] }, quotes: {}, series: {}, subscriptions: {} };
+  const quote = { symbol, at, price: 12 };
+  assert.equal(applyQuote(state, quote, true), true);
+  assert.equal(applyQuote(state, { ...quote, at: at - 1, price: 11 }, true), false);
+  assert.equal(applyQuote(state, { ...quote, price: 11, snapshot: true }, false), false);
+  assert.equal(state.quotes[symbol].price, 12);
+  const tomorrow = at + 86400000;
+  assert.equal(applyQuote(state, { ...quote, price: 13, at: tomorrow }, true), true);
+  assert.deepEqual(state.series[symbol], [{ t: tomorrow, p: 13 }]);
+  state.saved.stocks = [];
+  assert.equal(applyQuote(state, { ...quote, price: 14, at: tomorrow + 10 }, true), false);
+});
+test('切换会话后旧交易日请求不能覆盖新日历', async () => {
+  const { createCalendar } = require('../dist/calendar.js');
+  const state = { mode: 'live', connection: { phase: 'connected' }, sessionDate: '', tradingDay: null };
+  const requests = [];
+  const calendar = createCalendar(
+    state,
+    { isTradingDay: () => new Promise(resolve => requests.push(resolve)) },
+    () => {},
+    () => at,
+  );
+  const old = calendar.loadCalendar();
+  calendar.reset();
+  const current = calendar.loadCalendar();
+  requests[1](true);
+  await current;
+  requests[0](false);
+  await old;
+  assert.equal(state.tradingDay, true);
+  assert.equal(state.sessionDate, chinaClock(at).date);
+});

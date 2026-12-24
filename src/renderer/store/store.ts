@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Command, DesktopApi, DetailTab, Group, ViewState } from '../../shared/domain';
+import type { Command, DesktopApi, DetailTab, Group, ViewState } from '@/shared/domain';
 
 declare global {
   interface Window {
@@ -82,6 +82,10 @@ export async function act(command: Command, success?: string) {
   if (message) notify(message);
 }
 
+export function toggleChart(isChartOpen: boolean) {
+  return act(isChartOpen ? { type: 'exit-chart' } : { type: 'window-layout', layout: 'chart' });
+}
+
 export function pin(state: ViewState, symbol: string) {
   const stock = state.stocks.find(item => item.symbol === symbol);
   if (!stock?.pinned) return void act({ type: 'add', symbol, name: '' }, '已加入自选');
@@ -99,12 +103,15 @@ export function subscribe(receive: (state: ViewState) => void) {
     received = true;
     receive(state);
   });
-  void window.desktop
-    .getState()
-    .then(state => {
-      if (!received) receive(state);
-    })
-    .catch(() => notify('读取本地数据失败，请重新启动'));
+  async function loadInitialState() {
+    try {
+      const initialState = await window.desktop.getState();
+      if (!received) receive(initialState);
+    } catch {
+      if (!received) notify('读取本地数据失败，请重新启动');
+    }
+  }
+  void loadInitialState();
   return () => {
     received = true;
     off();
