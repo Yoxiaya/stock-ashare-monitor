@@ -17,7 +17,7 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: npm run pack:win
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: suijian-win-x64
           path: release/*-Setup.exe
