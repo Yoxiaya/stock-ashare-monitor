@@ -10,7 +10,12 @@ import {
 } from '@/shared/positions';
 
 export const kinds = { opening: '已有持仓', buy: '买入', sell: '卖出' };
-export type Editor = { book?: PositionBook; trade?: Trade; kind: TradeKind };
+export type Editor = {
+  book?: PositionBook;
+  trade?: Trade;
+  kind: TradeKind;
+  preview?: 'calculator';
+};
 export type Field = NonNullable<PositionPrefs['sort']>['key'];
 export type Row = PositionValue & { book: PositionBook; name: string; warning: string };
 export function selectPortfolio(state: ViewState, now: number) {

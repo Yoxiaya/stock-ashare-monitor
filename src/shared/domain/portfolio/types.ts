@@ -43,4 +43,5 @@ export interface PositionBook {
 export type PositionCommand = { type: 'position'; mode: Mode; symbol: string } & (
   | { action: 'record'; name: string; trade: TradeInput; editId?: string; executionTime?: string }
   | { action: 'delete' }
+  | { action: 'delete-trade'; tradeId: string }
 );

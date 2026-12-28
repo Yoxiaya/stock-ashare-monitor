@@ -73,6 +73,16 @@ function resolveExecutionTime(time: string | undefined, kind: Trade['kind'], at:
     return Math.floor(original / 60000) === value / 60000 ? original : value;
   };
 }
+function removeTrade(books: PositionBook[], book: PositionBook | undefined, tradeId: string) {
+  if (!book || !tradeId || typeof tradeId !== 'string') throw new Error('流水已不存在，请重新打开。');
+  const trades = book.trades.filter(trade => trade.id !== tradeId);
+  if (trades.length !== book.trades.length - 1) throw new Error('流水已变化，请重新打开。');
+  if (!trades.length) return books.filter(item => item !== book);
+  // 删除买入或清仓记录可能使后续卖出超量，或使下一轮期初持仓失效。
+  validate(trades);
+  return books.map(item => (item === book ? { ...book, trades } : item));
+}
+
 // 编辑原流水后重新校验全部交易，避免改动早期数量造成后续负持仓。
 export function changeBooks(
   books: PositionBook[],
@@ -83,6 +93,7 @@ export function changeBooks(
 ) {
   const symbol = normalizeSymbol(cmd.symbol);
   const book = books.find(b => b.symbol === symbol);
+  if (cmd.action === 'delete-trade') return removeTrade(books, book, cmd.tradeId);
   if (cmd.action === 'delete') {
     if (!book) throw new Error('持仓记录已不存在。');
     return books.filter(b => b !== book);

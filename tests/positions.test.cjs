@@ -9,6 +9,8 @@ const {
   dailyProfit,
   changeBooks,
   positionValue,
+  previewTrade,
+  previewRoundTrip,
   summarizePositions,
   quantityOf,
 } = require('../dist/positions.js');
@@ -16,6 +18,64 @@ const {
 const at = Date.parse('2026-12-21T10:30:00+08:00');
 const today = '2026-12-21';
 const quote = { at, symbol: 'SZ.000001', price: 13, prevClose: 11 };
+
+test('做 T 仅配对本轮两笔，含双边费用，先买或先卖均按原持仓摊薄', () => {
+  const [book] = trade(trade([], 'opening', 100, 10), 'buy', 100, 12, 5);
+  const original = structuredClone(book);
+  const plan = { quantity: 100, buyPrice: 10, sellPrice: 11, buyFee: 5.01, sellFee: 5.56 };
+  for (const first of ['buy', 'sell']) {
+    const result = previewRoundTrip(book, { ...plan, first }, at);
+    assert.equal(result.gross, 100);
+    assert.equal(result.fees, 10.57);
+    assert.equal(result.net, 89.43);
+    assert.equal(result.after.quantity, 200);
+    assert.equal(result.after.average.toFixed(3), '10.578');
+    assert.equal(result.isReopened, false);
+  }
+  assert.deepEqual(book, original);
+});
+
+test('做 T 先清仓再买回重置成本，支持零费、亏损和超量校验', () => {
+  const [book] = trade([], 'opening', 100, 10);
+  const plan = { first: 'sell', quantity: 100, buyPrice: 12, sellPrice: 11, buyFee: 5, sellFee: 0 };
+  const result = previewRoundTrip(book, plan, at);
+  assert.equal(result.isReopened, true);
+  assert.equal(result.after.average, 12.05);
+  assert.equal(result.net, -105);
+  for (const first of ['buy', 'sell'])
+    assert.throws(() => previewRoundTrip(book, { ...plan, first, quantity: 101 }, at), /超过/);
+});
+
+test('删除一笔重算持仓，禁止超卖、失效 ID 和破坏下一轮期初', () => {
+  function remove(books, tradeId) {
+    return changeBooks(books, { action: 'delete-trade', symbol: quote.symbol, tradeId }, at, 'unused');
+  }
+  const opening = trade([], 'opening', 100, 10);
+  const bought = trade(opening, 'buy', 100, 12, 5);
+  const sold = trade(bought, 'sell', 200, 15, 6);
+  assert.deepEqual(remove(sold, '2'), bought);
+  assert.deepEqual(remove(bought, '1'), opening);
+  assert.deepEqual(remove(opening, '0'), []);
+  assert.throws(() => remove(sold, '1'), /超过/);
+  assert.throws(() => remove(sold, 'missing'), /流水/);
+  assert.throws(() => remove(trade(sold, 'opening', 50, 9), '2'), /已有持仓/);
+  assert.equal(sold[0].trades.length, 3);
+});
+
+test('试算按实记规则计费、摊薄和清仓，原流水不变', () => {
+  const [book] = trade([], 'opening', 100, 10);
+  const original = structuredClone(book);
+  const buy = previewTrade(book, { kind: 'buy', quantity: 100, price: 12, fee: 5 }, at);
+  assert.equal(buy.cash, 1205);
+  assert.equal(buy.after.average, 11.025);
+  const sell = { kind: 'sell', quantity: 50, price: 12, fee: 6 };
+  const result = previewTrade(book, sell, at);
+  assert.equal(result.cash, 594);
+  assert.equal(result.after.average, 8.12);
+  assert.equal(previewTrade(book, { ...sell, quantity: 100 }, at).after.quantity, 0);
+  assert.throws(() => previewTrade(book, { ...sell, quantity: 101 }, at), /超过/);
+  assert.deepEqual(book, original);
+});
 function trade(books, kind, quantity, price, fee = 0, editId) {
   const cmd = {
     type: 'position',

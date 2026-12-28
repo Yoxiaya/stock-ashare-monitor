@@ -1,4 +1,5 @@
 import { RoundTripSummary } from './RoundTripSummary';
+import { TradeActions, type LedgerActions } from './TradeActions';
 import { Button } from 'antd';
 import {
   feeStatus,
@@ -11,12 +12,11 @@ import {
 import { amount, clock } from '@/renderer/format';
 import { kinds, type Row } from './portfolio-model';
 
-interface HistoryProps {
+interface HistoryProps extends LedgerActions {
   range?: FeeRange;
   history: string;
   all: Row[];
   hidden: boolean;
-  edit: (book: PositionBook, trade: Trade) => void;
   remove: (book: PositionBook) => void;
 }
 function FeeNote({ trade }: { trade: Trade }) {
@@ -58,7 +58,7 @@ function historyGroups(history: string, all: Row[], range?: FeeRange) {
   return { grouped, trips };
 }
 
-function LedgerDays({ grouped, trips, edit }: ReturnType<typeof historyGroups> & Pick<HistoryProps, 'edit'>) {
+function LedgerDays({ grouped, trips, ...actions }: ReturnType<typeof historyGroups> & LedgerActions) {
   return Array.from(grouped, ([date, list]) => {
     const results = trips.flatMap(({ name, symbol, days }) => {
       const result = days.get(date);
@@ -72,7 +72,7 @@ function LedgerDays({ grouped, trips, edit }: ReturnType<typeof historyGroups> &
         </div>
         <RoundTripSummary results={results} />
         {list.map(({ row, trade }) => (
-          <div className="position-record" key={trade.id}>
+          <div className="position-record" key={row.symbol + trade.id}>
             <small>
               {trade.kind === 'opening' ? '期初' : clock.format(trade.at)} · {row.symbol}
             </small>
@@ -83,14 +83,14 @@ function LedgerDays({ grouped, trips, edit }: ReturnType<typeof historyGroups> &
               {trade.quantity} 股 × {trade.price} 元
             </span>
             <FeeNote trade={trade} />
-            <button onClick={() => edit(row.book, trade)}>编辑</button>
+            <TradeActions {...actions} book={row.book} trade={trade} />
           </div>
         ))}
       </section>
     );
   });
 }
-export function TradeHistory({ history, all, hidden, edit, remove, range }: HistoryProps) {
+export function TradeHistory({ history, all, hidden, remove, range, ...actions }: HistoryProps) {
   const { grouped, trips } = historyGroups(history, all, range);
   return (
     <>
@@ -99,7 +99,7 @@ export function TradeHistory({ history, all, hidden, edit, remove, range }: Hist
       ) : !grouped.size ? (
         <p>暂无交易流水</p>
       ) : (
-        <LedgerDays grouped={grouped} trips={trips} edit={edit} />
+        <LedgerDays grouped={grouped} trips={trips} {...actions} />
       )}
       {!range &&
         !hidden &&

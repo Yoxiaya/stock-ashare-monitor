@@ -1,6 +1,21 @@
 import { chinaClock, type Quote } from '@/shared/domain';
-import type { PositionBook } from './types';
+import type { PositionBook, TradeInput } from './types';
 import { money, rate } from './money';
+
+export interface CostBasis {
+  quantity: number;
+  cost: number;
+}
+
+export function applyTradeCost(before: CostBasis, trade: TradeInput) {
+  const selling = trade.kind === 'sell';
+  const cash = trade.price * trade.quantity + (selling ? -trade.fee : trade.fee);
+  const quantity = before.quantity + (selling ? -trade.quantity : trade.quantity);
+  // 部分卖出的盈亏摊入余仓，清仓后不带入下一轮持仓。
+  const cost = quantity === 0 ? 0 : before.cost + (selling ? -cash : cash);
+  return { quantity, cost, cash, average: quantity ? cost / quantity : 0 };
+}
+
 export function positionValue(book: PositionBook, quote: Quote | undefined, day: string) {
   let quantity = 0;
   let cost = 0;
@@ -12,19 +27,12 @@ export function positionValue(book: PositionBook, quote: Quote | undefined, day:
   let previous = currentQuote ? quote.prevClose : null;
   for (const t of book.trades) {
     const today = t.day === day;
-    const cash = t.quantity * t.price;
     if (today && t.previousClose != null && !previous) previous = t.previousClose;
-    if (t.kind === 'sell') {
-      const netProceeds = cash - t.fee;
-      quantity -= t.quantity;
-      // 部分卖出的盈亏摊入余仓，清仓后不带入下一轮持仓。
-      cost = quantity === 0 ? 0 : cost - netProceeds;
-      if (today) sold += netProceeds;
-    } else {
-      cost += cash + t.fee;
-      quantity += t.quantity;
-      if (today && t.kind === 'buy') bought += cash + t.fee;
-    }
+    const next = applyTradeCost({ quantity, cost }, t);
+    quantity = next.quantity;
+    cost = next.cost;
+    if (today && t.kind === 'sell') sold += next.cash;
+    if (today && t.kind === 'buy') bought += next.cash;
     if (today && t.kind !== 'opening') traded = true;
     else if (today) opening += t.quantity;
     else opening = quantity;

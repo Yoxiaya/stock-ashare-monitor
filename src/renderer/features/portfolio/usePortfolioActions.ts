@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { type ViewState } from '@/shared/domain';
 import { type PositionBook, type PositionPrefs, type Trade } from '@/shared/positions';
 import { act, selectStock, show } from '@/renderer/store/store';
+import type { CalculatorTab } from './calculator-draft';
 import { type Editor } from './portfolio-model';
 
-export function usePortfolioActions(state: ViewState) {
+export function usePortfolioActions(state: ViewState, initialFees = false) {
   const setPrefs = (prefs: PositionPrefs) => void act({ type: 'position-prefs', mode: state.mode, prefs });
   const [editor, setEditor] = useState<Editor>();
-  const [feesOpen, setFeesOpen] = useState(false);
+  const [feesOpen, setFeesOpen] = useState(initialFees);
+  const [tool, setTool] = useState<{ tab: CalculatorTab; symbol: string }>();
   const [history, setHistory] = useState<string>();
   function remove(book: PositionBook) {
     setHistory(undefined);
@@ -23,6 +25,8 @@ export function usePortfolioActions(state: ViewState) {
   };
 
   return {
+    tool,
+    setTool,
     feesOpen,
     setFeesOpen,
     setPrefs,

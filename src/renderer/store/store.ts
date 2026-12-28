@@ -7,7 +7,7 @@ declare global {
   }
 }
 
-export type View = 'watch' | 'groups' | 'positions' | 'calendar' | 'detail';
+export type View = 'watch' | 'groups' | 'positions' | 'calendar' | 'tools' | 'detail';
 export type Dialog =
   | { kind: 'settings' }
   | { kind: 'stock'; group?: Group; symbol?: string }

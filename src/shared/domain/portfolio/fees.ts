@@ -8,6 +8,33 @@ const COMMISSION_PPM = 250n;
 const STAMP_DUTY_PPM = 500n;
 const TRANSFER_PPM = 10n;
 
+function roundingPeriod(price: bigint, period: bigint) {
+  let dividend = period;
+  let divisor = price;
+  while (divisor > 0n) {
+    const remainder = dividend % divisor;
+    dividend = divisor;
+    divisor = remainder;
+  }
+  return period / dividend;
+}
+
+// 两项费用各自四舍五入。用最大舍入优惠求保守下界，不跳过可能达标的数量。
+export function buySearchBounds(isFund: boolean, price: bigint, margin: bigint, gap: bigint) {
+  const rate = COMMISSION_PPM + (isFund ? 0n : TRANSFER_PPM);
+  const cent = BigInt(PRICE_SCALE / CENTS_PER_YUAN);
+  const rounding = isFund ? cent / 2n : cent;
+  const room = margin * RATE_SCALE - price * rate;
+  const shortfall = (gap - rounding) * RATE_SCALE;
+  if (room > 0n) return { lower: Number(shortfall / room), upper: Infinity };
+  if (shortfall > 0n) return { lower: 1, upper: 0 };
+  if (room < 0n) return { lower: 1, upper: Number(shortfall / room) };
+  // 价差与比例费用恰好抵消时，跨过最低佣金后，舍入误差以整分为周期重复。
+  const proportionalStart = (MIN_COMMISSION_CENTS * cent * RATE_SCALE) / (price * COMMISSION_PPM);
+  const period = (cent * RATE_SCALE) / (isFund ? COMMISSION_PPM : TRANSFER_PPM);
+  return { lower: 1, upper: Number(proportionalStart), period: Number(roundingPeriod(price, period)) };
+}
+
 interface FeeRequest {
   kind: TradeKind;
   isFund: boolean;

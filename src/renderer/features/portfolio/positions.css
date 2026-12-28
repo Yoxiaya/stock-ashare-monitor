@@ -8,7 +8,7 @@ body[data-layout='compact'] .tabs button {
     display: none;
   }
 }
-.window-actions #portfolio-switch {
+.window-actions :is(#portfolio-switch, #tools-switch) {
   display: flex;
   width: auto;
   gap: 4px;
@@ -265,13 +265,8 @@ body[data-layout='expanded'] main.positions-main {
   font-size: 12px;
   border-top: 1px solid var(--line);
 }
-.position-record button {
-  position: absolute;
-  top: 7px;
-  right: 0;
-  background: none;
-  border: none;
-  color: var(--blue);
+.position-record > small:first-child {
+  padding-right: 72px;
 }
 body[data-layout='expanded'] .position-head {
   padding: 16px 20px;

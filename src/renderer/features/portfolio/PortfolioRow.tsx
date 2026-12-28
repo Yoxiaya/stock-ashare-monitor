@@ -6,6 +6,38 @@ import { type Row } from './portfolio-model';
 import { type PortfolioActions } from './usePortfolioActions';
 import { Profit } from './PortfolioSummary';
 
+function positionMenu(row: Row, actions: PortfolioActions, hidden: boolean): MenuProps {
+  const { setEditor, edit, setHistory, remove } = actions;
+  const { book, symbol } = row;
+  const latest = book.trades[book.trades.length - 1];
+  return {
+    items: [
+      { key: 'buy', label: '加仓' },
+      { key: 'sell', label: '减仓' },
+      {
+        key: 'edit',
+        label: book.trades.length === 1 ? '编辑持仓' : '编辑最近流水',
+        disabled: hidden,
+      },
+      { key: 'history', label: '交易流水' },
+      { type: 'divider' },
+      { key: '加减仓', label: '加减仓试算', disabled: hidden },
+      { key: '做 T', label: '做 T 试算', disabled: hidden },
+      { key: '成本反推', label: '目标成本反推', disabled: hidden },
+      { type: 'divider' },
+      { key: 'delete', label: '删除持仓', danger: true },
+    ],
+    onClick: ({ key, domEvent }) => {
+      domEvent.stopPropagation();
+      if (key === 'buy' || key === 'sell') setEditor({ book, kind: key });
+      if (key === '加减仓' || key === '做 T' || key === '成本反推') actions.setTool({ tab: key, symbol });
+      if (key === 'edit') edit(book, latest);
+      if (key === 'history') setHistory(book.symbol);
+      if (key === 'delete') remove(book);
+    },
+  };
+}
+
 export function PortfolioRow({
   row,
   total,
@@ -21,38 +53,16 @@ export function PortfolioRow({
   daily: boolean;
   actions: PortfolioActions;
 }) {
-  const { setEditor, edit, setHistory, remove, openStock } = actions;
   const mask = (value: string) => (hidden ? '••••' : value);
-  const { book, symbol } = row;
-  const latest = book.trades[book.trades.length - 1];
+  const { symbol } = row;
   const weight = total && row.value != null ? (row.value / total) * 100 : null;
   const basis = hidden
     ? undefined
     : row.opening
       ? '昨收 ' + amount(row.previous, symbol) + (row.traded ? '，含当日交易' : '，当日盈亏按昨收计算')
       : '今日买入，按成交价和费用计算';
-  const open = () => openStock(symbol);
-  const menu: MenuProps = {
-    items: [
-      { key: 'buy', label: '加仓' },
-      { key: 'sell', label: '减仓' },
-      {
-        key: 'edit',
-        label: book.trades.length === 1 ? '编辑持仓' : '编辑最近流水',
-        disabled: hidden,
-      },
-      { key: 'history', label: '交易流水' },
-      { type: 'divider' },
-      { key: 'delete', label: '删除持仓', danger: true },
-    ],
-    onClick: ({ key, domEvent }) => {
-      domEvent.stopPropagation();
-      if (key === 'buy' || key === 'sell') setEditor({ book, kind: key });
-      if (key === 'edit') edit(book, latest);
-      if (key === 'history') setHistory(book.symbol);
-      if (key === 'delete') remove(book);
-    },
-  };
+  const open = () => actions.openStock(symbol);
+  const menu = positionMenu(row, actions, hidden);
   return (
     <Dropdown key={symbol} trigger={['contextMenu']} menu={menu}>
       <tr data-holding={symbol} onClick={open}>

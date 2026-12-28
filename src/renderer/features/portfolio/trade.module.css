@@ -1,0 +1,152 @@
+.targetInput {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 5px;
+}
+.presets {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.presets button,
+.tryTrade {
+  background: none;
+  color: var(--blue);
+  font-size: 12px;
+  border: 0;
+  border-radius: 4px;
+  padding: 4px 0;
+}
+.tryTrade {
+  justify-self: start;
+}
+.presets button[aria-pressed='true'] {
+  background: #354966;
+  color: #fff;
+}
+.targetInput :global(.ant-input-number) {
+  width: 100%;
+  min-width: 0;
+}
+.leg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+}
+.leg > label,
+.leg :global(.ant-input-number) {
+  min-width: 0;
+  width: 100%;
+}
+.preview strong {
+  font-size: 15px;
+}
+.preview,
+.confirm {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12px;
+}
+.preview > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.preview b {
+  color: var(--blue);
+  overflow-wrap: anywhere;
+}
+.actions {
+  position: absolute;
+  right: 0;
+  top: 5px;
+  display: flex;
+}
+.actions button {
+  padding: 3px 5px;
+  background: none;
+  border: none;
+  color: var(--blue);
+  font-size: 12px;
+}
+.actions button:last-child,
+.confirm [role='alert'] {
+  color: #ff8585;
+}
+.confirm {
+  grid-template-columns: 1fr 1fr;
+}
+.confirm small,
+.confirm div {
+  grid-column: 1 / -1;
+}
+.calculatorTools,
+.priceField > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.calculatorTools > div {
+  flex: 1;
+}
+.calculatorTools button,
+.priceField button {
+  background: none;
+  border: none;
+  padding: 0 3px;
+  font-size: 12px;
+  color: var(--blue);
+}
+.priceField button {
+  flex: none;
+  white-space: nowrap;
+}
+.priceField button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.priceField {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.comparison {
+  font-size: 12px;
+  border-top: 1px solid var(--line);
+  padding-block: 4px;
+}
+.comparison summary {
+  color: var(--blue);
+  cursor: pointer;
+  padding-block: 3px;
+}
+.comparison > :is(div, button) {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  gap: 3px;
+  text-align: right;
+  padding: 5px 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.comparison span:first-child {
+  text-align: left;
+}
+.comparison button {
+  width: 100%;
+  color: var(--blue);
+  background: none;
+  border: none;
+  font-size: inherit;
+}
+.comparison button:hover {
+  background: var(--hover);
+}

@@ -6,6 +6,7 @@ import { PortfolioDialog } from './PortfolioDialog';
 import { usePortfolioActions } from './usePortfolioActions';
 import './positions.css';
 import { PortfolioSummary } from './PortfolioSummary';
+import { CalculatorPage } from './CalculatorPage';
 import { PortfolioTable } from './PortfolioTable';
 export function Positions({ state }: { state: ViewState }) {
   const large = state.layout === 'expanded';
@@ -13,6 +14,16 @@ export function Positions({ state }: { state: ViewState }) {
   const actions = usePortfolioActions(state);
   const { editor, history, feesOpen, setEditor } = actions;
   const portfolio = selectPortfolio(state, Date.now());
+  if (actions.tool)
+    return (
+      <CalculatorPage
+        state={state}
+        portfolio={portfolio}
+        tab={actions.tool.tab}
+        symbol={actions.tool.symbol}
+        back={() => actions.setTool(undefined)}
+      />
+    );
   const { rows } = portfolio;
   const view = { portfolio, hidden, large, actions };
   return (

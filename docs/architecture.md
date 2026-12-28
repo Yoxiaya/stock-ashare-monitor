@@ -4,6 +4,10 @@
 
 `main/bootstrap.ts` 在获取单实例锁后打开数据库、恢复授权、创建窗口与托盘。`main/application.ts` 创建行情状态、图表会话、行情会话、视图发布器和命令分发器，退出时释放定时器和电源监听。`main/state/market.ts` 管理当前模式和行情，`main/state/view.ts` 负责输出允许传给渲染进程的数据。
 
+## 工具页与交易试算
+
+`renderer/features/portfolio/ToolsPage.tsx` 管理工具列表和页面返回，费用统计复用持仓页的费用与流水组件。`CalculatorPage.tsx` 处理关联持仓，`TradingCalculator.tsx` 根据入口展示指定工具。`useCalculatorForm.ts` 管理输入，只有独立模式把草稿按工具与行情模式保存在本机。个股和流水入口只读持仓与报价，不提交交易命令。`shared/domain/portfolio/cost-plan.ts` 计算目标成本、数量档位和清仓保本价，复用 `fees.ts` 的分项费用和 `valuation.ts` 的持仓成本计算。
+
 ## 从一次持仓操作读代码
 
 1. 在 `src/renderer/features/portfolio/TradeEditor.tsx` 提交交易。页面通过 `store/store.ts` 调用已有的桌面接口。

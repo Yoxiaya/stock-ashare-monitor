@@ -1,3 +1,5 @@
+import { TradeFee } from './TradeFee';
+import type { CalculatorSeed } from './useCalculatorForm';
 import { securityName } from '@/renderer/security-search';
 import { SecurityInput } from '@/renderer/components/security-input';
 import { Button, Input, InputNumber, Segmented } from 'antd';
@@ -88,45 +90,6 @@ function TradeAmounts({ form, editor, state }: FieldsProps) {
   );
 }
 
-function TradeFee({ form }: { form: TradeForm }) {
-  const { kind, fee, setFee, isAutomatic, estimate, recalculate } = form;
-  return (
-    <div className="trade-fee">
-      <div className="fee-label">
-        <label htmlFor="position-fee">交易费用（元）{isAutomatic && ' · 预估'}</label>
-        {kind !== 'opening' && fee != null && form.feeSource !== 'confirmed' && (
-          <button type="button" onClick={() => setFee(fee)}>
-            确认金额
-          </button>
-        )}
-        {form.feeSource === 'confirmed' && <small>已确认</small>}
-      </div>
-      <div className="trade-fee-input">
-        <InputNumber
-          id="position-fee"
-          controls={false}
-          min={0}
-          precision={2}
-          placeholder="留空待补，免手续费填 0"
-          value={fee}
-          onChange={value => setFee(value)}
-        />
-
-        {kind !== 'opening' && (
-          <Button
-            htmlType="button"
-            disabled={estimate == null}
-            onClick={recalculate}
-            title="按佣金万2.5、最低5元重新估算并恢复自动计算"
-          >
-            计算
-          </Button>
-        )}
-      </div>
-    </div>
-  );
-}
-
 function TradeOptions({ form, editor }: { form: TradeForm; editor: Editor }) {
   const { kind, separateFee, time, setTime } = form;
   const { trade } = editor;
@@ -179,7 +142,7 @@ function EntrySelector({ form, editor }: { form: TradeForm; editor: Editor }) {
   );
 }
 
-export function TradeEditor(props: TradeEditorProps) {
+export function TradeEditor(props: TradeEditorProps & { openCalculator: (seed: CalculatorSeed) => void }) {
   const { editor, state } = props;
   const form = useTradeForm(props);
   const { save, busy, error } = useTradeSave(props, form);
@@ -195,6 +158,15 @@ export function TradeEditor(props: TradeEditorProps) {
       <EntrySelector form={form} editor={editor} />
       <SecurityFields {...fields} />
       <TradeAmounts {...fields} />
+      {editor.book && !editor.trade && form.kind === 'buy' && !state.hidePositions && (
+        <button
+          type="button"
+          className="fee-back"
+          onClick={() => props.openCalculator({ price: form.price, count: form.quantity })}
+        >
+          目标成本反推 ›
+        </button>
+      )}
       <TradeOptions form={form} editor={editor} />
       {error && <p role="alert">{error}</p>}
       <Button id="position-save" type="primary" htmlType="submit" block loading={busy}>

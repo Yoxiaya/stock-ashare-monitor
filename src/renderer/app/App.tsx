@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { ConfigProvider, Tooltip, theme } from 'antd';
 import {
   CalendarDays,
+  Wrench,
   BriefcaseBusiness,
   Layers,
   Maximize2,
@@ -21,6 +22,7 @@ import { clock, connectionLabels } from '@/renderer/format';
 import { Watch } from '@/renderer/features/watchlist/Watchlist';
 import { Groups } from '@/renderer/features/groups/Groups';
 import { Dialogs } from '@/renderer/components/dialogs';
+import { ToolsPage } from '@/renderer/features/portfolio/ToolsPage';
 import { Positions } from '@/renderer/features/portfolio/PortfolioPage';
 import { Detail } from '@/renderer/features/stock-detail/detail';
 import { ChartPage } from '@/renderer/features/chart/components/ChartPage';
@@ -31,6 +33,7 @@ const tabs = [
   ['groups', '分组', Layers],
   ['positions', '持仓', BriefcaseBusiness],
   ['calendar', '盈亏', CalendarDays],
+  ['tools', '工具', Wrench],
 ] as const;
 
 function Time() {
@@ -46,12 +49,9 @@ function Time() {
   );
 }
 
-function Header({ state }: { state: ViewState }) {
+function NavigationTabs() {
   const { view, origin } = useUi();
-  const chart = state.layout === 'chart';
-  const big = state.layout !== 'compact';
-  // 注：导航条提取为变量，规避 esbuild 对「片段内 {cond && <nav>…} 后紧跟 </>」的解析误报。
-  const tabsNav = !chart && (
+  return (
     <nav className="tabs" aria-label="盯盘页面">
       {tabs.map(([key, title, Icon]) => (
         <button
@@ -66,6 +66,75 @@ function Header({ state }: { state: ViewState }) {
       ))}
     </nav>
   );
+}
+
+function DashboardLinks() {
+  const { view } = useUi();
+  return (
+    <>
+      <button id="tools-switch" onClick={() => update({ view: view === 'tools' ? 'watch' : 'tools' })}>
+        <Wrench size={14} />
+        {view === 'tools' ? '返回看板' : '工具'}
+      </button>
+
+      <button
+        id="portfolio-switch"
+        onClick={() => update({ view: view === 'positions' ? 'watch' : 'positions' })}
+      >
+        <BriefcaseBusiness size={14} />
+        {view === 'positions' ? '返回看板' : '持仓'}
+      </button>
+    </>
+  );
+}
+
+function WindowActions({ state }: { state: ViewState }) {
+  const chart = state.layout === 'chart';
+  const big = state.layout !== 'compact';
+  return (
+    <div className="window-actions">
+      {state.layout === 'expanded' && <DashboardLinks />}
+      {!chart && (
+        <Tooltip title="搜索自选 Ctrl+F">
+          <button id="open-search" onClick={search} aria-label="搜索自选">
+            <Search />
+          </button>
+        </Tooltip>
+      )}
+      {!chart && (
+        <Tooltip title="添加自选">
+          <button id="add" aria-label="添加自选" onClick={() => show({ kind: 'stock' })}>
+            <Plus />
+          </button>
+        </Tooltip>
+      )}
+      <Tooltip title="行情与设置">
+        <button id="settings" aria-label="设置" onClick={() => show({ kind: 'settings' })}>
+          <Settings2 />
+        </button>
+      </Tooltip>
+      {!chart && (
+        <Tooltip title={big ? '小窗' : '放大'}>
+          <button
+            id="toggle-layout"
+            aria-label={big ? '小窗' : '放大'}
+            onClick={() => void act({ type: 'window-layout', layout: big ? 'compact' : 'expanded' })}
+          >
+            {big ? <Minimize2 /> : <Maximize2 />}
+          </button>
+        </Tooltip>
+      )}
+      <Tooltip title="隐藏到托盘">
+        <button id="close-window" aria-label="隐藏到托盘" onClick={() => void act({ type: 'close-window' })}>
+          <X />
+        </button>
+      </Tooltip>
+    </div>
+  );
+}
+
+function Header({ state }: { state: ViewState }) {
+  const tabsNav = state.layout !== 'chart' && <NavigationTabs />;
   return (
     <>
       <header className="toolbar">
@@ -74,63 +143,14 @@ function Header({ state }: { state: ViewState }) {
           随笺
         </h1>
         <Time />
-        <div className="window-actions">
-          {state.layout === 'expanded' && (
-            <button
-              id="portfolio-switch"
-              onClick={() => update({ view: view === 'positions' ? 'watch' : 'positions' })}
-            >
-              <BriefcaseBusiness size={14} />
-              {view === 'positions' ? '返回看板' : '持仓'}
-            </button>
-          )}
-          {!chart && (
-            <Tooltip title="搜索自选 Ctrl+F">
-              <button id="open-search" onClick={search} aria-label="搜索自选">
-                <Search />
-              </button>
-            </Tooltip>
-          )}
-          {!chart && (
-            <Tooltip title="添加自选">
-              <button id="add" aria-label="添加自选" onClick={() => show({ kind: 'stock' })}>
-                <Plus />
-              </button>
-            </Tooltip>
-          )}
-          <Tooltip title="行情与设置">
-            <button id="settings" aria-label="设置" onClick={() => show({ kind: 'settings' })}>
-              <Settings2 />
-            </button>
-          </Tooltip>
-          {!chart && (
-            <Tooltip title={big ? '小窗' : '放大'}>
-              <button
-                id="toggle-layout"
-                aria-label={big ? '小窗' : '放大'}
-                onClick={() => void act({ type: 'window-layout', layout: big ? 'compact' : 'expanded' })}
-              >
-                {big ? <Minimize2 /> : <Maximize2 />}
-              </button>
-            </Tooltip>
-          )}
-          <Tooltip title="隐藏到托盘">
-            <button
-              id="close-window"
-              aria-label="隐藏到托盘"
-              onClick={() => void act({ type: 'close-window' })}
-            >
-              <X />
-            </button>
-          </Tooltip>
-        </div>
+        <WindowActions state={state} />
       </header>
       {tabsNav}
     </>
   );
 }
 
-function Monitor({ state }: { state: ViewState }) {
+function useMonitorView(state: ViewState) {
   const { view, selected, tab, dialog } = useUi();
   const large = state.layout === 'expanded';
   const chart = state.layout === 'chart';
@@ -139,8 +159,10 @@ function Monitor({ state }: { state: ViewState }) {
   const symbol = stock?.symbol ?? '';
   const calendar = !chart && !large && view === 'calendar';
   const portfolio = !chart && view === 'positions';
-  const target = (large && !portfolio) || chart || view === 'detail' ? symbol || null : null;
-  const groups = (large && !portfolio) || (!chart && view === 'groups');
+  const tools = !chart && view === 'tools';
+  const dashboard = large && !portfolio && !tools;
+  const target = dashboard || chart || view === 'detail' ? symbol || null : null;
+  const groups = dashboard || (!chart && view === 'groups');
   useLayoutEffect(() => {
     document.body.dataset.layout = state.layout;
   }, [state.layout]);
@@ -164,6 +186,10 @@ function Monitor({ state }: { state: ViewState }) {
   useEffect(() => {
     void act({ type: 'detail-target', symbol: target, tab });
   }, [target, tab, state.mode]);
+  return { view, dialog, large, chart, symbol, calendar, tools, portfolio, groups };
+}
+
+function useMonitorKeys({ dialog, view, large, chart }: ReturnType<typeof useMonitorView>) {
   useEffect(() => {
     const keyboard = (event: KeyboardEvent) => {
       if (dialog) return;
@@ -178,6 +204,12 @@ function Monitor({ state }: { state: ViewState }) {
     window.addEventListener('keydown', keyboard);
     return () => window.removeEventListener('keydown', keyboard);
   }, [dialog, view, large, chart]);
+}
+
+function Monitor({ state }: { state: ViewState }) {
+  const current = useMonitorView(state);
+  useMonitorKeys(current);
+  const { view, dialog, large, chart, symbol, calendar, tools, portfolio, groups } = current;
   return (
     <>
       <Header state={state} />
@@ -186,6 +218,10 @@ function Monitor({ state }: { state: ViewState }) {
       ) : calendar ? (
         <main>
           <ProfitCalendar key={state.mode} state={state} />
+        </main>
+      ) : tools ? (
+        <main className="positions-main">
+          <ToolsPage key={state.mode} state={state} />
         </main>
       ) : portfolio ? (
         <main className="positions-main">

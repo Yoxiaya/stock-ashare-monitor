@@ -4,6 +4,8 @@
 
 ## 从哪里开始
 
+开发新功能前先与用户讨论需求、交互和验收标准，涉及交易计算或数据变更时说明计算口径和数据影响。用户确认方案后再动手。若用户已明确确认，直接按确认范围执行。[功能路线图](docs/roadmap.md) 记录候选方向，列入计划不代表已获开发授权。
+
 先根据改动范围阅读对应源码和测试。复现问题时记录运行环境（开发或普通）、行情模式（模拟或实盘）和窗口布局（小窗或放大）。
 
 | 改动范围 | 入口与职责 |
@@ -12,6 +14,7 @@
 | 行情接入 | `src/main/providers/futu/feed.ts` 负责富途协议。沿 `services/market-session.ts` 的 `acceptQuote` 追踪 `services/quotes.ts` 的报价筛选和 `services/chart-session.ts` 的形成中 K 线 |
 | 应用生命周期 | `src/main/bootstrap.ts` 管单实例、启动和退出，`application.ts` 组装服务，`state/market.ts` 保存行情会话状态，`state/view.ts` 生成和发布视图 |
 | 持仓与本地数据 | `src/main/ipc/portfolio.ts` 处理持仓写入，`database/settings.ts` 管 SQLite 事务，`src/shared/domain/portfolio/` 负责计算 |
+| 交易工具 | `src/renderer/features/portfolio/ToolsPage.tsx` 管理独立入口，`CalculatorPage.tsx` 管关联持仓，`TradingCalculator.tsx` 展示对应试算页，`useCalculatorForm.ts` 管理草稿，`src/shared/domain/portfolio/cost-plan.ts` 负责成本反推与回本对比。试算不写持仓流水。 |
 | 图表与详情 | `src/renderer/features/chart/ChartWorkspace.tsx` 组合图表，`hooks/` 管数据和交互生命周期，`core/` 管图表实例，`components/` 管展示，`utils/` 负责转换，`types.ts` 定义共享图表类型。分时入口在 `stock-detail/useIntraday.ts` |
 | 浏览器授权与凭据 | `src/main/providers/futu/oauth.ts` 处理 OAuth，`src/main/providers/futu/credential-store.ts` 负责 Windows 凭据存储 |
 | 界面与进程通信 | `src/preload/index.ts` 暴露 `window.desktop`，`src/renderer/app/App.tsx` 组合页面，业务界面在 `src/renderer/features/`，通信类型在 `src/shared/contracts/desktop.ts` |

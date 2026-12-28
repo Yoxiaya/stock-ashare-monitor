@@ -1,0 +1,90 @@
+.page {
+  margin: auto;
+  max-width: 520px;
+  padding: 0 10px 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.page h3 {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 500;
+  margin: 14px 4px 6px;
+}
+.list {
+  border-radius: 8px;
+  background: #23272f;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.row,
+.back {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  gap: 10px;
+  padding: 12px;
+  font-size: 13px;
+}
+.row svg:first-child {
+  color: var(--blue);
+}
+.row svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+.row:hover {
+  background: var(--hover);
+}
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+.back {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  color: var(--blue);
+  font-weight: 600;
+  gap: 4px;
+  padding: 9px 0;
+}
+.page .picker,
+.page :global(.ant-input-number) {
+  width: 100%;
+  min-width: 0;
+}
+.page :global(.trade-editor) {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.page :global(.trade-editor) :global(.ant-segmented) {
+  min-width: 0;
+}
+.page :global(.trade-editor) [role='alert'] {
+  color: #ff8585;
+}
+.page .content {
+  padding-top: 10px;
+  display: grid;
+  gap: 8px;
+}
+.page .content > div {
+  max-height: none;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+}
+@media (max-height: 360px) {
+  .row {
+    padding: 9px 10px;
+  }
+  .page h3 {
+    margin-top: 8px;
+  }
+}
