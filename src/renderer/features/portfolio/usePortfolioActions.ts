@@ -16,7 +16,7 @@ export function usePortfolioActions(state: ViewState, initialFees = false) {
     show({
       kind: 'confirm',
       title: '删除持仓和流水',
-      description: '删除 ' + book.symbol + ' 的全部持仓和交易记录？如已卖出，请用减仓保留流水。',
+      description: '删除 ' + book.symbol + ' 的全部持仓和交易记录？可在数据管理撤销，下一次修改流水后失效。',
       command: { type: 'position', action: 'delete', mode: state.mode, symbol: book.symbol },
     });
   }

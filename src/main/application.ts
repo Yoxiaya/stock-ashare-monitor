@@ -1,11 +1,12 @@
 import { BrowserWindow, powerMonitor } from 'electron';
-import type { Mode, ViewState } from '@/shared/domain';
+import { chinaClock, type Mode, type ViewState } from '@/shared/domain';
 import { readSetting } from '@/main/database/settings';
 import { registerIpc } from '@/main/ipc/register';
 import { MarketState } from './state/market';
 import { createSnapshot, createPublisher } from './state/view';
 import { createChartSession } from './services/chart-session';
 import { createMarketSession } from './services/market-session';
+import { createDataManager } from './ipc/data';
 import { createDispatcher } from './ipc/dispatch';
 
 export function createApplication(getWindow: () => BrowserWindow | undefined) {
@@ -21,10 +22,21 @@ export function createApplication(getWindow: () => BrowserWindow | undefined) {
   function snapshot(): ViewState {
     return createSnapshot(state, charts, market);
   }
-  const dispatch = createDispatcher({ state, market, charts, visible, publish, snapshot, getWindow });
+  const data = createDataManager(state, market);
+  data.checkDaily();
+  let checkedDay = chinaClock(Date.now()).date;
+  const dispatch = createDispatcher({ data, state, market, charts, visible, publish, snapshot, getWindow });
   market.setMode(readSetting<Mode>('mode', 'demo'));
   registerIpc(getWindow, snapshot, dispatch);
-  const timer = setInterval(market.tick, 2000);
+  const timer = setInterval(() => {
+    const today = chinaClock(Date.now()).date;
+    if (checkedDay !== today) {
+      data.checkDaily();
+      checkedDay = today;
+      publish();
+    }
+    market.tick();
+  }, 2000);
   powerMonitor.on('suspend', market.suspend);
   powerMonitor.on('resume', market.reconnect);
   return {

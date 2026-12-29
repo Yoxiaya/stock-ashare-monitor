@@ -16,6 +16,8 @@ export function createSnapshot(state: MarketState, charts: ChartSession, market:
   const detailSymbol = detailService.symbol;
   return {
     layout,
+    undo: state.undo,
+    backupWarning: state.backupWarning,
     mode,
     authorized: !!savedGrant,
     authorizationMessage,

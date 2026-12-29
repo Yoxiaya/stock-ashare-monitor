@@ -7,6 +7,7 @@ import { parseQuote } from '@/main/providers/futu/feed';
 import { PushProbe } from '@/main/providers/futu/push-test';
 import { empty, defaultDemo, migrate } from '@/main/database/profile';
 import { readSetting, writeSetting } from '@/main/database/settings';
+import { readUndo } from '@/main/database/undo';
 import { loadProfits, archiveProfit } from '@/main/services/profit';
 import { savedGrant, authorizationMessage, getToken } from '@/main/services/auth';
 import { quotePolling } from '@/main/services/market-client';
@@ -93,16 +94,18 @@ export function createMarketSession(
       charts.forget(symbol);
     }
   }
-  function setMode(next: Mode) {
-    recordProfit();
+  function setMode(next: Mode, source: 'switch' | 'restore' = 'switch') {
+    // 恢复后数据库已有新的日历，不能用旧内存持仓再次归档。
+    if (source === 'switch') recordProfit();
     pushProbe.clear();
     feed.stop();
     calendar.reset();
     scheduler.reset();
-    writeSetting('mode', next);
+    if (source === 'switch') writeSetting('mode', next);
     loadProfits(next);
     const initial = next === 'demo' ? defaultDemo : empty;
     state.reset(next, migrate(readSetting(next, structuredClone(initial))));
+    state.undo = readUndo(next, state.saved.positions);
     charts.reset(false);
     if (state.mode === 'demo') {
       state.connection = { phase: 'demo', message: '正在播放模拟行情' };

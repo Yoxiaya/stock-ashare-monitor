@@ -108,9 +108,9 @@ function WindowActions({ state }: { state: ViewState }) {
           </button>
         </Tooltip>
       )}
-      <Tooltip title="行情与设置">
+      <Tooltip title={state.backupWarning || '行情与设置'}>
         <button id="settings" aria-label="设置" onClick={() => show({ kind: 'settings' })}>
-          <Settings2 />
+          <Settings2 color={state.backupWarning ? '#f7b967' : undefined} />
         </button>
       </Tooltip>
       {!chart && (

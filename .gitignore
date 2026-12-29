@@ -11,6 +11,8 @@ release/
 *.db
 *.db-*
 *.dpapi
+*.suijian
+*.xlsx
 *.pem
 *.key
 *.pfx

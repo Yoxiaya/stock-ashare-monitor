@@ -14,6 +14,7 @@
 | 行情接入 | `src/main/providers/futu/feed.ts` 负责富途协议。沿 `services/market-session.ts` 的 `acceptQuote` 追踪 `services/quotes.ts` 的报价筛选和 `services/chart-session.ts` 的形成中 K 线 |
 | 应用生命周期 | `src/main/bootstrap.ts` 管单实例、启动和退出，`application.ts` 组装服务，`state/market.ts` 保存行情会话状态，`state/view.ts` 生成和发布视图 |
 | 持仓与本地数据 | `src/main/ipc/portfolio.ts` 处理持仓写入，`database/settings.ts` 管 SQLite 事务，`src/shared/domain/portfolio/` 负责计算 |
+| 数据管理 | `src/main/ipc/data.ts` 管理系统对话框与备份状态，`database/backup.ts` 和 `backup-schema.ts` 负责业务备份、校验和恢复，`database/undo.ts` 保存删除撤销，`services/export-trades.ts` 导出 Excel。仅允许备份业务字段，禁止复制授权信息。 |
 | 交易工具 | `src/renderer/features/portfolio/ToolsPage.tsx` 管理独立入口，`CalculatorPage.tsx` 管关联持仓，`TradingCalculator.tsx` 展示对应试算页，`useCalculatorForm.ts` 管理草稿，`src/shared/domain/portfolio/cost-plan.ts` 负责成本反推与回本对比。试算不写持仓流水。 |
 | 图表与详情 | `src/renderer/features/chart/ChartWorkspace.tsx` 组合图表，`hooks/` 管数据和交互生命周期，`core/` 管图表实例，`components/` 管展示，`utils/` 负责转换，`types.ts` 定义共享图表类型。分时入口在 `stock-detail/useIntraday.ts` |
 | 浏览器授权与凭据 | `src/main/providers/futu/oauth.ts` 处理 OAuth，`src/main/providers/futu/credential-store.ts` 负责 Windows 凭据存储 |
@@ -49,7 +50,7 @@
 
 - 新增交互时先检查 `src/shared/contracts/desktop.ts` 的 `Command`、`ViewState` 和 `DesktopApi`。复用已有的 `run`、`getState`、`onState`，在主进程校验输入并发布更新。只有接口变化时才需要同步修改 preload。
 - 保持 `contextIsolation` 和 `sandbox` 启用。渲染进程只通过 `window.desktop` 调用桌面能力，不暴露原始 IPC、文件系统或令牌。订阅状态更新时保留取消监听的途径。
-- 开发和普通模式共用打包版业务数据库、单实例锁与富途授权，保留旧开发库，不自动覆盖打包版数据。模拟与实盘分别保存自选、分组（一只股票可多归属，`pinned` 表示是否在首页自选）、各页排序方式和最近 500 条提醒记录。调整存储结构时验证旧数据可读，避免用清空数据库解决兼容问题。
+- 开发和普通模式共用 `%APPDATA%\随笺` 下的打包版业务数据库、单实例锁与富途授权，保留旧开发库，不自动覆盖打包版数据。模拟与实盘分别保存自选、分组（一只股票可多归属，`pinned` 表示是否在首页自选）、各页排序方式和最近 500 条提醒记录。调整存储结构时验证旧数据可读，避免用清空数据库解决兼容问题。
 - 实时订阅范围是首页自选与未清仓持仓。只属于分组的股票按需查询快照。清仓后保留流水。持仓金额计算在 `src/shared/domain/portfolio/`，修改后验证费率、持仓精度、盈亏日历及事务回滚。
 - Windows 续期令牌由 DPAPI 加密保存。迁移旧授权时保留已有新授权。日志、错误提示、界面状态和测试样例中不得包含真实令牌、授权码或完整回调地址。
 

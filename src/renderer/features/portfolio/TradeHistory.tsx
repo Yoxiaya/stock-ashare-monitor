@@ -1,3 +1,5 @@
+import type { UndoInfo } from '@/shared/domain';
+import { UndoDeletion } from './UndoDeletion';
 import { RoundTripSummary } from './RoundTripSummary';
 import { TradeActions, type LedgerActions } from './TradeActions';
 import { Button } from 'antd';
@@ -13,6 +15,7 @@ import { amount, clock } from '@/renderer/format';
 import { kinds, type Row } from './portfolio-model';
 
 interface HistoryProps extends LedgerActions {
+  undo?: UndoInfo;
   range?: FeeRange;
   history: string;
   all: Row[];
@@ -90,10 +93,13 @@ function LedgerDays({ grouped, trips, ...actions }: ReturnType<typeof historyGro
     );
   });
 }
-export function TradeHistory({ history, all, hidden, remove, range, ...actions }: HistoryProps) {
+export function TradeHistory({ undo, history, all, hidden, remove, range, ...actions }: HistoryProps) {
   const { grouped, trips } = historyGroups(history, all, range);
   return (
     <>
+      {!hidden && undo && (history === '*' || undo.symbol === history) && (
+        <UndoDeletion mode={actions.mode} undo={undo} busy={actions.busy} />
+      )}
       {hidden ? (
         <p>请先显示持仓数据，再查看流水。</p>
       ) : !grouped.size ? (

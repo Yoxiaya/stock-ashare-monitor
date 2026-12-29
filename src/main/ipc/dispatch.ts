@@ -9,9 +9,11 @@ import type { CommandResult } from '@/shared/contracts/desktop';
 import { handleAuth } from './auth';
 import { handleDetails } from './details';
 import { handleWindow } from './window';
+import type { createDataManager } from './data';
 import { handlePortfolio } from './portfolio';
 
 interface CommandContext {
+  data: ReturnType<typeof createDataManager>;
   state: MarketState;
   market: MarketSession;
   charts: ChartSession;
@@ -20,17 +22,12 @@ interface CommandContext {
   visible: () => boolean;
   publish: () => void;
 }
-export function createDispatcher({
-  state,
-  market,
-  charts,
-  getWindow,
-  snapshot,
-  visible,
-  publish,
-}: CommandContext) {
+export function createDispatcher(context: CommandContext) {
+  const { data, state, market, charts, getWindow, snapshot, visible, publish } = context;
   return async function dispatch(input: Command): Promise<CommandResult | void> {
     switch (input.type) {
+      case 'data':
+        return await data.handle(input, getWindow());
       case 'start-push-test':
       case 'clear-push-test':
       case 'quote-diagnostics':

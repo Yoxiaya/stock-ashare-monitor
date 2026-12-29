@@ -1,5 +1,6 @@
 import type { MarketState } from '@/main/state/market';
 import type { MarketSession } from '@/main/services/market-session';
+import { saveUndo, undoDeletion } from '@/main/database/undo';
 import { profits } from '@/main/services/profit';
 import { adjustProfitFee, changeBooks, positionFields, quantityOf } from '@/shared/positions';
 import { pruneStocks } from '@/main/services/subscriptions';
@@ -42,6 +43,25 @@ export function updatePreferences(
       return;
   }
 }
+function prepareProfile(saved: Saved, positions: Saved['positions'], symbol: string) {
+  const original = positions.find(item => item.symbol === symbol);
+  const stock = saved.stocks.find(item => item.symbol === symbol);
+  const held = original && quantityOf(original) > 0;
+  const name = original?.name || stock?.name || sample.find(item => item.symbol === symbol)?.name || '';
+  const book = held ? { ...original, name } : original;
+  const stocks =
+    held && !stock
+      ? [...saved.stocks, { symbol, name, pinned: false }]
+      : saved.stocks.map(item => (held && item === stock && !item.name ? { ...item, name } : item));
+  const profile = {
+    ...saved,
+    stocks,
+    positions: positions.map(item => (item === original && book ? book : item)),
+  };
+  const removed = pruneStocks(profile);
+  return { profile, book, removed, added: held && !stock };
+}
+
 export function updatePortfolio(
   input: Extract<Command, { type: 'position' }>,
   mode: Mode,
@@ -51,30 +71,25 @@ export function updatePortfolio(
 ) {
   if (input.mode !== mode || typeof input.symbol !== 'string') throw new Error('请重新打开持仓页面。');
   const symbol = normalizeSymbol(input.symbol);
-  const positions = changeBooks(saved.positions, input, Date.now(), randomUUID(), quotes[symbol]);
-  const book = positions.find(item => item.symbol === symbol);
-  const stocks = saved.stocks.map(stock => ({ ...stock }));
-  const stock = stocks.find(item => item.symbol === symbol);
-  if (book && quantityOf(book)) {
-    book.name ||= stock?.name || sample.find(item => item.symbol === symbol)?.name || '';
-    if (!stock) stocks.push({ symbol, name: book.name, pinned: false });
-    else if (!stock.name) stock.name = book.name;
-  }
-  const before = saved;
+  const positions =
+    input.action === 'undo'
+      ? undoDeletion(mode, symbol, input.undoId, saved.positions)
+      : changeBooks(saved.positions, input, Date.now(), randomUUID(), quotes[symbol]);
+  const { profile, book, removed, added } = prepareProfile(saved, positions, symbol);
   const editId = input.action === 'record' ? input.editId : undefined;
-  const old = before.positions.find(b => b.symbol === symbol)?.trades.find(t => t.id === editId);
+  const old = saved.positions.find(b => b.symbol === symbol)?.trades.find(t => t.id === editId);
   const next = book?.trades.find(t => t.id === editId);
   const archived = old && profits[old.day];
   const corrected = archived && old && next ? adjustProfitFee(archived, symbol, old, next) : undefined;
 
-  const profile = { ...before, positions, stocks };
-  const removed = pruneStocks(profile);
+  let undo: ViewState['undo'];
   try {
-    transaction(() => {
+    undo = transaction(() => {
       if (corrected && corrected !== archived)
         writeSetting('profit-' + mode + '-' + corrected.day, corrected);
 
       writeSetting(mode, profile);
+      return saveUndo(input, saved.positions, profile.positions, symbol);
     });
     if (corrected) profits[corrected.day] = corrected;
   } catch {
@@ -85,10 +100,11 @@ export function updatePortfolio(
 
   return {
     profile,
+    undo,
     removed,
     recalculate:
       !feeOnly && (!old || old.day === chinaClock(Date.now()).date || old.quantity !== next?.quantity),
-    simulateSymbol: mode === 'demo' && book && !stock && quantityOf(book) ? symbol : undefined,
+    simulateSymbol: mode === 'demo' && added ? symbol : undefined,
   };
 }
 
@@ -100,6 +116,7 @@ export function handlePortfolio(
   if (input.type !== 'position') return updatePreferences(input, state.mode, state.saved);
   const update = updatePortfolio(input, state.mode, state.saved, state.quotes, profits);
   state.saved = update.profile;
+  state.undo = update.undo;
   market.forgetSymbols(update.removed);
   market.recordProfit(update.recalculate);
   if (update.simulateSymbol) market.simulate(update.simulateSymbol);

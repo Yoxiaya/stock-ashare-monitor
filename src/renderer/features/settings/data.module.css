@@ -1,0 +1,43 @@
+.page,
+.details,
+.actions {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.page {
+  font-size: 12px;
+  line-height: 1.55;
+}
+.page header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.page small {
+  font-size: 11px;
+  color: #acb9ca;
+  overflow-wrap: anywhere;
+}
+.page strong {
+  color: #f7b967;
+}
+.details {
+  border-radius: 6px;
+  background: #232831;
+  padding: 9px;
+  gap: 3px;
+}
+.details span {
+  float: right;
+  color: #bcd7fc;
+}
+.actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.actions button {
+  padding-inline: 3px;
+  font-size: 12px;
+}

@@ -2,7 +2,11 @@
 
 ## 应用与会话
 
-`main/bootstrap.ts` 在获取单实例锁后打开数据库、恢复授权、创建窗口与托盘。`main/application.ts` 创建行情状态、图表会话、行情会话、视图发布器和命令分发器，退出时释放定时器和电源监听。`main/state/market.ts` 管理当前模式和行情，`main/state/view.ts` 负责输出允许传给渲染进程的数据。
+`main/bootstrap.ts` 通过 `main/database/profile-directory.ts` 迁移旧业务目录，统一 userData 和 sessionData，在获取单实例锁后打开数据库、恢复授权、创建窗口与托盘。`main/application.ts` 创建行情状态、图表会话、行情会话、视图发布器和命令分发器，退出时释放定时器和电源监听。`main/state/market.ts` 管理当前模式和行情，`main/state/view.ts` 负责输出允许传给渲染进程的数据。
+
+## 业务数据保护
+
+`renderer/features/settings/DataManagement.tsx` 通过 `data` 命令请求操作。主进程 `ipc/data.ts` 持有文件选择与覆盖确认，渲染进程不能指定读写路径。`database/backup.ts` 只读取两个业务档案和盈亏快照，通过 `backup-schema.ts` 校验版本、字段、日期及持仓序列。保护副本校验成功后在同一事务中替换两套数据，提交后重载当前行情会话，跳过旧持仓归档。`database/undo.ts` 与持仓写入共用事务，按模式保留上次删除前的单只股票账本。`services/export-trades.ts` 生成当前模式的 Excel 流水。
 
 ## 工具页与交易试算
 

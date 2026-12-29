@@ -351,10 +351,12 @@ async function checkRoundTrip({ query, waitFor, menu, fill, checkPriceLayout }) 
 async function loadPortfolio(win, layout) {
   win.webContents.setBackgroundThrottling(false);
   await win.loadFile(join(__dirname, 'portfolio.html'));
-  const read = file => readFileSync(join(__dirname, '../../dist', file), 'utf8');
+  const read = file =>
+    readFileSync(join(process.env.TEST_RENDERER_DIR || join(__dirname, '../../dist'), file), 'utf8');
   await win.webContents.insertCSS(read('renderer.css'));
   await win.webContents.executeJavaScript(
     `window.desktop={onState:callback=>{window.publishState=callback;return ()=>{}},run:async command=>{
+      if(command.type==='data')return {dataStatus:{path:'C:/Users/example/AppData/Roaming/测试/monitor.sqlite',bytes:16384,automaticAt:Date.now()}};
       if(command.type==='position') window.lastTrade=command;
       return {};
     },getState:async()=>(${JSON.stringify({ ...demoState(), layout })})};void 0`,
@@ -362,6 +364,27 @@ async function loadPortfolio(win, layout) {
   await win.webContents.executeJavaScript(read('renderer.js') + '\n;void 0');
 }
 
+async function checkDataLayout() {
+  async function waitFor(selector) {
+    const deadline = performance.now() + 3000;
+    while (!document.querySelector(selector)) {
+      if (performance.now() > deadline) throw Error('未找到数据管理控件 ' + selector);
+      await new Promise(resolve => setTimeout(resolve, 30));
+    }
+    return document.querySelector(selector);
+  }
+  (await waitFor('#settings')).click();
+  (await waitFor('#data-management')).click();
+  const panel = await waitFor('[aria-label="数据管理"]');
+  await waitFor('[aria-label="数据管理"] small');
+  if (panel.scrollWidth > panel.clientWidth + 1) throw Error('数据管理横向溢出');
+  for (const button of panel.querySelectorAll('button')) {
+    if (button.scrollWidth > button.clientWidth + 1) throw Error('按钮被截断 ' + button.innerText);
+  }
+  panel.querySelector('header button').click();
+  (await waitFor('.ant-modal-close')).click();
+  await new Promise(resolve => setTimeout(resolve, 350));
+}
 async function checkPortfolioDialog(win) {
   win.setSize(280, 480);
   await loadPortfolio(win, 'compact');
@@ -373,6 +396,7 @@ async function checkPortfolioDialog(win) {
   ]) {
     win.setSize(width, height);
     await loadPortfolio(win, layout);
+    await win.webContents.executeJavaScript('(' + checkDataLayout.toString() + ')()');
     await win.webContents.executeJavaScript(
       `(${checkTradeActions.toString()})(${checkRoundTrip.toString()},${checkCalculator.toString()},${checkLedger.toString()},${checkCostPlan.toString()},${checkBuyEntry.toString()},${checkPriceLayout.toString()})`,
     );

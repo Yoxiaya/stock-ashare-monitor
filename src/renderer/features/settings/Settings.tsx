@@ -1,22 +1,33 @@
 import { useState } from 'react';
+import { DataManagement } from './DataManagement';
 import { Button } from 'antd';
 import { type Command, type ViewState } from '@/shared/domain';
 import { act, show } from '@/renderer/store/store';
 import { PermissionPanel } from '@/renderer/features/settings/permissions';
 import ui from '@/renderer/app/shell.module.css';
 export function Settings({ state }: { state: ViewState }) {
+  const [managing, setManaging] = useState(false);
   const [diagnosing, setDiagnosing] = useState(false);
   return (
     <>
-      <div className={ui.dialogPage} hidden={diagnosing}>
-        <SettingsHome state={state} diagnose={() => setDiagnosing(true)} />
+      <div className={ui.dialogPage} hidden={diagnosing || managing}>
+        <SettingsHome manage={() => setManaging(true)} state={state} diagnose={() => setDiagnosing(true)} />
       </div>
+      {managing && <DataManagement state={state} back={() => setManaging(false)} />}
       {diagnosing && <PermissionPanel state={state} back={() => setDiagnosing(false)} />}
     </>
   );
 }
 
-function SettingsHome({ state, diagnose }: { state: ViewState; diagnose: () => void }) {
+function SettingsHome({
+  state,
+  diagnose,
+  manage,
+}: {
+  state: ViewState;
+  diagnose: () => void;
+  manage: () => void;
+}) {
   const send = (command: Command, notice?: string) => {
     show(null);
     void act(command, notice);
@@ -45,6 +56,13 @@ function SettingsHome({ state, diagnose }: { state: ViewState; diagnose: () => v
           </Button>
         </div>
       )}
+      <div>
+        数据管理
+        <Button id="data-management" onClick={manage}>
+          备份与恢复
+        </Button>
+      </div>
+      {state.backupWarning && <p role="alert">{state.backupWarning}</p>}
       <div>
         行情权限诊断
         <Button id="quote-diagnostics" onClick={diagnose}>

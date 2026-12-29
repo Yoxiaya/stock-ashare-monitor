@@ -31,7 +31,7 @@ export async function storeCredentials(value: Credentials) {
 }
 export async function restoreAuthorization() {
   if (process.platform === 'win32') {
-    grantStore = new WindowsGrantStore(join(app.getPath('appData'), 'A股盯盘', 'futu-authorization.dpapi'));
+    grantStore = new WindowsGrantStore(join(app.getPath('userData'), 'futu-authorization.dpapi'));
   }
 
   try {

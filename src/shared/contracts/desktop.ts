@@ -12,7 +12,22 @@ import type {
 } from '@/shared/domain/detail';
 import type { Mode, Quote, Connection, WindowLayout } from '@/shared/domain/market';
 import type { Stock, Group, SortSettings, WatchSort, SortMode } from '@/shared/domain/watchlist';
+export interface UndoInfo {
+  id: string;
+  symbol: string;
+  count: number;
+}
+export type DataAction = 'status' | 'backup' | 'restore' | 'export' | 'folder';
+export interface DataStatus {
+  path: string;
+  bytes: number;
+  automaticAt?: number;
+  manualAt?: number;
+  warning?: string;
+}
 export interface ViewState {
+  undo?: UndoInfo;
+  backupWarning?: string;
   positions: PositionBook[];
   positionPrefs: PositionPrefs;
   hidePositions: boolean;
@@ -70,6 +85,7 @@ export interface QuoteDiagnostics {
 }
 
 export type Command =
+  | { type: 'data'; action: DataAction; mode: Mode }
   | PositionCommand
   | { type: 'position-prefs'; mode: Mode; prefs: PositionPrefs }
   | { type: 'position-privacy'; mode: Mode; hidden: boolean }
@@ -109,6 +125,8 @@ export type Command =
 
 // run 的返回值除了错误提示外，可按需返回图表用的批量数据（分时、日 K），避免 ViewState 反复携带整份历史。
 export interface CommandResult {
+  dataStatus?: DataStatus;
+  notice?: string;
   diagnostics?: QuoteDiagnostics;
   error?: string;
   intraday?: IntradaySeries | null;

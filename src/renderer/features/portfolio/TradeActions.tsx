@@ -30,7 +30,7 @@ export function TradeActions({ mode, busy, setBusy, edit, book, trade, preview }
     });
     setBusy(false);
     if (message) return setError(message);
-    notify('已删除该笔流水');
+    notify('已删除，可在数据管理撤销');
   }
   function cancel() {
     setError('');

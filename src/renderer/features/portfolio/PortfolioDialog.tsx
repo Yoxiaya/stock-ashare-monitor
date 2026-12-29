@@ -102,6 +102,7 @@ function PortfolioLists({ state, portfolio, actions, busy, setBusy }: PageProps)
       {history && (
         <div className={ui.dialogPage} hidden={!!editor}>
           <TradeHistory
+            undo={state.undo}
             mode={state.mode}
             busy={busy}
             setBusy={setBusy}

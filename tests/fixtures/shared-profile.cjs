@@ -8,7 +8,8 @@ app.setPath('appData', root);
 app.once('browser-window-created', (_, win) => {
   win.webContents.once('did-finish-load', async () => {
     try {
-      assert.equal(app.getPath('userData'), join(root, 'A股盯盘'));
+      assert.equal(app.getPath('userData'), join(root, '随笺'));
+      assert.equal(app.getPath('sessionData'), join(root, '随笺'));
       const run = code => win.webContents.executeJavaScript(code);
       const state = await run('window.desktop.getState()');
       assert.equal(state.mode, 'demo');
@@ -23,7 +24,7 @@ app.once('browser-window-created', (_, win) => {
       if (step === 'verify') {
         // 强制持仓写入失败，验证保存失败不会改变内存持仓或磁盘自选。
         const { DatabaseSync } = require('node:sqlite');
-        const db = new DatabaseSync(join(root, 'A股盯盘', 'monitor.sqlite'));
+        const db = new DatabaseSync(join(root, '随笺', 'monitor.sqlite'));
         try {
           const readProfile = () => db.prepare("SELECT value FROM settings WHERE key = 'demo'").get().value;
           const before = readProfile();
@@ -45,6 +46,7 @@ app.once('browser-window-created', (_, win) => {
           db.exec('DROP TRIGGER fail_save');
           assert.ok(!(await submit())?.error);
           assert.equal(JSON.parse(readProfile()).positions[0].trades[0].quantity, 100);
+          await require('./data-management.cjs').checkDataManagement(root, run, db);
         } finally {
           db.close();
         }

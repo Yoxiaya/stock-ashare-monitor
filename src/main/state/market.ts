@@ -5,6 +5,8 @@ import { type Saved, empty } from '@/main/database/profile';
 export class MarketState {
   mode: Mode = 'demo';
   saved: Saved = structuredClone(empty);
+  undo: ViewState['undo'];
+  backupWarning?: string;
   authorizing = false;
   connection: Connection = { phase: 'idle', message: '尚未连接富途' };
   quotes: Record<string, Quote> = {};

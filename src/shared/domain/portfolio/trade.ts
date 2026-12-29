@@ -15,7 +15,7 @@ export function canChangeEntry(book: PositionBook, id: string) {
   );
 }
 
-function validate(trades: Trade[]) {
+export function validateTrades(trades: Trade[]) {
   let quantity = 0;
   for (const trade of trades) {
     if (!['opening', 'buy', 'sell'].includes(trade.kind)) throw new Error('交易类型无效。');
@@ -79,7 +79,7 @@ function removeTrade(books: PositionBook[], book: PositionBook | undefined, trad
   if (trades.length !== book.trades.length - 1) throw new Error('流水已变化，请重新打开。');
   if (!trades.length) return books.filter(item => item !== book);
   // 删除买入或清仓记录可能使后续卖出超量，或使下一轮期初持仓失效。
-  validate(trades);
+  validateTrades(trades);
   return books.map(item => (item === book ? { ...book, trades } : item));
 }
 
@@ -124,7 +124,7 @@ export function changeBooks(
   }
   // 只在当前持仓周期内重排，补费不能跨过清仓后的期初记录。
   if (cmd.executionTime && kind !== 'opening') trades = orderDay(trades, cmd.editId ?? id);
-  validate(trades);
+  validateTrades(trades);
   const next = { symbol, name: cmd.name.trim().slice(0, 40) || book?.name || '', trades };
   return book ? books.map(b => (b === book ? next : b)) : [...books, next];
 }
