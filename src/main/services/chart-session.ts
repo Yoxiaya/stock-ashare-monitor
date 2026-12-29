@@ -1,6 +1,6 @@
 import { chinaClock } from '@/shared/domain';
 import type { ChartTick, Quote } from '@/shared/domain';
-import { FormingTracker } from '@/shared/kline';
+import { FormingTracker, isChartPeriod, type ChartPeriod } from '@/shared/kline';
 import { defaultChartPrefs, normalizeChartPrefs } from '@/shared/chart-prefs';
 import type { ChartPrefs } from '@/shared/chart-prefs';
 import { DetailService } from '@/main/providers/futu/detail';
@@ -9,7 +9,18 @@ import { readSetting, writeSetting } from '@/main/database/settings';
 import { detailRequest } from '@/main/services/market-client';
 import type { MarketState } from '@/main/state/market';
 
+function loadPeriods(mode: MarketState['mode']): Record<string, ChartPeriod> {
+  const saved = readSetting<unknown>('chart-periods-' + mode, {});
+  if (!saved || typeof saved !== 'object') return {};
+  return Object.fromEntries(
+    Object.entries(saved).filter(
+      (entry): entry is [string, ChartPeriod] => /^(SH|SZ)\.\d{6}$/.test(entry[0]) && isChartPeriod(entry[1]),
+    ),
+  );
+}
+
 export function createChartSession(state: MarketState, publish: () => void) {
+  let symbolPeriods = loadPeriods(state.mode);
   let chartPrefs: ChartPrefs = normalizeChartPrefs(readSetting('chart-prefs', defaultChartPrefs));
   let chartTick: ChartTick | null = null;
   let chartTickSeq = 0;
@@ -81,6 +92,7 @@ export function createChartSession(state: MarketState, publish: () => void) {
   }
   function reset(reload = true) {
     // 详情与K线缓存按授权会话隔离，重新授权后旧缓存全部作废。
+    symbolPeriods = loadPeriods(state.mode);
     detailService.reset();
     klines.reset();
     formingBySymbol.clear();
@@ -92,13 +104,23 @@ export function createChartSession(state: MarketState, publish: () => void) {
     klines.setViewing(null);
     chartTick = null;
   }
-  function setPreferences(patch: Record<string, unknown>) {
+  function setSymbolPeriod(symbol: string, period: ChartPeriod) {
+    const next = { ...symbolPeriods, [symbol]: period };
+    writeSetting('chart-periods-' + state.mode, next);
+    symbolPeriods = next;
+    if (klines.viewingQuery?.symbol === symbol && klines.viewingQuery.period !== period) stopViewing();
+  }
+  function setPreferences(patch: Record<string, unknown>, compact: boolean) {
     const nextPrefs = normalizeChartPrefs({ ...chartPrefs, ...patch });
-    if (nextPrefs.period !== chartPrefs.period || nextPrefs.adjustment !== chartPrefs.adjustment) {
+    writeSetting('chart-prefs', nextPrefs);
+    const viewing = klines.viewingQuery;
+    if (
+      (nextPrefs.period !== chartPrefs.period && viewing && (compact || !symbolPeriods[viewing.symbol])) ||
+      nextPrefs.adjustment !== chartPrefs.adjustment
+    ) {
       stopViewing();
     }
     chartPrefs = nextPrefs;
-    writeSetting('chart-prefs', chartPrefs);
   }
   function forget(symbol: string) {
     formingBySymbol.delete(symbol);
@@ -111,6 +133,10 @@ export function createChartSession(state: MarketState, publish: () => void) {
     reset,
     stopViewing,
     setPreferences,
+    setSymbolPeriod,
+    get symbolPeriods() {
+      return symbolPeriods;
+    },
     forget,
     get chartPrefs() {
       return chartPrefs;

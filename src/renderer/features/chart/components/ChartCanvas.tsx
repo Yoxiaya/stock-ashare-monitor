@@ -1,25 +1,32 @@
+import { RangeMeasure, type MeasureProps } from './RangeMeasure';
+import { TradeTooltip } from './TradeTooltip';
 import { ChartTooltip } from './ChartTooltip';
 import { BarLegend } from './ChartLegend';
 
-import type { ChartInstance } from '@/renderer/features/chart/hooks/useChartInstance';
 import type { ChartReadout } from '@/renderer/features/chart/utils/readout';
-import type { ChartPeriod } from '@/shared/kline';
-interface CanvasProps {
-  instance: ChartInstance;
+
+interface CanvasProps extends MeasureProps {
   data: ChartReadout;
-  period: ChartPeriod;
+
   symbol: string;
   showBar: boolean;
   crosshair: boolean;
 }
-export function ChartCanvas({ instance, data, period, symbol, showBar, crosshair }: CanvasProps) {
-  const { hover, menu, containerRef, controllerRef } = instance;
+export function ChartCanvas(props: CanvasProps) {
+  const { instance, data, period, symbol, showBar, crosshair, measure } = props;
+  const { menu, containerRef, controllerRef } = instance;
+  const hover = measure.active ? null : instance.hover;
   return (
     <div className="chart-plot">
       {showBar && <BarLegend data={data} period={period} symbol={symbol} />}
       <div className="chart-frame">
-        {crosshair && hover && !menu && (
-          <ChartTooltip data={data} period={period} symbol={symbol} hover={hover} />
+        {measure.active && <RangeMeasure {...props} />}
+        {hover && !menu && data.markerDetail ? (
+          <TradeTooltip detail={data.markerDetail} hover={hover} />
+        ) : (
+          crosshair &&
+          hover &&
+          !menu && <ChartTooltip data={data} period={period} symbol={symbol} hover={hover} />
         )}
         <div
           className="chart-panes"

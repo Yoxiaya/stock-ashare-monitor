@@ -4,7 +4,7 @@ import type {
   ISeriesPrimitive,
   SeriesAttachedParameter,
 } from 'lightweight-charts';
-import type { TradeMarker } from '@/renderer/features/chart/types';
+import type { MarkerHit, TradeMarker } from '@/renderer/features/chart/types';
 import { palette } from './theme';
 
 const LABEL_SIZE = 14;
@@ -28,6 +28,16 @@ function drawLabel(context: CanvasRenderingContext2D, letter: string, color: str
   context.fillText(letter, x, y);
 }
 
+function markerLabels(marker: TradeMarker, label: Position): (Position & MarkerHit)[] {
+  const buy = { ...label, time: marker.time, side: 'buy' as const };
+  const sell = {
+    ...label,
+    time: marker.time,
+    side: 'sell' as const,
+    y: label.y - (marker.hasBuy ? LABEL_SIZE : 0),
+  };
+  return [...(marker.hasBuy ? [buy] : []), ...(marker.hasSell ? [sell] : [])];
+}
 function drawTrade(context: CanvasRenderingContext2D, marker: TradeMarker, point: Position, label: Position) {
   const color = marker.hasBuy ? palette.buy : palette.sell;
   context.strokeStyle = color;
@@ -41,9 +51,10 @@ function drawTrade(context: CanvasRenderingContext2D, marker: TradeMarker, point
   context.beginPath();
   context.arc(point.x, point.y, DOT_RADIUS, 0, Math.PI * 2);
   context.fill();
-  if (marker.hasBuy) drawLabel(context, 'B', palette.buy, label.x, label.y);
-  if (marker.hasSell)
-    drawLabel(context, 'S', palette.sell, label.x, label.y - (marker.hasBuy ? LABEL_SIZE : 0));
+  const labels = markerLabels(marker, label);
+  for (const item of labels)
+    drawLabel(context, item.side === 'buy' ? 'B' : 'S', palette[item.side], item.x, item.y);
+  return labels;
 }
 
 // 拐点两侧可能比成交点高很多，按标签覆盖的横向范围检查相邻走势。
@@ -70,6 +81,13 @@ function labelPosition(source: SeriesAttachedParameter, marker: TradeMarker, poi
 
 export class TradeMarkerLayer implements ISeriesPrimitive, IPrimitivePaneRenderer {
   private source?: SeriesAttachedParameter;
+  private labels: (Position & MarkerHit)[] = [];
+  labelAt(point: Position): MarkerHit | undefined {
+    // 后绘制的标签在上层，边缘处标签横坐标可能与原始成交点不同。
+    return this.labels.findLast(
+      label => Math.abs(label.x - point.x) <= RADIUS && Math.abs(label.y - point.y) <= RADIUS,
+    );
+  }
   private readonly views: IPrimitivePaneView[] = [{ zOrder: () => 'top', renderer: () => this }];
   markers: TradeMarker[] = [];
 
@@ -77,12 +95,14 @@ export class TradeMarkerLayer implements ISeriesPrimitive, IPrimitivePaneRendere
     this.source = source;
   }
   detached() {
+    this.labels = [];
     this.source = undefined;
   }
   paneViews() {
     return this.views;
   }
   setMarkers(markers: TradeMarker[]) {
+    if (!markers.length) this.labels = [];
     this.markers = markers;
     this.source?.requestUpdate();
   }
@@ -112,14 +132,15 @@ export class TradeMarkerLayer implements ISeriesPrimitive, IPrimitivePaneRendere
       context.textAlign = 'center';
       context.textBaseline = 'middle';
       context.lineWidth = 1;
-      for (const marker of this.markers) {
+      this.labels = this.markers.flatMap<Position & MarkerHit>(marker => {
         const x = source.chart.timeScale().logicalToCoordinate(marker.index);
-        if (x == null || x < 0 || x > mediaSize.width) continue;
+        if (x == null || x < 0 || x > mediaSize.width) return [];
         const y = source.series.priceToCoordinate(marker.price);
-        if (y == null) continue;
+        if (y == null) return [];
         const point = { x, y };
-        drawTrade(context, marker, point, labelPosition(source, marker, point, mediaSize.width));
-      }
+        const label = labelPosition(source, marker, point, mediaSize.width);
+        return drawTrade(context, marker, point, label);
+      });
       context.restore();
     });
   }

@@ -1,3 +1,4 @@
+import { layout } from '@/main/window/layout';
 import { pruneStocks } from '@/main/services/subscriptions';
 import { BrowserWindow } from 'electron';
 import type { Command, ViewState } from '@/shared/domain';
@@ -39,10 +40,16 @@ export function createDispatcher(context: CommandContext) {
       case 'detail-refresh':
       case 'detail-chart':
       case 'kline-data':
+      case 'chart-period':
       case 'chart-prefs':
         return handleDetails(input, state, charts, visible, publish);
       case 'exit-chart':
-      case 'window-layout':
+      case 'window-layout': {
+        const previous = layout;
+        handleWindow(input, getWindow(), snapshot);
+        if (previous !== layout) charts.stopViewing();
+        return;
+      }
       case 'close-window':
       case 'notification-shortcut':
         return handleWindow(input, getWindow(), snapshot);

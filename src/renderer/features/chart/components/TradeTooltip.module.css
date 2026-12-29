@@ -1,0 +1,18 @@
+.card[role='tooltip'] {
+  --bubble-width: min(172px, 68%);
+  line-height: 18px;
+  font-size: 11px;
+}
+.card span {
+  gap: 4px;
+}
+.card b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pair {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid #465166;
+  font-size: 10px;
+}

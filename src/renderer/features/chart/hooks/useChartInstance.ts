@@ -69,7 +69,8 @@ function resolveHover(
   const pane = instance.chart.panes()[paneIndex]?.getHTMLElement();
   const paneTop = pane ? pane.getBoundingClientRect().top - container.getBoundingClientRect().top : 0;
   const y = paneTop + params.point.y;
-  return { time: params.time, x, y, left: x > frame.clientWidth / 2, paneIndex };
+  const marker = paneIndex === 0 ? instance.series.tradeLayer.labelAt(params.point) : undefined;
+  return { marker, time: params.time, x, y, left: x > frame.clientWidth / 2, paneIndex };
 }
 
 function resolveContext(info: ContextTarget, instance: ChartController) {

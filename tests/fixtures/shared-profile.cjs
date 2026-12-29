@@ -21,6 +21,19 @@ app.once('browser-window-created', (_, win) => {
         const result = await run('window.desktop.run(' + JSON.stringify(cmd) + ')');
         assert.ok(!result?.error);
       }
+      const periodCommand = period =>
+        run(
+          'window.desktop.run(' +
+            JSON.stringify({ type: 'chart-period', symbol: '510300', mode: 'demo', period }) +
+            ')',
+        );
+      if (step === 'normal') {
+        assert.ok(!(await periodCommand('1w'))?.error);
+        assert.ok((await periodCommand('bad')).error);
+      } else {
+        assert.equal(state.symbolPeriods['SH.510300'], '1w');
+        assert.equal(state.symbolPeriods['SZ.159915'], undefined);
+      }
       if (step === 'verify') {
         // 强制持仓写入失败，验证保存失败不会改变内存持仓或磁盘自选。
         const { DatabaseSync } = require('node:sqlite');

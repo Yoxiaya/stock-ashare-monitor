@@ -20,8 +20,8 @@ export function useChartMarkers(
       const bucket = buckets.get(time);
       if (!bucket) return [];
       const price = period === 'intraday' ? points[index].p : bars[index].high;
-      return [{ index: index as Logical, price, hasBuy: !!bucket.buy, hasSell: !!bucket.sell }];
+      return [{ time, index: index as Logical, price, hasBuy: !!bucket.buy, hasSell: !!bucket.sell }];
     });
-    return { buckets, markers };
+    return { buckets, markers, times };
   }, [period, bars, points, trades]);
 }

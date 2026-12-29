@@ -1,7 +1,7 @@
 import type { ChartHover } from '@/renderer/features/chart/types';
 import { priceDigits } from '@/shared/domain';
 import type { ChartPeriod } from '@/shared/kline';
-import { amount, minuteClock, percent } from '@/renderer/format';
+import { holdingPrice, amount, minuteClock, percent } from '@/renderer/format';
 import type { ChartReadout } from '@/renderer/features/chart/utils/readout';
 import { timeText } from '@/renderer/features/chart/utils/time';
 interface ReadoutProps {
@@ -13,10 +13,14 @@ const BASE_HEIGHT = 66;
 const ROW_HEIGHT = 18;
 const POINTER_GAP = 10;
 
-function tooltipStyle({ x, y, left }: ChartHover, data: ChartReadout) {
+function tooltipStyle(hover: ChartHover, data: ChartReadout) {
   const tradeRows = Number(!!data.bucket?.buy) + Number(!!data.bucket?.sell);
-  const additionalRows = tradeRows + data.hoveredIndicators.length;
+  const costRows = data.costChange ? 1 + Number(data.costChange.pct != null) : 0;
+  const additionalRows = tradeRows + data.hoveredIndicators.length + costRows;
   const height = BASE_HEIGHT + additionalRows * ROW_HEIGHT;
+  return bubblePosition(hover, height);
+}
+export function bubblePosition({ x, y, left }: ChartHover, height: number) {
   return {
     left: left ? undefined : 'min(' + (x + POINTER_GAP) + 'px, 100% - var(--bubble-width))',
     right: left ? 'min(100% - ' + (x - POINTER_GAP) + 'px, 100% - var(--bubble-width))' : undefined,
@@ -24,13 +28,36 @@ function tooltipStyle({ x, y, left }: ChartHover, data: ChartReadout) {
   };
 }
 
+function CostDetails({ change }: { change: ChartReadout['costChange'] }) {
+  if (!change) return null;
+  return (
+    <>
+      <span>
+        距成本
+        <b>
+          {change.delta > 0 ? '+' : ''}
+          {holdingPrice(change.delta)}
+        </b>
+      </span>
+      {change.pct != null && (
+        <span>
+          成本收益<b>{percent(change.pct)}</b>
+        </span>
+      )}
+    </>
+  );
+}
 export function ChartTooltip({ data, period, symbol, hover }: ReadoutProps & { hover: ChartHover }) {
   const { currentBar, currentPoint, currentChange, changeColor, bucket, hoverPrice } = data;
   const digits = priceDigits(symbol);
   if (hoverPrice == null) return null;
   return (
     <div
-      className={bucket || data.hoveredIndicators.length ? 'chart-readout with-details' : 'chart-readout'}
+      className={
+        data.costChange || bucket || data.hoveredIndicators.length
+          ? 'chart-readout with-details'
+          : 'chart-readout'
+      }
       role="tooltip"
       style={tooltipStyle(hover, data)}
     >
@@ -45,6 +72,7 @@ export function ChartTooltip({ data, period, symbol, hover }: ReadoutProps & { h
         {period === 'intraday' || period === '1d' ? '涨跌幅' : '较前柱'}
         <b style={{ color: changeColor }}>{percent(currentChange?.pct ?? null)}</b>
       </span>
+      <CostDetails change={data.costChange} />
       {data.hoveredIndicators.map(item => (
         <span key={item.label}>
           {item.label === 'VOL' ? '成交量' : item.label}

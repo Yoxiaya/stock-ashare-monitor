@@ -1,4 +1,5 @@
 import type { LinePoints, ChartSeries, ChartHover } from '@/renderer/features/chart/types';
+import { compareCost } from './cost';
 import { chartChange } from '@/shared/kline';
 import type { ChartPrefs } from '@/shared/chart-prefs';
 import { sharesText } from '@/renderer/format';
@@ -21,6 +22,8 @@ export function selectReadout(
   const currentBar = bars[barIndex];
   const currentPoint =
     selectedTime == null ? null : points.find(point => pointTime(point.t) === selectedTime);
+  const marker = hover?.marker;
+  const markerDetail = marker ? buckets.get(marker.time)?.[marker.side] : undefined;
   const bucket = buckets.get(currentPoint?.t ?? currentBar?.time ?? -1);
   const hoverPrice = currentBar?.close ?? currentPoint?.p;
   const base = currentBar
@@ -42,7 +45,9 @@ export function selectReadout(
     currentBar,
     currentPoint,
     bucket,
+    markerDetail,
     hoverPrice,
+    costChange: compareCost(series.cost, hoverPrice),
     currentChange,
     changeColor,
     legendOverlay,

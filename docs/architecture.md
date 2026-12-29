@@ -30,6 +30,8 @@
 
 ### 图表数据流
 
+大窗个股周期由主进程 `chart-session.ts` 分行情模式保存在 SQLite。渲染层 `hooks/useChartViewport.ts` 维护本机视口，`utils/viewport.ts` 区分跟随最新和历史时间锚点。`components/RangeMeasure.tsx` 通过主图逻辑坐标定位分时点或 K 线，测量结果仅在当前图表有效。小窗沿用默认周期，不使用个股视口。
+
 图表入口为 `src/renderer/features/chart/ChartWorkspace.tsx`，跨层共享类型在 `types.ts`。目录内使用相对导入，跨目录从 `@/` 引用。
 
 | 目录 | 主要职责 |

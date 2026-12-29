@@ -14,9 +14,9 @@ export function useChartRender(
   symbol: string,
   reference: number | null,
   currentPrice: number | null,
-  restoreViewport: (controller: ChartController, lastIndex: number) => void,
+  restoreViewport: (controller: ChartController, times: number[]) => void,
 ) {
-  const { points, bars, overlayLines, subLines, markers } = series;
+  const { times, cost, points, bars, overlayLines, subLines, markers } = series;
   const { period } = prefs;
   const digits = priceDigits(symbol);
   useEffect(() => {
@@ -27,9 +27,12 @@ export function useChartRender(
     controller.setOverlays(overlayLines);
     controller.setSubs(subLines);
 
-    restoreViewport(controller, bars.length - 1);
-  }, [controllerRef, period, points, reference, prefs, bars, overlayLines, subLines, restoreViewport]);
+    restoreViewport(controller, times);
+  }, [controllerRef, period, points, reference, prefs, bars, overlayLines, subLines, times, restoreViewport]);
 
+  useEffect(() => {
+    controllerRef.current?.series.costLine.setPrice(cost);
+  }, [controllerRef, cost]);
   useEffect(() => {
     controllerRef.current?.series.setTradeMarkers(markers);
   }, [controllerRef, markers]);

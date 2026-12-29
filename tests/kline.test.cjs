@@ -27,6 +27,17 @@ const {
 const { parseKlineBars, KlineService } = require('../dist/klines.js');
 const { demoDaily, demoKlinePage, demoMinutes } = require('../dist/demo-kline.js');
 const { normalizeChartPrefs } = require('../dist/chart-prefs.js');
+test('旧图表配置默认显示持仓成本和买卖标记，两项可以独立关闭', () => {
+  const old = normalizeChartPrefs({ priceLine: false });
+  assert.equal(old.costLine, true);
+  assert.equal(old.tradeMarkers, true);
+  const noCost = normalizeChartPrefs({ ...old, costLine: false });
+  assert.equal(noCost.costLine, false);
+  assert.equal(noCost.tradeMarkers, true);
+  const noTrades = normalizeChartPrefs({ tradeMarkers: false, costLine: 'invalid' });
+  assert.equal(noTrades.tradeMarkers, false);
+  assert.equal(noTrades.costLine, true);
+});
 
 const sh = isoUtc => Date.parse(isoUtc);
 const day = '2026-12-16'; // 周三（上海）

@@ -19,6 +19,7 @@ export const palette = {
   down: '#46C98B',
   flat: '#8A94A6',
   alert: '#F5B942',
+  cost: '#C4A7FF',
   hline: '#8A94A6',
   lineColors: ['#F6C26B', '#8DBBFF', '#C792EA', '#62D6AA', '#FF9E80', '#7FD3F2', '#E6A8FF'],
 };

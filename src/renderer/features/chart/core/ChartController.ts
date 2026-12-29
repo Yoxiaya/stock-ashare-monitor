@@ -34,7 +34,9 @@ export class ChartController {
     this.indicators = new IndicatorManager(this.chart);
     this.series = new SeriesManager(this.chart, prefs, digits, this.indicators);
     this.chart.subscribeCrosshairMove(params =>
-      this.hooks.onLegend(this.disposed || !this.prefs.crosshair || !params.point ? null : params),
+      this.hooks.onLegend(
+        this.disposed || (!this.prefs.crosshair && !this.prefs.tradeMarkers) || !params.point ? null : params,
+      ),
     );
     this.chart.timeScale().subscribeVisibleLogicalRangeChange((range: LogicalRange | null) => {
       if (this.disposed) return;

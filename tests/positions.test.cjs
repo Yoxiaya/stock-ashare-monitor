@@ -6,6 +6,7 @@ const {
   roundTrips,
   adjustProfitFee,
   tradeBuckets,
+  pairedNet,
   dailyProfit,
   changeBooks,
   positionValue,
@@ -287,7 +288,29 @@ test('同日做 T 按先后配对，允许先卖再买，费用按匹配数量�
 test('图表同日买卖均保留，不标记期初库存或错配到相邻日期', () => {
   const book = trade(trade(trade([], 'opening', 200, 5), 'buy', 100, 10), 'sell', 50, 12)[0];
   const start = Date.parse(today + 'T00:00:00+08:00');
-  const both = { buy: { quantity: 100, cash: 1000 }, sell: { quantity: 50, cash: 600 } };
+  const [, buy, sell] = book.trades;
+  const common = { count: 1, fee: 0, pending: false, estimated: false };
+  const pair = { quantity: 50, gross: 100, fees: 0, estimated: false };
+  const both = {
+    buy: {
+      ...common,
+      first: buy,
+      last: buy,
+      quantity: 100,
+      cash: 1000,
+      averageAfter: 2000 / 300,
+      pair: { ...pair, cash: 600 },
+    },
+    sell: {
+      ...common,
+      first: sell,
+      last: sell,
+      quantity: 50,
+      cash: 600,
+      averageAfter: 1400 / 250,
+      pair: { ...pair, cash: 500 },
+    },
+  };
   assert.deepEqual(tradeBuckets(book.trades, '1d', [start]).get(start), both);
   assert.deepEqual(tradeBuckets(book.trades, '5m', [at]).get(at), both);
   assert.deepEqual(tradeBuckets(book.trades, 'intraday', [at - 1000]).get(at - 1000), both);
@@ -325,4 +348,33 @@ test('跨日减仓将卖出净额摊入余仓，最后每股成本为 10.777', (
   assert.equal(result.quantity, 200);
   assert.equal(result.average.toFixed(4), '10.7771');
   assert.equal(result.average.toFixed(3), '10.777');
+});
+
+test('标记按完整账本计算成交后的成本，反 T 部分配对按数量分摊双边费用', () => {
+  const book = trade(trade(trade([], 'opening', 300, 10), 'sell', 200, 12, 6), 'buy', 100, 11, 5)[0];
+  const trades = book.trades.map((row, index) => ({ ...row, at: at + index * 60000 }));
+  const sell = tradeBuckets(trades, 'intraday', [at + 60000]).get(at + 60000).sell;
+  assert.equal(sell.averageAfter, 6.06);
+  assert.equal(sell.pair.quantity, 100);
+  assert.equal(pairedNet(sell.pair), 92);
+  const buy = tradeBuckets(trades, 'intraday', [at + 120000]).get(at + 120000).buy;
+  assert.equal(buy.averageAfter, 1711 / 200);
+  assert.equal(pairedNet(buy.pair), 92);
+  assert.equal(buy.pair.cash, 1200);
+});
+test('多笔合并标记、费用待补、清仓后重新建仓和配对反转', () => {
+  const opening = trade([], 'opening', 100, 10);
+  const a = trade(trade(opening, 'buy', 100, 9, 5), 'sell', 200, 11, 6);
+  const b = trade(trade(a, 'buy', 50, 10, 0), 'buy', 50, 10, 5)[0];
+  const trades = b.trades.map((row, index) => (index === 3 ? { ...row, feePending: true } : row));
+  const { buy, sell } = tradeBuckets(trades, '5m', [at]).get(at);
+  assert.equal(buy.count, 3);
+  assert.equal(buy.pending, true);
+  assert.equal(buy.cash, 1900);
+  assert.equal(buy.averageAfter, 10.05);
+  assert.equal(sell.averageAfter, null);
+  assert.equal(sell.pair.estimated, true);
+  assert.equal(buy.pair.quantity, 200);
+  assert.equal(pairedNet(sell.pair), 284);
+  assert.equal(pairedNet(buy.pair), roundTrips({ ...b, trades }).get(today).net);
 });

@@ -23,6 +23,8 @@ const DISPLAY_OPTIONS = [
   ['crosshair', '十字光标'],
   ['priceLine', '最新价线'],
   ['prevCloseLine', '昨收参考线'],
+  ['costLine', '持仓成本线'],
+  ['tradeMarkers', '交易买卖标记'],
   ['highLowMarks', '可视区高低点'],
   ['formingBar', '形成中K线'],
 ] as const;

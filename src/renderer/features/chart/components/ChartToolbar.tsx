@@ -1,3 +1,4 @@
+import type { Mode } from '@/shared/domain';
 import { Minimize2, Settings2 } from 'lucide-react';
 import { isMinutePeriod, periodLabel } from '@/shared/kline';
 import type { Adjustment, ChartPeriod } from '@/shared/kline';
@@ -22,13 +23,20 @@ function ExpandedActions({ refresh }: { refresh: () => void }) {
   );
 }
 interface ToolbarProps {
+  target: { symbol: string; mode: Mode } | null;
   period: ChartPeriod;
   adjustment: Adjustment;
   big: boolean;
   refresh: () => void;
 }
 
-export function ChartToolbar({ period, adjustment, big, refresh }: ToolbarProps) {
+export function ChartToolbar({ target, period, adjustment, big, refresh }: ToolbarProps) {
+  const selectPeriod = (value: ChartPeriod) =>
+    void act(
+      target
+        ? { type: 'chart-period', ...target, period: value }
+        : { type: 'chart-prefs', patch: { period: value } },
+    );
   const periods = big ? ALL_PERIODS : SMALL_PERIODS;
   const morePeriods = ALL_PERIODS.filter(key => !periods.includes(key));
   return (
@@ -37,7 +45,7 @@ export function ChartToolbar({ period, adjustment, big, refresh }: ToolbarProps)
         <button
           key={key}
           className={'period-tab' + (period === key ? ' active' : '')}
-          onClick={() => void act({ type: 'chart-prefs', patch: { period: key } })}
+          onClick={() => selectPeriod(key)}
         >
           {periodLabel[key]}
         </button>
@@ -46,7 +54,7 @@ export function ChartToolbar({ period, adjustment, big, refresh }: ToolbarProps)
         <MoreMenu
           period={period}
           options={morePeriods}
-          onPick={key => void act({ type: 'chart-prefs', patch: { period: key } })}
+          onPick={selectPeriod}
           adjustment={period !== 'intraday' && !isMinutePeriod(period) ? adjustment : null}
           onAdjust={value => void act({ type: 'chart-prefs', patch: { adjustment: value } })}
           onRefresh={refresh}

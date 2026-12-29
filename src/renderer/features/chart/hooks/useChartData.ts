@@ -6,10 +6,12 @@ import type { Adjustment, CandleBar, ChartPeriod, ChartQuery, KlinePage } from '
 import { act, notify } from '@/renderer/store/store';
 
 const PAGE_BAR_COUNT = 250;
+const MAX_HISTORY_COUNT = 3000;
 interface ChartRequest {
   symbol: string;
   period: ChartPeriod;
   adjustment: Adjustment;
+  historyCount: number;
   revision: number;
   tick: ViewState['chartTick'];
   quotePrevClose: number | null;
@@ -86,6 +88,7 @@ function useFormingBar(
 }
 export function useChartData(request: ChartRequest) {
   const { symbol, period, adjustment, revision } = request;
+  const count = Math.min(MAX_HISTORY_COUNT, Math.max(PAGE_BAR_COUNT, request.historyCount));
   const { fetchPage, page, setPage, isLoading, loadingOlder } = usePageRequest();
   const tickForming = useFormingBar(request, setPage);
   useEffect(() => {
@@ -93,8 +96,8 @@ export function useChartData(request: ChartRequest) {
       setPage(null);
       return;
     }
-    void fetchPage({ symbol, period, adjustment, count: PAGE_BAR_COUNT }, 'replace');
-  }, [symbol, period, adjustment, setPage, revision, fetchPage]);
+    void fetchPage({ symbol, period, adjustment, count }, 'replace');
+  }, [symbol, period, adjustment, setPage, revision, count, fetchPage]);
 
   const loadOlder = useCallback(async () => {
     if (!page?.hasMore || loadingOlder.current || !page.bars.length || period === 'intraday') return;

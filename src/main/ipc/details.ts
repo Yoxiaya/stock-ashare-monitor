@@ -1,3 +1,5 @@
+import { layout } from '@/main/window/layout';
+import { isChartPeriod } from '@/shared/kline';
 import { normalizeSymbol } from '@/shared/domain';
 import type { Command } from '@/shared/domain';
 import { requireStock } from '@/main/ipc/watchlist';
@@ -9,7 +11,10 @@ import type { ChartSession } from '@/main/services/chart-session';
 export function handleDetails(
   input: Extract<
     Command,
-    { type: 'detail-target' | 'detail-refresh' | 'detail-chart' | 'kline-data' | 'chart-prefs' }
+    {
+      type:
+        'detail-target' | 'detail-refresh' | 'detail-chart' | 'kline-data' | 'chart-period' | 'chart-prefs';
+    }
   >,
   state: MarketState,
   charts: ChartSession,
@@ -62,8 +67,17 @@ export function handleDetails(
     case 'kline-data':
       return queryKline(input, saved, mode, quotes, klines, () => state.session());
 
+    case 'chart-period': {
+      const symbol = normalizeSymbol(input.symbol);
+      requireStock(saved, symbol);
+      if (input.mode !== mode || !isChartPeriod(input.period))
+        throw new Error('行情模式或周期已变化，请重新选择。');
+      charts.setSymbolPeriod(symbol, input.period);
+      publish();
+      return;
+    }
     case 'chart-prefs':
-      charts.setPreferences(input.patch);
+      charts.setPreferences(input.patch, layout === 'compact');
       publish();
       return;
   }

@@ -45,7 +45,12 @@ export interface ControllerHooks {
   onPlotDoubleClick(): void;
 }
 
+export interface MarkerHit {
+  time: number;
+  side: 'buy' | 'sell';
+}
 export interface TradeMarker {
+  time: number;
   index: Logical;
   price: number;
   hasBuy: boolean;
@@ -53,6 +58,8 @@ export interface TradeMarker {
 }
 
 export interface ChartSeries {
+  times: number[];
+  cost: number | null;
   bars: CandleBar[];
   points: IntradayPoint[];
   buckets: Map<number, TradeBucket>;
@@ -60,5 +67,12 @@ export interface ChartSeries {
   overlayLines: LinePoints[];
   subLines: SubSpec[];
 }
-export type ChartHover = { time: Time; x: number; y: number; left: boolean; paneIndex: number };
+export type ChartHover = {
+  marker?: MarkerHit;
+  time: Time;
+  x: number;
+  y: number;
+  left: boolean;
+  paneIndex: number;
+};
 export type ContextTarget = Parameters<ControllerHooks['onContext']>[0];

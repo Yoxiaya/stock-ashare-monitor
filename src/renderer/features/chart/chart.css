@@ -89,6 +89,12 @@
   vertical-align: middle;
   border-top: 1px solid currentColor;
 }
+.chart-cost {
+  position: sticky;
+  left: 0;
+  background: var(--bg);
+  padding-right: 3px;
+}
 .chart-legend span {
   flex: none;
 }

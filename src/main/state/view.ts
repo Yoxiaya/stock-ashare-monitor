@@ -41,6 +41,7 @@ export function createSnapshot(state: MarketState, charts: ChartSession, market:
         : detailService.view()
       : null,
     chartPrefs,
+    symbolPeriods: charts.symbolPeriods,
     chartTick,
     chartRevision,
     pushTest: pushProbe.result,

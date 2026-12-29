@@ -2,7 +2,7 @@ import { latestPriceColor, palette } from '@/renderer/features/chart/core/theme'
 import type { ChartPrefs } from '@/shared/chart-prefs';
 import { priceDigits } from '@/shared/domain';
 import type { ChartPeriod } from '@/shared/kline';
-import { percent, sharesText, signedAmount } from '@/renderer/format';
+import { holdingPrice, percent, sharesText, signedAmount } from '@/renderer/format';
 import type { ChartReadout } from '@/renderer/features/chart/utils/readout';
 
 import { timeText } from '@/renderer/features/chart/utils/time';
@@ -12,6 +12,8 @@ interface ReadoutProps {
   symbol: string;
 }
 interface ReferenceLines {
+  cost: number | null;
+  returnPct: number | null;
   prefs: ChartPrefs;
   latest: number | null;
   reference: number | null;
@@ -40,17 +42,28 @@ function referenceLabels({ prefs, latest, reference, digits }: ReferenceLines) {
   );
 }
 
+function CostLegend({ cost, returnPct, prefs }: ReferenceLines) {
+  if (cost == null) return null;
+  const color = !returnPct ? palette.muted : returnPct > 0 === prefs.redUp ? palette.up : palette.down;
+  return (
+    <span className="chart-cost" style={{ color: palette.cost }} title="当前持仓成本 · 收益率按当前报价计算">
+      当前成本 {holdingPrice(cost)} {returnPct != null && <span style={{ color }}>{percent(returnPct)}</span>}
+    </span>
+  );
+}
 export function ChartLegend({ items, lines }: { items: ChartReadout['legendSub']; lines?: ReferenceLines }) {
   const labels = lines && referenceLabels(lines);
-  if (!items.length && !labels) return null;
+  if (!items.length && !labels && lines?.cost == null) return null;
   return (
     <div className="chart-legend">
-      {labels}
+      {lines && <CostLegend {...lines} />}
+      {lines?.cost == null && labels}
       {items.map(item => (
         <span key={item.label} style={{ color: item.color }}>
           {item.label} {item.value}
         </span>
       ))}
+      {lines?.cost != null && labels}
     </div>
   );
 }

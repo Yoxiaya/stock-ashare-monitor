@@ -9,6 +9,7 @@ import {
   Maximize2,
   Minimize2,
   Plus,
+  Ruler,
   Settings2,
   Trash2,
 } from 'lucide-react';
@@ -49,7 +50,7 @@ function menuLabel(Icon: LucideIcon, text: string) {
     </span>
   );
 }
-function getMenuItems(menu: ContextTarget, big: boolean): MenuProps['items'] {
+function getMenuItems(menu: ContextTarget, big: boolean, canMeasure: boolean): MenuProps['items'] {
   const history = menu.tradingDate
     ? [{ key: 'history', label: menuLabel(ChartLine, menu.tradingDate.slice(5) + ' 分时') }]
     : [];
@@ -57,6 +58,7 @@ function getMenuItems(menu: ContextTarget, big: boolean): MenuProps['items'] {
     return [...history, { key: 'delete-hline', danger: true, label: menuLabel(Trash2, '删除水平线') }];
   return [
     ...history,
+    ...(canMeasure ? [{ key: 'measure', label: menuLabel(Ruler, '区间测量') }] : []),
     { key: 'hline', disabled: !menu.price, label: menuLabel(Plus, '添加/移除水平线') },
     { key: 'copy', disabled: !menu.price, label: menuLabel(Copy, '复制价格') },
     { type: 'divider' },
@@ -89,6 +91,7 @@ interface MenuPropsInput {
   instance: ChartInstance;
   symbol: string;
   big: boolean;
+  onMeasure?: () => void;
   onHistory: (day: string) => void;
 }
 function handleSelection({
@@ -96,6 +99,7 @@ function handleSelection({
   symbol,
   big,
   onHistory,
+  onMeasure,
 }: MenuPropsInput): NonNullable<MenuProps['onClick']> {
   const { menu, controllerRef, setMenu, setHVersion } = instance;
   return ({ key, domEvent }) => {
@@ -103,6 +107,9 @@ function handleSelection({
     setMenu(null);
     const price = menu?.price ?? 0;
     switch (key) {
+      case 'measure':
+        onMeasure?.();
+        break;
       case 'history':
         if (menu?.tradingDate) onHistory(menu.tradingDate);
         break;
@@ -170,7 +177,7 @@ export function ChartContextMenu(props: MenuPropsInput) {
           mode="inline"
           inlineIndent={big ? 20 : 6}
           selectable={false}
-          items={getMenuItems(menu, big)}
+          items={getMenuItems(menu, big, !!props.onMeasure)}
           onClick={handleSelection(props)}
           style={{ border: 0, background: 'transparent' }}
         />

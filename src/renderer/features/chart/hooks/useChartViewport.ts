@@ -1,49 +1,90 @@
-import { useCallback, useRef, useState } from 'react';
-
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LogicalRange } from 'lightweight-charts';
-import { ChartController } from '@/renderer/features/chart/core/ChartController';
+import type { ChartController } from '../core/ChartController';
+import {
+  captureViewport,
+  readViewport,
+  resolveViewport,
+  saveViewport,
+  viewportDay,
+  LATEST_BAR_TOLERANCE,
+} from '../utils/viewport';
 
-// 用距末根的偏移记录缩放与滚动位置，避免补入历史数据后索引错位。
-const viewports = new Map<string, { from: number; to: number }>();
-
-const MAX_VIEWPORTS = 30;
 const PREFETCH_BARS = 30;
-const COMPACT_VIEW_WIDTH = 900;
-const LATEST_BAR_TOLERANCE = 0.5;
-export function useChartViewport(viewportKey: string, isExpanded: boolean, loadOlder: () => Promise<void>) {
-  const restored = useRef(false);
+const SAVE_DELAY_MS = 300;
+export function useChartViewport(key: string | null, intraday: boolean) {
+  const [saved] = useState(() => readViewport(key));
+  const current = useRef<{ times: number[]; day: string } | null>(null);
   const [showLatest, setShowLatest] = useState(false);
+  const frame = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  const scheduleSave = useViewportWriter(key);
   const onRange = useCallback(
     (range: LogicalRange | null, lastIndex: number) => {
-      if (
-        restored.current &&
-        range &&
-        lastIndex >= 0 &&
-        (isExpanded || window.innerWidth < COMPACT_VIEW_WIDTH)
-      ) {
-        viewports.delete(viewportKey);
-        viewports.set(viewportKey, { from: range.from - lastIndex, to: range.to - lastIndex });
-        if (viewports.size > MAX_VIEWPORTS) viewports.delete(viewports.keys().next().value!);
-      }
-      // 离开最新区域时显示「回到最新」。
       setShowLatest(!!range && lastIndex >= 0 && range.to < lastIndex - LATEST_BAR_TOLERANCE);
-
-      if (range && range.from <= PREFETCH_BARS) void loadOlder();
+      const data = current.current;
+      if (!key || !range || !data || lastIndex !== data.times.length - 1 || lastIndex < 1) return;
+      scheduleSave(captureViewport(range, data.times, data.day));
     },
-    [viewportKey, isExpanded, loadOlder],
+    [key, scheduleSave],
   );
   const restoreViewport = useCallback(
-    (controller: ChartController, lastIndex: number) => {
-      if (lastIndex < 0 || restored.current) return;
-      const saved = viewports.get(viewportKey);
-      restored.current = true;
-      if (saved && saved.to + lastIndex >= 0) {
-        controller.chart
-          .timeScale()
-          .setVisibleLogicalRange({ from: saved.from + lastIndex, to: saved.to + lastIndex });
-      }
+    (controller: ChartController, times: number[]) => {
+      if (!key || times.length < 2) return;
+      const day = viewportDay(times, intraday);
+      const first = !current.current;
+      const previousDay = current.current?.day ?? saved?.day;
+      if (previousDay && day !== previousDay) scheduleSave(null);
+      current.current = { day, times };
+      if (!first) return;
+      const range = resolveViewport(saved, times, day);
+      // 等首帧的自动适配和副图布局结束，防止覆盖保存的缩放。
+      if (range)
+        frame.current = requestAnimationFrame(() => {
+          if (current.current?.day === day) controller.chart.timeScale().setVisibleLogicalRange(range);
+        });
     },
-    [viewportKey],
+    [key, intraday, saved, scheduleSave],
   );
-  return { onRange, restoreViewport, showLatest };
+  const historyCount = saved ? Math.ceil(-saved.from) + PREFETCH_BARS : 0;
+  return { onRange, restoreViewport, showLatest, historyCount };
+}
+
+export function useRangePrefetch(
+  onRange: ReturnType<typeof useChartViewport>['onRange'],
+  loadOlder: () => Promise<void>,
+) {
+  return useCallback(
+    (range: LogicalRange | null, lastIndex: number) => {
+      onRange(range, lastIndex);
+      if (range && range.from <= PREFETCH_BARS) void loadOlder();
+    },
+    [loadOlder, onRange],
+  );
+}
+
+function useViewportWriter(key: string | null) {
+  const pending = useRef<ReturnType<typeof captureViewport> | undefined>(undefined);
+  const timer = useRef<number | undefined>(undefined);
+  const flush = useCallback(() => {
+    window.clearTimeout(timer.current);
+    if (key && pending.current !== undefined) saveViewport(key, pending.current);
+    pending.current = undefined;
+  }, [key]);
+  useEffect(() => {
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, [flush]);
+
+  return useCallback(
+    (view: ReturnType<typeof captureViewport>) => {
+      pending.current = view;
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(flush, SAVE_DELAY_MS);
+    },
+    [flush],
+  );
 }

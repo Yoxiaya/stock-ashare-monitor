@@ -1,4 +1,4 @@
-import type { ChartQuery, KlinePage } from '@/shared/kline';
+import type { ChartPeriod, ChartQuery, KlinePage } from '@/shared/kline';
 import type { DailyProfit, PositionBook, PositionCommand, PositionPrefs } from '@/shared/positions';
 import type { ChartPrefs } from '@/shared/chart-prefs';
 import type {
@@ -48,6 +48,7 @@ export interface ViewState {
   profitError: boolean;
   detail: DetailView | null;
   chartPrefs: ChartPrefs;
+  symbolPeriods: Record<string, ChartPeriod>;
   chartTick: ChartTick | null;
   chartRevision: number;
   pushTest?: PushTest;
@@ -121,6 +122,7 @@ export type Command =
   | { type: 'group-remove-stock'; id: string; symbol: string }
   // 图表：按需批量取 K 线分页；保存图表偏好。
   | { type: 'kline-data'; query: ChartQuery }
+  | { type: 'chart-period'; mode: Mode; symbol: string; period: ChartPeriod }
   | { type: 'chart-prefs'; patch: Record<string, unknown> };
 
 // run 的返回值除了错误提示外，可按需返回图表用的批量数据（分时、日 K），避免 ViewState 反复携带整份历史。

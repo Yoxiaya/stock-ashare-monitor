@@ -1,10 +1,13 @@
+import { MeasureLegend } from './components/RangeMeasure';
+import { useMeasurement } from './hooks/useMeasurement';
+import { currentCost, compareCost } from './utils/cost';
 import type { ChartSeries } from './types';
 import { priceDigits } from '@/shared/domain';
 import { useHistoricalIntraday } from './hooks/useHistoricalIntraday';
 import { useMemo } from 'react';
 import type { DetailView, IntradayPoint, ViewState } from '@/shared/domain';
 import { isMinutePeriod } from '@/shared/kline';
-import type { Adjustment } from '@/shared/kline';
+import type { Adjustment, ChartPeriod } from '@/shared/kline';
 import type { ChartPrefs } from '@/shared/chart-prefs';
 import { sharesText } from '@/renderer/format';
 import { ChartContextMenu } from '@/renderer/features/chart/components/ChartContextMenu';
@@ -18,7 +21,7 @@ import { useChartRender } from '@/renderer/features/chart/hooks/useChartRender';
 import { selectReadout } from '@/renderer/features/chart/utils/readout';
 
 import { ChartCanvas } from '@/renderer/features/chart/components/ChartCanvas';
-import { useChartViewport } from '@/renderer/features/chart/hooks/useChartViewport';
+import { useRangePrefetch, useChartViewport } from '@/renderer/features/chart/hooks/useChartViewport';
 import { useChartMarkers } from '@/renderer/features/chart/hooks/useChartMarkers';
 const LARGE_SUBCHART_LIMIT = 3;
 const COMPACT_SUBCHART_LIMIT = 1;
@@ -32,15 +35,18 @@ interface WorkspaceProps {
 
 export function ChartWorkspace(props: WorkspaceProps) {
   const { mode, chartPrefs } = props.state;
-  const key = [mode, props.symbol, chartPrefs.period, chartPrefs.adjustment, props.big].join(':');
-  return <ChartView key={key} {...props} />;
+  const remembered = props.state.layout === 'compact' ? undefined : props.state.symbolPeriods?.[props.symbol];
+  const period = remembered ?? chartPrefs.period;
+  const key = [mode, props.symbol, period, chartPrefs.adjustment, props.state.layout].join(':');
+  return <ChartView key={key} {...props} selectedPeriod={period} />;
 }
 
-interface SessionProps extends WorkspaceProps {
+type ViewProps = WorkspaceProps & { selectedPeriod: ChartPeriod };
+interface SessionProps extends ViewProps {
   history: ReturnType<typeof useHistoricalIntraday>;
 }
 
-function ChartView(props: WorkspaceProps) {
+function ChartView(props: ViewProps) {
   const history = useHistoricalIntraday(props.symbol);
   if (!history.date) return <ChartSession {...props} history={history} />;
   const { series, date } = history;
@@ -52,12 +58,21 @@ function ChartView(props: WorkspaceProps) {
   return <ChartSession key={date} {...props} history={history} intraday={intraday} />;
 }
 
-function useChartInputs({ state, symbol, detail, intraday, history, big = false }: SessionProps) {
+function useChartInputs({
+  state,
+  symbol,
+  detail,
+  intraday,
+  history,
+  selectedPeriod,
+  big = false,
+}: SessionProps) {
   const digits = priceDigits(symbol);
   // 每次 IPC 都会复制配置，内容不变时复用图表设置，避免频繁重绘。
-  const prefsKey = JSON.stringify(
-    history.date ? { ...state.chartPrefs, period: 'intraday' } : state.chartPrefs,
-  );
+  const prefsKey = JSON.stringify({
+    ...state.chartPrefs,
+    period: history.date ? 'intraday' : selectedPeriod,
+  });
   const prefs = useMemo<ChartPrefs>(() => JSON.parse(prefsKey), [prefsKey]);
   const period = prefs.period;
   const adjustment: Adjustment = period === 'intraday' || isMinutePeriod(period) ? 'none' : prefs.adjustment;
@@ -68,18 +83,51 @@ function useChartInputs({ state, symbol, detail, intraday, history, big = false 
   const trades = state.hidePositions
     ? undefined
     : state.positions.find(book => book.symbol === symbol)?.trades;
+  const cost = useMemo(() => (prefs.costLine ? currentCost(trades) : null), [trades, prefs.costLine]);
   const reference =
     adjustment === 'backward' || !quotePrevClose || quotePrevClose <= 0 ? null : quotePrevClose;
   const currentPrice = adjustment === 'backward' ? null : (quote?.price ?? snapshot?.last ?? null);
 
-  return { digits, prefs, period, adjustment, quotePrevClose, maxSubs, trades, reference, currentPrice };
+  return {
+    digits,
+    prefs,
+    period,
+    adjustment,
+    quotePrevClose,
+    maxSubs,
+    trades: prefs.tradeMarkers ? trades : undefined,
+    reference,
+    currentPrice,
+    cost,
+  };
 }
-function useWorkspace(props: SessionProps) {
-  const { state, symbol, big = false, intraday } = props;
-  const inputs = useChartInputs(props);
-  const { digits, prefs, period, adjustment, quotePrevClose, maxSubs, trades, reference, currentPrice } =
-    inputs;
+function referenceLines(props: SessionProps, inputs: ReturnType<typeof useChartInputs>, series: ChartSeries) {
+  const { state, symbol } = props;
+  const { period, currentPrice, prefs, reference, digits } = inputs;
+  const lastPoint = period === 'intraday' ? series.points.at(-1)?.p : series.bars.at(-1)?.close;
+  const latest = currentPrice != null && currentPrice > 0 ? currentPrice : (lastPoint ?? null);
+  const quotePrice =
+    state.quotes[symbol]?.price ??
+    (props.detail?.snapshot.status === 'ready' ? props.detail.data?.last : null);
+  return {
+    prefs,
+    latest,
+    reference,
+    digits,
+    cost: inputs.cost,
+    returnPct: compareCost(inputs.cost, quotePrice)?.pct ?? null,
+  };
+}
+function useSessionData(props: SessionProps, inputs: ReturnType<typeof useChartInputs>) {
+  const { state, symbol, big = false } = props;
+  const { period, adjustment, quotePrevClose, prefs } = inputs;
+  const key =
+    state.layout === 'compact' || props.history.date
+      ? null
+      : ['viewport-v1', state.mode, symbol, period, adjustment, state.layout].join(':');
+  const { onRange, restoreViewport, showLatest, historyCount } = useChartViewport(key, period === 'intraday');
   const { page, bars, isLoading, refresh, loadOlder, tickForming } = useChartData({
+    historyCount,
     symbol,
     period,
     adjustment,
@@ -88,13 +136,15 @@ function useWorkspace(props: SessionProps) {
     quotePrevClose,
     formingBar: prefs.formingBar,
   });
-  const viewportKey = [state.mode, symbol, period, adjustment, state.layout].join(':');
-  const { onRange, restoreViewport, showLatest } = useChartViewport(
-    viewportKey,
-    big || state.layout === 'expanded',
-    loadOlder,
-  );
-  const instance = useChartInstance(symbol, big, prefs, onRange);
+  const instance = useChartInstance(symbol, big, prefs, useRangePrefetch(onRange, loadOlder));
+  return { page, bars, isLoading, refresh, tickForming, instance, restoreViewport, showLatest };
+}
+function useWorkspace(props: SessionProps) {
+  const { symbol, intraday } = props;
+  const inputs = useChartInputs(props);
+  const { digits, prefs, period, adjustment, maxSubs, trades, reference, currentPrice } = inputs;
+  const { page, bars, isLoading, refresh, tickForming, instance, restoreViewport, showLatest } =
+    useSessionData(props, inputs);
   const indicators = useChartIndicators(
     prefs,
     bars,
@@ -102,7 +152,11 @@ function useWorkspace(props: SessionProps) {
     maxSubs,
   );
   const markers = useChartMarkers(period, bars, indicators.points, trades);
-  const series: ChartSeries = { ...indicators, ...markers };
+  const series: ChartSeries = {
+    ...indicators,
+    ...markers,
+    cost: adjustment === 'backward' ? null : inputs.cost,
+  };
   useChartRender(instance, series, prefs, symbol, reference, currentPrice, restoreViewport);
 
   const data = selectReadout(series, prefs, instance.hover, reference, digits);
@@ -115,10 +169,19 @@ function useWorkspace(props: SessionProps) {
     .filter(Boolean)
     .join(' · ');
 
-  const lastPoint = period === 'intraday' ? series.points.at(-1)?.p : bars.at(-1)?.close;
-  const latest = currentPrice != null && currentPrice > 0 ? currentPrice : (lastPoint ?? null);
-  const lines = { prefs, latest, reference, digits };
-  return { ...inputs, page, instance, data, refresh, showLatest, note, lines, hasBars: bars.length > 0 };
+  const lines = referenceLines(props, inputs, series);
+  return {
+    ...inputs,
+    series,
+    page,
+    instance,
+    data,
+    refresh,
+    showLatest,
+    note,
+    lines,
+    hasBars: bars.length > 0,
+  };
 }
 
 type Workspace = ReturnType<typeof useWorkspace>;
@@ -170,20 +233,51 @@ function HistoryToolbar({ history }: Pick<SessionProps, 'history'>) {
     </div>
   );
 }
-function ChartSession(props: SessionProps) {
+function SessionHeader({
+  props,
+  workspace,
+  measure,
+}: {
+  props: SessionProps;
+  workspace: Workspace;
+  measure: ReturnType<typeof useMeasurement>;
+}) {
   const { symbol, big = false } = props;
-  const workspace = useWorkspace(props);
-  const { period, adjustment, prefs, instance, data, maxSubs, refresh, showLatest, hasBars } = workspace;
+  const compact = props.state.layout === 'compact';
+  const { period, adjustment, refresh, data } = workspace;
   return (
-    <div className={'chart-workspace' + (big ? ' big' : '')}>
+    <>
       {props.history.date ? (
         <HistoryToolbar history={props.history} />
       ) : (
-        <ChartToolbar period={period} adjustment={adjustment} big={big} refresh={refresh} />
+        <ChartToolbar
+          target={compact ? null : { symbol, mode: props.state.mode }}
+          period={period}
+          adjustment={adjustment}
+          big={big}
+          refresh={refresh}
+        />
       )}
-      <ChartLegend items={data.legendOverlay} lines={workspace.lines} />
-
+      {measure.active ? (
+        <MeasureLegend measure={measure} digits={workspace.digits} />
+      ) : (
+        <ChartLegend items={data.legendOverlay} lines={workspace.lines} />
+      )}
+    </>
+  );
+}
+function ChartSession(props: SessionProps) {
+  const { symbol, big = false } = props;
+  const workspace = useWorkspace(props);
+  const measure = useMeasurement(workspace.instance.controllerRef);
+  const compact = props.state.layout === 'compact';
+  const { period, prefs, instance, data, maxSubs, showLatest, hasBars } = workspace;
+  return (
+    <div className={'chart-workspace' + (big ? ' big' : '')}>
+      <SessionHeader props={props} workspace={workspace} measure={measure} />
       <ChartCanvas
+        series={workspace.series}
+        measure={measure}
         instance={instance}
         data={data}
         period={period}
@@ -208,7 +302,13 @@ function ChartSession(props: SessionProps) {
       ) : (
         <ChartStatus workspace={workspace} big={big} intraday={props.intraday} />
       )}
-      <ChartContextMenu onHistory={props.history.selectDay} instance={instance} symbol={symbol} big={big} />
+      <ChartContextMenu
+        onMeasure={compact ? undefined : measure.start}
+        onHistory={props.history.selectDay}
+        instance={instance}
+        symbol={symbol}
+        big={big}
+      />
     </div>
   );
 }

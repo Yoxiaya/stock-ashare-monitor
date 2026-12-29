@@ -5,40 +5,69 @@ export function needsFee(t: Trade) {
   return t.kind !== 'opening' && (t.feePending ?? t.fee === 0);
 }
 
+interface MatchedLot {
+  buy: Trade;
+  sell: Trade;
+  quantity: number;
+  gross: number;
+  fees: number;
+  pending: boolean;
+}
+
+// 两边各自按成交顺序推进，只把尚未配对的余量带到下一笔。
+export function* matchedLots(trades: Trade[]): Generator<MatchedLot> {
+  const buys = trades.filter(trade => trade.kind === 'buy');
+  const sells = trades.filter(trade => trade.kind === 'sell');
+  let buyIndex = 0,
+    sellIndex = 0;
+  let bought = 0,
+    sold = 0;
+  while (buyIndex < buys.length && sellIndex < sells.length) {
+    const buy = buys[buyIndex];
+    const sell = sells[sellIndex];
+    if (buy.day === sell.day) {
+      const quantity = Math.min(buy.quantity - bought, sell.quantity - sold);
+      yield {
+        buy,
+        sell,
+        quantity,
+        gross: (sell.price - buy.price) * quantity,
+        fees: quantity * (buy.fee / buy.quantity + sell.fee / sell.quantity),
+        pending: needsFee(buy) || needsFee(sell),
+      };
+      bought += quantity;
+      sold += quantity;
+    }
+    if (buy.day < sell.day || bought === buy.quantity) {
+      buyIndex++;
+      bought = 0;
+    }
+    if (sell.day < buy.day || sold === sell.quantity) {
+      sellIndex++;
+      sold = 0;
+    }
+  }
+}
+
 export function roundTrips(book: PositionBook) {
   const days = new Map<
     string,
     { quantity: number; gross: number; fees: number; pending: boolean; net: number }
   >();
-  const queue: { trade: Trade; remaining: number }[] = [];
-  let head = 0;
-  for (const trade of book.trades) {
-    if (trade.kind === 'opening') continue;
-    if (queue[head]?.trade.day !== trade.day) {
-      queue.length = 0;
-      head = 0;
-    }
-    let remaining = trade.quantity;
-    while (remaining && queue[head] && queue[head].trade.kind !== trade.kind) {
-      const lot = queue[head];
-      const first = lot.trade;
-      const matched = Math.min(lot.remaining, remaining);
-      const day = days.get(trade.day) ?? { quantity: 0, gross: 0, fees: 0, pending: false, net: 0 };
-      day.quantity += matched;
-      day.gross += (trade.price - first.price) * (trade.kind === 'sell' ? 1 : -1) * matched;
-      day.fees += matched * (trade.fee / trade.quantity + first.fee / first.quantity);
-      day.pending ||= needsFee(first) || needsFee(trade);
-      days.set(trade.day, day);
-      lot.remaining -= matched;
-      remaining -= matched;
-      if (!lot.remaining) head++;
-    }
-    if (remaining) queue.push({ trade, remaining });
+  for (const lot of matchedLots(book.trades)) {
+    const key = lot.buy.day;
+    const day = days.get(key);
+    const gross = (day?.gross ?? 0) + lot.gross;
+    const fees = (day?.fees ?? 0) + lot.fees;
+    days.set(key, {
+      quantity: (day?.quantity ?? 0) + lot.quantity,
+      gross,
+      fees,
+      pending: !!day?.pending || lot.pending,
+      net: money(gross - fees),
+    });
   }
-  for (const day of days.values()) {
-    day.net = money(day.gross - day.fees);
-    day.gross = money(day.gross);
-    day.fees = money(day.fees);
-  }
-  return days;
+  return new Map(
+    Array.from(days, ([key, day]) => [key, { ...day, gross: money(day.gross), fees: money(day.fees) }]),
+  );
 }

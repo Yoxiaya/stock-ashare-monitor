@@ -348,7 +348,7 @@ async function checkRoundTrip({ query, waitFor, menu, fill, checkPriceLayout }) 
   await waitFor(() => !query('.trade-editor'));
 }
 
-async function loadPortfolio(win, layout) {
+async function loadPortfolio(win, layout, initial = demoState()) {
   win.webContents.setBackgroundThrottling(false);
   await win.loadFile(join(__dirname, 'portfolio.html'));
   const read = file =>
@@ -359,7 +359,7 @@ async function loadPortfolio(win, layout) {
       if(command.type==='data')return {dataStatus:{path:'C:/Users/example/AppData/Roaming/测试/monitor.sqlite',bytes:16384,automaticAt:Date.now()}};
       if(command.type==='position') window.lastTrade=command;
       return {};
-    },getState:async()=>(${JSON.stringify({ ...demoState(), layout })})};void 0`,
+    },getState:async()=>(${JSON.stringify({ ...initial, layout })})};void 0`,
   );
   await win.webContents.executeJavaScript(read('renderer.js') + '\n;void 0');
 }
@@ -402,4 +402,4 @@ async function checkPortfolioDialog(win) {
     );
   }
 }
-module.exports = { checkPortfolioDialog };
+module.exports = { checkPortfolioDialog, loadPortfolio, demoState };

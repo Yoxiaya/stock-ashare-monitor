@@ -17,6 +17,7 @@ import { IndicatorManager } from './IndicatorManager';
 
 import { PercentAxis } from './PercentAxis';
 import type { TradeMarker } from '@/renderer/features/chart/types';
+import { CostLine } from './CostLine';
 import { TradeMarkerLayer } from './TradeMarkerLayer';
 import { visibleExtremes } from '@/renderer/features/chart/utils/markers';
 
@@ -24,7 +25,8 @@ export class SeriesManager {
   private period: ChartPeriod = '1d';
   private candles?: ISeriesApi<'Candlestick'>;
   private area?: ISeriesApi<'Area'>;
-  private readonly tradeLayer = new TradeMarkerLayer();
+  readonly costLine = new CostLine();
+  readonly tradeLayer = new TradeMarkerLayer();
   private markers?: ISeriesMarkersPluginApi<Time>;
   private lastPriceLine?: IPriceLine;
   private prevCloseLine?: IPriceLine;
@@ -52,7 +54,7 @@ export class SeriesManager {
   }
 
   get lastIndex() {
-    return this.bars.length - 1;
+    return (this.period === 'intraday' ? this.intradayCount : this.bars.length) - 1;
   }
   applyPrefs(prefs: ChartPrefs) {
     this.prefs = prefs;
@@ -63,6 +65,7 @@ export class SeriesManager {
   }
 
   private rebuildMain(kind: 'candles' | 'area') {
+    this.main?.detachPrimitive(this.costLine);
     this.main?.detachPrimitive(this.tradeLayer);
     if (this.candles) {
       this.chart.removeSeries(this.candles);
@@ -93,6 +96,7 @@ export class SeriesManager {
       );
     }
     this.markers = createSeriesMarkers(this.main!, [], { autoScale: false });
+    this.main!.attachPrimitive(this.costLine);
     this.main!.attachPrimitive(this.tradeLayer);
     // 主图系列重建后，价格线与副图一并重建（由后续 render*/setSubs 调用恢复）。
     this.lastPriceLine = undefined;
