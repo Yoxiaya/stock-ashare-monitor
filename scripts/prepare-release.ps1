@@ -20,8 +20,11 @@ $notes = ($entries[0] -replace $pattern, '').Trim()
 if (-not $notes) { throw '更新记录不能为空。' }
 if ($ValidateOnly) { return }
 
-$installer = "$($package.productName)-$version-win-x64-Setup.exe"
+# GitHub 上传时会改写中文文件名，先统一发布名再生成校验清单。
+$localInstaller = Join-Path $OutputDirectory "$($package.productName)-$version-win-x64-Setup.exe"
+$installer = "Suijian-$version-win-x64-Setup.exe"
 $installerPath = Join-Path $OutputDirectory $installer
+Copy-Item -LiteralPath $localInstaller -Destination $installerPath
 $hash = (Get-FileHash -LiteralPath $installerPath -Algorithm SHA256).Hash.ToLowerInvariant()
 "$hash  $installer" | Set-Content -LiteralPath (Join-Path $OutputDirectory 'SHA256SUMS.txt') -Encoding utf8NoBOM
 $notes | Set-Content -LiteralPath (Join-Path $OutputDirectory 'release-notes.md') -Encoding utf8NoBOM

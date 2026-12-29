@@ -18,7 +18,7 @@ Windows 本机使用的 Electron + React + TypeScript 小工具。富途云端 W
 
 ## Windows 安装版
 
-从托盘右键退出旧版随笺，双击 `release/随笺-0.6.0-win-x64-Setup.exe`。安装程序使用中文向导，默认安装到当前用户的 `%LOCALAPPDATA%\Programs\随笺`，创建开始菜单入口，可取消桌面快捷方式。无需另外解压或安装 Node.js。当前安装包未签名。
+从托盘右键退出旧版随笺，双击 GitHub Release 下载的 `Suijian-0.6.0-win-x64-Setup.exe` 或本地打包的 `release/随笺-0.6.0-win-x64-Setup.exe`。安装程序使用中文向导，默认安装到当前用户的 `%LOCALAPPDATA%\Programs\随笺`，创建开始菜单入口，可取消桌面快捷方式。无需另外解压或安装 Node.js。当前安装包未签名。
 
 从 ZIP 版切换时，请使用新的安装目录，安装程序不会删除原解压目录。旧的手动快捷方式可能仍指向解压版，请从新建的入口启动。以后退出随笺后运行新版安装程序即可升级。从 Windows 设置的「应用 → 已安装的应用」可卸载，卸载保留个人数据。
 

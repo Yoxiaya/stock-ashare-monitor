@@ -36,4 +36,4 @@ Windows checks 在推送和拉取请求时运行。手动运行 Build Windows in
 
 发布前同步 package.json、package-lock.json 和 CHANGELOG.md。更新记录使用独立的二级标题，例如 `## 0.6.0`。提交后创建对应标签，推送主分支与标签，例如 `git push --atomic origin main v0.6.0`。
 
-推送 `v主版本.次版本.补丁号` 标签后，Build Windows installer 校验版本，运行检查和测试，在 Windows x64 打包。工作流通过 GitHub 自带的令牌创建草稿，附上本版更新记录、安装程序和 SHA256SUMS.txt。发布前请在 Releases 中检查草稿，下载并核对校验值，然后手动发布。若上传中断，先检查是否已有同名草稿，避免重复创建。
+推送 `v主版本.次版本.补丁号` 标签后，Build Windows installer 校验版本，运行检查和测试，在 Windows x64 打包。工作流通过 GitHub 自带的令牌创建草稿，附上本版更新记录、使用 Suijian 英文文件名前缀的安装程序和 SHA256SUMS.txt。发布前请在 Releases 中检查草稿，下载并核对校验值，然后手动发布。若上传中断，先检查是否已有同名草稿，避免重复创建。
