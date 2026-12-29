@@ -1,13 +1,24 @@
 name: Build Windows installer
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
 permissions:
   contents: read
 jobs:
   package:
+    permissions:
+      contents: write
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Validate tag and release notes
+        if: github.event_name == 'push'
+        run: ./scripts/prepare-release.ps1 -Tag $env:GITHUB_REF_NAME -ValidateOnly
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -17,7 +28,15 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: npm run pack:win
+      - name: Create unpublished draft
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $installer = ./scripts/prepare-release.ps1 -Tag $env:GITHUB_REF_NAME
+          gh release create $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --verify-tag --draft --title "随笺 $env:GITHUB_REF_NAME" --notes-file release/release-notes.md $installer release/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: suijian-win-x64
           path: release/*-Setup.exe
