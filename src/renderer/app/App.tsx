@@ -28,6 +28,7 @@ import { clock, connectionLabels } from '@/renderer/format';
 import { Watch } from '@/renderer/features/watchlist/Watchlist';
 import { Groups } from '@/renderer/features/groups/Groups';
 import { Dialogs } from '@/renderer/components/dialogs';
+import updateUI from '@/renderer/features/settings/updates.module.css';
 import { ToolsPage } from '@/renderer/features/portfolio/ToolsPage';
 import { Positions } from '@/renderer/features/portfolio/PortfolioPage';
 import { Detail } from '@/renderer/features/stock-detail/detail';
@@ -102,8 +103,14 @@ function WindowActions({ state }: { state: ViewState }) {
       {state.layout === 'expanded' && <DashboardLinks />}
       {!chart && <WatchActions />}
       <Tooltip title={state.backupWarning || '行情与设置'}>
-        <button id="settings" aria-label="设置" onClick={() => show({ kind: 'settings' })}>
+        <button
+          className={updateUI.anchor}
+          id="settings"
+          aria-label="设置"
+          onClick={() => show({ kind: 'settings' })}
+        >
           <Settings2 color={state.backupWarning ? '#f7b967' : undefined} />
+          {state.update?.badge && <i className={updateUI.badge} aria-label="发现新版本" />}
         </button>
       </Tooltip>
       {!chart && (

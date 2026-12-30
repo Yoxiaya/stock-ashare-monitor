@@ -12,8 +12,10 @@ import { handleDetails } from './details';
 import { handleWindow } from './window';
 import type { createDataManager } from './data';
 import { handlePortfolio } from './portfolio';
+import type { UpdateManager } from '../updates/manager';
 
 interface CommandContext {
+  updates: UpdateManager;
   data: ReturnType<typeof createDataManager>;
   state: MarketState;
   market: MarketSession;
@@ -26,7 +28,10 @@ interface CommandContext {
 export function createDispatcher(context: CommandContext) {
   const { data, state, market, charts, getWindow, windows, visible, publish } = context;
   return async function dispatch(input: Command): Promise<CommandResult | void> {
+    if (context.updates.view.phase === 'installing') return { error: '正在准备安装更新，请稍候。' };
     switch (input.type) {
+      case 'update':
+        return context.updates.handle(input);
       case 'data':
         return await data.handle(input, getWindow());
       case 'start-push-test':

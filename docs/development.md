@@ -36,4 +36,8 @@ Windows checks 在推送和拉取请求时运行。手动运行 Build Windows in
 
 发布前同步 package.json、package-lock.json 和 CHANGELOG.md。更新记录使用独立的二级标题，例如 `## 0.6.0`。提交后创建对应标签，推送主分支与标签，例如 `git push --atomic origin main v0.6.0`。
 
-推送 `v主版本.次版本.补丁号` 标签后，Build Windows installer 校验版本，运行检查和测试，在 Windows x64 打包。工作流通过 GitHub 自带的令牌创建草稿，附上本版更新记录、使用 Suijian 英文文件名前缀的安装程序和 SHA256SUMS.txt。发布前请在 Releases 中检查草稿，下载并核对校验值，然后手动发布。若上传中断，先检查是否已有同名草稿，避免重复创建。
+推送 `v主版本.次版本.补丁号` 标签后，Build Windows installer 校验版本、运行测试并在 Windows x64 打包。独立的签名任务从 `suijian-release` 环境读取 `SUIJIAN_UPDATE_SIGNING_KEY`，只在签名步骤注入。环境仅允许 `v*.*.*` 标签。签名任务不运行 npm 安装脚本。
+
+签名使用 Ed25519，环境密钥为 Base64 编码的 PKCS8 DER。仓库只保存对应的 SPKI 公钥。不要输出、提交或替换现有私钥。更换信任根前应先用旧密钥发布可兼容新公钥的过渡版本。没有可用的旧签名密钥时，需要用户手动重新安装。
+
+工作流创建草稿，附件为 `Suijian-<版本>-win-x64-Setup.exe`、`SHA256SUMS.txt` 和 `update.json`。发布前核对版本、安装包摘要和更新清单签名，确认后再正式发布。签名覆盖版本、文件大小、SHA256 和更新说明，不能直接编辑清单或替换附件。若上传中断，先检查是否已有同名草稿，避免重复创建。

@@ -12,6 +12,8 @@
 
 ## 业务数据保护
 
+更新模块位于 `src/main/updates/`。由 `manager.ts` 维护检查、下载、校验和待安装状态，`desktop.ts` 接入系统能力和 SQLite。更新 URL、版本和签名验证均在主进程处理，渲染端只发送 `UpdateCommand`。托盘的显式退出入口处理可选安装，普通隐藏、开发重启和系统退出不触发安装。Inno Setup 等待旧进程结束，成功后按启动参数决定是否重新启动。
+
 `renderer/features/settings/DataManagement.tsx` 通过 `data` 命令请求操作。主进程 `ipc/data.ts` 持有文件选择与覆盖确认，渲染进程不能指定读写路径。`database/backup.ts` 只读取两个业务档案和盈亏快照，通过 `backup-schema.ts` 校验版本、字段、日期及持仓序列。保护副本校验成功后在同一事务中替换两套数据，提交后重载当前行情会话，跳过旧持仓归档。`database/undo.ts` 与持仓写入共用事务，按模式保留上次删除前的单只股票账本。`services/export-trades.ts` 生成当前模式的 Excel 流水。
 
 ## 工具页与交易试算

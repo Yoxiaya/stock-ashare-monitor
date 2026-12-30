@@ -1,4 +1,5 @@
 import { WindowAppearance } from './WindowAppearance';
+import { AboutUpdates } from './AboutUpdates';
 import { useState } from 'react';
 import { DataManagement } from './DataManagement';
 import { Button } from 'antd';
@@ -10,10 +11,12 @@ export function Settings({ state }: { state: ViewState }) {
   const [appearance, setAppearance] = useState(false);
   const [managing, setManaging] = useState(false);
   const [diagnosing, setDiagnosing] = useState(false);
+  const [about, setAbout] = useState(false);
   return (
     <>
-      <div className={ui.dialogPage} hidden={diagnosing || managing || appearance}>
+      <div className={ui.dialogPage} hidden={diagnosing || managing || appearance || about}>
         <SettingsHome
+          about={() => setAbout(true)}
           appearance={() => setAppearance(true)}
           manage={() => setManaging(true)}
           state={state}
@@ -21,23 +24,21 @@ export function Settings({ state }: { state: ViewState }) {
         />
       </div>
       {appearance && <WindowAppearance state={state} back={() => setAppearance(false)} />}
+      {about && state.update && <AboutUpdates view={state.update} back={() => setAbout(false)} />}
       {managing && <DataManagement state={state} back={() => setManaging(false)} />}
       {diagnosing && <PermissionPanel state={state} back={() => setDiagnosing(false)} />}
     </>
   );
 }
 
-function SettingsHome({
-  state,
-  diagnose,
-  manage,
-  appearance,
-}: {
+interface HomeProps {
   state: ViewState;
   diagnose: () => void;
   manage: () => void;
   appearance: () => void;
-}) {
+  about: () => void;
+}
+function SettingsHome({ about, state, diagnose, manage, appearance }: HomeProps) {
   const send = (command: Command, notice?: string) => {
     show(null);
     void act(command, notice);
@@ -70,6 +71,18 @@ function SettingsHome({
         </Button>
       </div>
       <SystemActions demo={demo} send={send} />
+      {state.update && (
+        <div>
+          关于与更新
+          <Button id="about-updates" onClick={about}>
+            {state.update.phase === 'downloading'
+              ? '下载中'
+              : state.update.badge
+                ? '发现新版本'
+                : 'v' + state.update.current}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

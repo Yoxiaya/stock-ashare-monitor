@@ -20,6 +20,9 @@ test('盈亏分析小窗、放大复盘、筛选与隐私', { skip: process.plat
 test('极简窗口切换与快捷键冲突、置顶、透明度、穿透和托盘恢复', { skip: process.platform !== 'win32' }, () =>
   checkWindow('window-tools.cjs'),
 );
+test('关于与更新在两种小窗和放大布局显示进度、提示和安装入口', { skip: process.platform !== 'win32' }, () =>
+  checkWindow('updates.cjs'),
+);
 function checkWindow(fixture) {
   const profile = mkdtempSync(join(tmpdir(), 'stock-scrollbar-'));
   try {

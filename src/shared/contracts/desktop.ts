@@ -26,7 +26,9 @@ export interface DataStatus {
   warning?: string;
 }
 import type { WindowAction, WindowTools } from '../window-prefs';
+import type { UpdateView, UpdateCommand } from './update';
 export interface ViewState {
+  update?: UpdateView;
   windowTools: WindowTools;
   undo?: UndoInfo;
   backupWarning?: string;
@@ -88,6 +90,7 @@ export interface QuoteDiagnostics {
 }
 
 export type Command =
+  | UpdateCommand
   | { type: 'data'; action: DataAction; mode: Mode }
   | PositionCommand
   | { type: 'position-prefs'; mode: Mode; prefs: PositionPrefs }

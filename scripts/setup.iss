@@ -33,3 +33,38 @@ Name: "{userdesktop}\随笺"; Filename: "{app}\随笺.exe"; WorkingDir: "{app}";
 
 [Run]
 Filename: "{app}\随笺.exe"; Description: "{cm:LaunchProgram,随笺}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\随笺.exe"; Flags: nowait skipifnotsilent; Check: RestartAfterUpdate
+
+[Code]
+const
+  SynchronizeAccess = $00100000;
+  ExitTimeoutMs = 60000;
+
+function OpenProcess(Access: Cardinal; Inherit: Boolean; Id: Cardinal): THandle;
+  external 'OpenProcess@kernel32.dll stdcall';
+function WaitForSingleObject(Handle: THandle; Timeout: Cardinal): Cardinal;
+  external 'WaitForSingleObject@kernel32.dll stdcall';
+function CloseHandle(Handle: THandle): Boolean;
+  external 'CloseHandle@kernel32.dll stdcall';
+
+function InitializeSetup(): Boolean;
+var
+  ParentId: Integer;
+  Parent: THandle;
+begin
+  Result := True;
+  ParentId := StrToIntDef(ExpandConstant('{param:SUIJIANPID|0}'), 0);
+  if ParentId <= 0 then Exit;
+  Parent := OpenProcess(SynchronizeAccess, False, ParentId);
+  if Parent = 0 then Exit;
+  try
+    Result := WaitForSingleObject(Parent, ExitTimeoutMs) = 0;
+  finally
+    CloseHandle(Parent);
+  end;
+end;
+
+function RestartAfterUpdate(): Boolean;
+begin
+  Result := ExpandConstant('{param:SUIJIANRESTART|0}') = '1';
+end;

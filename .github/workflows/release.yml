@@ -8,8 +8,6 @@ permissions:
   contents: read
 jobs:
   package:
-    permissions:
-      contents: write
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
@@ -28,16 +26,52 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: npm run pack:win
-      - name: Create unpublished draft
+      - name: Prepare Windows release
         if: github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $installer = ./scripts/prepare-release.ps1 -Tag $env:GITHUB_REF_NAME
-          gh release create $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --verify-tag --draft --title "随笺 $env:GITHUB_REF_NAME" --notes-file release/release-notes.md $installer release/SHA256SUMS.txt
+        run: ./scripts/prepare-release.ps1 -Tag $env:GITHUB_REF_NAME
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: release-files
+          path: |
+            release/Suijian-*-Setup.exe
+            release/SHA256SUMS.txt
+            release/release-notes.md
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch'
         with:
           name: suijian-win-x64
           path: release/*-Setup.exe
           if-no-files-found: error
+  sign:
+    if: github.event_name == 'push'
+    needs: package
+    environment: suijian-release
+    runs-on: windows-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: release
+      - name: Sign update manifest
+        env:
+          SUIJIAN_UPDATE_SIGNING_KEY: ${{ secrets.SUIJIAN_UPDATE_SIGNING_KEY }}
+        run: node scripts/release-manifest.mjs
+      - name: Create unpublished draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $installer = "release/Suijian-$($env:GITHUB_REF_NAME.Substring(1))-win-x64-Setup.exe"
+          gh release create $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --verify-tag --draft --title "随笺 $env:GITHUB_REF_NAME" --notes-file release/release-notes.md $installer release/SHA256SUMS.txt release/update.json

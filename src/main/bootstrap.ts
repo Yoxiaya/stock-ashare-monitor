@@ -45,7 +45,7 @@ function createLifecycle() {
       () => isQuitting,
     );
     runtime.windows.start(window);
-    tray = createTray(iconPath, displayName, showWindow);
+    tray = createTray(iconPath, displayName, showWindow, () => runtime?.updates.quitFromTray());
   }
   function stop() {
     isQuitting = true;

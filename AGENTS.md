@@ -23,6 +23,7 @@
 | 浏览器授权与凭据 | `src/main/providers/futu/oauth.ts` 处理 OAuth，`src/main/providers/futu/credential-store.ts` 负责 Windows 凭据存储 |
 | 界面与进程通信 | `src/preload/index.ts` 暴露 `window.desktop`，`src/renderer/app/App.tsx` 组合页面，业务界面在 `src/renderer/features/`，通信类型在 `src/shared/contracts/desktop.ts` |
 | 构建与开发刷新 | `scripts/build.mjs` 负责打包及复制静态资源，`scripts/dev.mjs` 负责监听变化和重启 |
+| 全量更新 | `src/main/updates/` 负责清单验签、断点下载、备份和安装，`AboutUpdates.tsx` 管理交互，`scripts/sign-update.mjs` 在独立发布任务中签名。私钥不得写入仓库、应用或日志。 |
 
 ## 本地开发
 

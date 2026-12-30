@@ -7,9 +7,10 @@ import { registerIpc } from '@/main/ipc/register';
 import { MarketState } from './state/market';
 import { createSnapshot, createPublisher } from './state/view';
 import { createChartSession } from './services/chart-session';
-import { createMarketSession } from './services/market-session';
+import { createMarketSession, type MarketSession } from './services/market-session';
 import { createDataManager } from './ipc/data';
 import { createDispatcher } from './ipc/dispatch';
+import { createUpdates } from './updates/desktop';
 
 function togglePrivacy(state: MarketState, publish: () => void) {
   const { mode, saved } = state;
@@ -17,12 +18,33 @@ function togglePrivacy(state: MarketState, publish: () => void) {
   publish();
 }
 
+function startMarketTasks(market: MarketSession, checkDaily: () => void, publish: () => void) {
+  let checkedDay = chinaClock(Date.now()).date;
+  const timer = setInterval(() => {
+    const today = chinaClock(Date.now()).date;
+    if (checkedDay !== today) {
+      checkDaily();
+      checkedDay = today;
+      publish();
+    }
+    market.tick();
+  }, 2000);
+  powerMonitor.on('suspend', market.suspend);
+  powerMonitor.on('resume', market.reconnect);
+  return () => {
+    clearInterval(timer);
+    powerMonitor.off('suspend', market.suspend);
+    powerMonitor.off('resume', market.reconnect);
+  };
+}
+
+function windowVisible(window: BrowserWindow | undefined) {
+  return !!window && !window.isDestroyed() && window.isVisible();
+}
+
 export function createApplication(getWindow: () => BrowserWindow | undefined) {
   const state = new MarketState();
-  const visible = () => {
-    const window = getWindow();
-    return !!window && !window.isDestroyed() && window.isVisible();
-  };
+  const visible = () => windowVisible(getWindow());
   const publisher = createPublisher(getWindow, snapshot);
   const { publish } = publisher;
   const charts = createChartSession(state, publish);
@@ -34,34 +56,35 @@ export function createApplication(getWindow: () => BrowserWindow | undefined) {
     privacy: () => togglePrivacy(state, publish),
   });
   function snapshot(): ViewState {
-    return createSnapshot(state, charts, market, windows.view);
+    return { ...createSnapshot(state, charts, market, windows.view), update: updates.view };
   }
   const data = createDataManager(state, market);
+  const updates = createUpdates(publish, data.isBusy);
   data.checkDaily();
-  let checkedDay = chinaClock(Date.now()).date;
-  const dispatch = createDispatcher({ data, state, market, charts, visible, publish, windows, getWindow });
+  const dispatch = createDispatcher({
+    updates,
+    data,
+    state,
+    market,
+    charts,
+    visible,
+    publish,
+    windows,
+    getWindow,
+  });
   market.setMode(readSetting<Mode>('mode', 'demo'));
   registerIpc(getWindow, snapshot, dispatch);
-  const timer = setInterval(() => {
-    const today = chinaClock(Date.now()).date;
-    if (checkedDay !== today) {
-      data.checkDaily();
-      checkedDay = today;
-      publish();
-    }
-    market.tick();
-  }, 2000);
-  powerMonitor.on('suspend', market.suspend);
-  powerMonitor.on('resume', market.reconnect);
+  updates.start();
+  const stopTasks = startMarketTasks(market, data.checkDaily, publish);
   return {
     windows,
+    updates,
     clearProbe: () => market.pushProbe.clear(),
     stop() {
-      clearInterval(timer);
+      stopTasks();
+      updates.stop();
       windows.stop();
       publisher.stop();
-      powerMonitor.off('suspend', market.suspend);
-      powerMonitor.off('resume', market.reconnect);
       market.suspend();
       charts.reset(false);
     },

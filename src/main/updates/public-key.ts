@@ -1,0 +1,1 @@
+export const UPDATE_PUBLIC_KEY = 'MCowBQYDK2VwAyEANfjd+kbfv4eUScCZWnMEA5ENuU/n0yvkXZCA2Lc6aWM=';

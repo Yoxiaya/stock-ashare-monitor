@@ -89,6 +89,7 @@ try {
   // JS 依赖已由 esbuild 打包，只复制运行文件。
   const app = join(target, 'resources', 'app');
   await mkdir(app, { recursive: true });
+  if (!zip && process.arch === 'x64') await writeFile(join(app, 'installed-x64'), '1');
   await writeFile(
     join(app, 'package.json'),
     JSON.stringify({ name: 'suijian', productName, version, main: 'main.js' }),

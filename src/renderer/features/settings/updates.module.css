@@ -1,0 +1,52 @@
+.page,
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.page header,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.row {
+  justify-content: space-between;
+  min-height: 29px;
+}
+.page small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.card {
+  background: #232831;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 9px;
+}
+.card b {
+  color: var(--blue);
+}
+.notes {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.page p {
+  margin: 0;
+}
+.badge {
+  position: absolute;
+  right: 2px;
+  top: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #79baff;
+  box-shadow: 0 0 0 1px var(--bg);
+  pointer-events: none;
+}
+.anchor {
+  position: relative;
+}

@@ -148,5 +148,5 @@ export function createDataManager(state: MarketState, market: MarketSession) {
       busy = false;
     }
   }
-  return { handle, checkDaily };
+  return { handle, checkDaily, isBusy: () => busy };
 }
