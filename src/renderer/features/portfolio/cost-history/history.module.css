@@ -1,0 +1,285 @@
+.page.page {
+  max-width: 1000px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-bottom: 3px;
+  font-size: 11px;
+  color: var(--text);
+}
+.page > * {
+  flex-shrink: 0;
+}
+.page small,
+.summary,
+.dates,
+.head {
+  color: var(--muted);
+  font-size: 10px;
+}
+.selectors {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.selectors > * {
+  min-width: 0;
+}
+.summary,
+.controls,
+.dates {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.summary {
+  padding: 7px 8px;
+  background: #23272f;
+  border-radius: 6px;
+}
+.summary b {
+  display: block;
+  font-size: 13px;
+  margin-top: 2px;
+}
+.summary b:not([class]) {
+  color: var(--text);
+}
+.controls label:first-child {
+  color: #c4a7ff;
+}
+.controls label:nth-child(2) {
+  color: #9bc5f7;
+}
+.controls label:nth-child(3) {
+  color: #87a9cf;
+}
+.summary > span:last-child {
+  text-align: right;
+}
+.controls label {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.controls input {
+  accent-color: var(--blue);
+}
+.controls button {
+  border: 0;
+  background: var(--hover);
+  border-radius: 4px;
+  padding: 4px 8px;
+  color: var(--blue);
+}
+.controls button:disabled {
+  opacity: 0.45;
+}
+.plot {
+  position: relative;
+  padding-left: 48px;
+  height: clamp(102px, 26vh, 260px);
+}
+.axis,
+.viewport {
+  height: calc(100% - 19px);
+}
+.axis {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 46px;
+}
+.axis small {
+  position: absolute;
+  right: 2px;
+  transform: translateY(-50%);
+}
+.viewport {
+  overflow: auto hidden;
+  scrollbar-width: thin;
+}
+.canvas {
+  height: 100%;
+  position: relative;
+  cursor: crosshair;
+}
+.canvas svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  fill: none;
+  overflow: hidden;
+}
+.canvas path,
+.canvas polyline {
+  vector-effect: non-scaling-stroke;
+}
+.canvas rect {
+  fill: #6089be55;
+}
+.grid {
+  stroke: var(--line);
+}
+.cost {
+  stroke: #c4a7ff;
+  stroke-width: 1.6;
+}
+.price {
+  stroke: #9bc5f7;
+  stroke-width: 1.4;
+}
+.dot,
+.close {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  width: 5px;
+  height: 5px;
+  background: currentColor;
+  color: #c4a7ff;
+}
+.dot {
+  z-index: 1;
+  pointer-events: none;
+}
+.close {
+  color: #9bc5f7;
+  width: 4px;
+  height: 4px;
+}
+.dot[data-side='buy'] {
+  color: #ff818b;
+}
+.dot[data-side='sell'] {
+  color: #50d6a0;
+}
+.dot b {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  line-height: 12px;
+  background: var(--bg);
+}
+.dot[data-active='true'] {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 3px currentColor;
+  z-index: 2;
+}
+.cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed #919bad;
+  pointer-events: none;
+}
+.dates {
+  padding-top: 3px;
+}
+.readout {
+  color: #c4a7ff;
+  line-height: 17px;
+  min-height: 17px;
+  text-align: center;
+  font-size: 10px;
+}
+.page .list {
+  flex: 1 0 32px;
+  overflow: auto;
+  position: relative;
+  scrollbar-width: thin;
+}
+.list button,
+.head {
+  display: grid;
+  grid-template-columns: 0.85fr 1.65fr 1fr 1fr;
+  gap: 2px;
+  align-items: center;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line);
+  text-align: right;
+  color: var(--text);
+  background: none;
+  padding: 7px 1px;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.list button span:nth-child(-n + 2),
+.head span:nth-child(-n + 2) {
+  text-align: left;
+}
+.list button[aria-current='true'] {
+  background: #343f53;
+}
+.list b {
+  color: #c4a7ff;
+}
+@media (max-height: 360px) {
+  .page.page {
+    gap: 2px;
+  }
+  .page > button:first-child {
+    padding: 4px 0;
+  }
+  .dates {
+    display: none;
+  }
+  .axis,
+  .viewport {
+    height: 100%;
+  }
+  .selectors {
+    grid-template-columns: 1fr 1fr;
+  }
+  .summary {
+    padding: 3px 6px;
+  }
+  .plot {
+    height: 68px;
+  }
+}
+@media (min-width: 600px) {
+  .page.page {
+    gap: 9px;
+  }
+  .page.page,
+  .page small,
+  .readout,
+  .dates {
+    font-size: 12px;
+  }
+  .selectors {
+    grid-template-columns: 1fr 1fr;
+  }
+  .summary {
+    font-size: 12px;
+    padding: 10px 14px;
+  }
+  .summary b {
+    font-size: clamp(12px, 1.65vw, 16px);
+    overflow-wrap: anywhere;
+  }
+  .list button,
+  .head {
+    grid-template-columns: 1.25fr 1.5fr 1fr 0.8fr 1.1fr 1fr 1.1fr;
+    font-size: 12px;
+    padding: 8px 4px;
+  }
+  .head {
+    position: sticky;
+    top: 0;
+    color: var(--muted);
+    background: var(--bg);
+  }
+  .plot {
+    padding-left: 67px;
+  }
+  .axis {
+    width: 62px;
+  }
+}

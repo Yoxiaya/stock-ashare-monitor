@@ -33,6 +33,27 @@
   top: 12px;
   right: 10px;
 }
+/* 长流水的标题栏会覆盖窗口拖动区，Electron 会优先把那里的点击当成拖动。 */
+body:has(.dialog .dialogPage) :global(.toolbar) {
+  app-region: no-drag;
+}
+.dialog:global(.ant-modal):has(.dialogPage) {
+  :global(.ant-modal-header) {
+    padding-right: 30px;
+  }
+  :global(.ant-modal-close) {
+    app-region: no-drag;
+    top: 3px;
+    right: 4px;
+    width: 36px;
+    height: 36px;
+    color: var(--text);
+    border-radius: 7px;
+  }
+  :global(.ant-modal-close):is(:hover, :focus-visible) {
+    background: var(--hover);
+  }
+}
 /* 多级弹窗每页独立滚动，普通弹窗由 body 滚动，避免两道滚动条。 */
 .dialog :global(.ant-modal-body):not(:has(.dialogPage)),
 .dialogPage {

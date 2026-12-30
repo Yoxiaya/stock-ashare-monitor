@@ -11,6 +11,7 @@ export function usePortfolioActions(state: ViewState, initialFees = false) {
   const [feesOpen, setFeesOpen] = useState(initialFees);
   const [tool, setTool] = useState<{ tab: CalculatorTab; symbol: string }>();
   const [history, setHistory] = useState<string>();
+  const [costSymbol, setCostSymbol] = useState<string>();
   function remove(book: PositionBook) {
     setHistory(undefined);
     show({
@@ -25,6 +26,8 @@ export function usePortfolioActions(state: ViewState, initialFees = false) {
   };
 
   return {
+    costSymbol,
+    setCostSymbol,
     tool,
     setTool,
     feesOpen,

@@ -5,6 +5,16 @@ import type { ChartPrefs } from '@/shared/chart-prefs';
 import { sharesText } from '@/renderer/format';
 import { pointTime, toTimeOf, sameTime, upDownColor } from './series';
 import { SUB_LABEL } from './indicator-labels';
+function changeBase(
+  { bars }: ChartSeries,
+  index: number,
+  period: ChartPrefs['period'],
+  reference: number | null,
+) {
+  const bar = bars[index];
+  if (!bar) return reference;
+  return period === '1d' ? bar.prevClose : (bars[index - 1]?.close ?? bar.prevClose);
+}
 export function selectReadout(
   series: ChartSeries,
   prefs: ChartPrefs,
@@ -26,11 +36,8 @@ export function selectReadout(
   const markerDetail = marker ? buckets.get(marker.time)?.[marker.side] : undefined;
   const bucket = buckets.get(currentPoint?.t ?? currentBar?.time ?? -1);
   const hoverPrice = currentBar?.close ?? currentPoint?.p;
-  const base = currentBar
-    ? period === '1d'
-      ? currentBar.prevClose
-      : (bars[barIndex - 1]?.close ?? currentBar.prevClose)
-    : reference;
+  const historicalCost = series.historyCosts?.[currentPoint ? points.indexOf(currentPoint) : barIndex]?.value;
+  const base = changeBase(series, barIndex, period, reference);
   const currentChange = hoverPrice == null ? null : chartChange(hoverPrice, base);
   const changeColor = !currentChange?.delta ? undefined : upDownColor(prefs, currentChange.delta > 0);
   const target =
@@ -47,7 +54,8 @@ export function selectReadout(
     bucket,
     markerDetail,
     hoverPrice,
-    costChange: compareCost(series.cost, hoverPrice),
+    historicalCost,
+    costChange: compareCost(series.historyCosts ? (historicalCost ?? null) : series.cost, hoverPrice),
     currentChange,
     changeColor,
     legendOverlay,

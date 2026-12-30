@@ -31,8 +31,8 @@ export function useChartRender(
   }, [controllerRef, period, points, reference, prefs, bars, overlayLines, subLines, times, restoreViewport]);
 
   useEffect(() => {
-    controllerRef.current?.series.costLine.setPrice(cost);
-  }, [controllerRef, cost]);
+    controllerRef.current?.series.costLine.setPrice(cost, series.historyCosts);
+  }, [controllerRef, cost, series.historyCosts]);
   useEffect(() => {
     controllerRef.current?.series.setTradeMarkers(markers);
   }, [controllerRef, markers]);

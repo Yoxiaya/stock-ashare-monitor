@@ -15,6 +15,7 @@ export interface ChartPrefs {
   grid: boolean;
   crosshair: boolean;
   costLine: boolean;
+  historicalCost: boolean;
   tradeMarkers: boolean;
   priceLine: boolean;
   prevCloseLine: boolean;
@@ -41,6 +42,7 @@ export const defaultChartPrefs: ChartPrefs = {
   grid: true,
   crosshair: true,
   costLine: true,
+  historicalCost: false,
   tradeMarkers: true,
   priceLine: true,
   prevCloseLine: true,
@@ -105,6 +107,7 @@ export function normalizeChartPrefs(raw: unknown): ChartPrefs {
     grid: bool(source.grid, defaultChartPrefs.grid),
     crosshair: bool(source.crosshair, defaultChartPrefs.crosshair),
     costLine: bool(source.costLine, defaultChartPrefs.costLine),
+    historicalCost: bool(source.historicalCost, defaultChartPrefs.historicalCost),
     tradeMarkers: bool(source.tradeMarkers, defaultChartPrefs.tradeMarkers),
     priceLine: bool(source.priceLine, defaultChartPrefs.priceLine),
     prevCloseLine: bool(source.prevCloseLine, defaultChartPrefs.prevCloseLine),

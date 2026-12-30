@@ -1,6 +1,6 @@
 import type { CandleBar } from '@/shared/kline';
 import type { IntradayPoint } from '@/shared/domain';
-import type { TradeBucket } from '@/shared/positions';
+import type { TradeBucket, HistoricalCost } from '@/shared/positions';
 import type { Logical, LogicalRange, MouseEventParams, Time } from 'lightweight-charts';
 
 export type SubKind = 'vol' | 'macd' | 'kdj' | 'rsi' | 'obv';
@@ -60,6 +60,7 @@ export interface TradeMarker {
 export interface ChartSeries {
   times: number[];
   cost: number | null;
+  historyCosts?: HistoricalCost[];
   bars: CandleBar[];
   points: IntradayPoint[];
   buckets: Map<number, TradeBucket>;

@@ -73,7 +73,7 @@ export function Dialogs({ state, dialog: d }: { state: ViewState; dialog: Dialog
       {d.kind === 'settings' ? (
         <Settings state={state} />
       ) : d.kind === 'chart-settings' ? (
-        <ChartSettings prefs={state.chartPrefs} />
+        <ChartSettings prefs={state.chartPrefs} large={state.layout !== 'compact'} />
       ) : (
         <Form
           form={form}

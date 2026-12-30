@@ -1,6 +1,7 @@
 import { MeasureLegend } from './components/RangeMeasure';
 import { useMeasurement } from './hooks/useMeasurement';
 import { currentCost, compareCost } from './utils/cost';
+import { historicalCosts } from '@/shared/domain/portfolio/cost-history';
 import type { ChartSeries } from './types';
 import { priceDigits } from '@/shared/domain';
 import { useHistoricalIntraday } from './hooks/useHistoricalIntraday';
@@ -37,11 +38,17 @@ export function ChartWorkspace(props: WorkspaceProps) {
   const { mode, chartPrefs } = props.state;
   const remembered = props.state.layout === 'compact' ? undefined : props.state.symbolPeriods?.[props.symbol];
   const period = remembered ?? chartPrefs.period;
-  const key = [mode, props.symbol, period, chartPrefs.adjustment, props.state.layout].join(':');
-  return <ChartView key={key} {...props} selectedPeriod={period} />;
+  const dynamic =
+    props.state.layout !== 'compact' &&
+    !props.state.hidePositions &&
+    chartPrefs.costLine &&
+    chartPrefs.historicalCost &&
+    props.state.positions.some(book => book.symbol === props.symbol && book.trades.length);
+  const key = [mode, props.symbol, period, chartPrefs.adjustment, props.state.layout, dynamic].join(':');
+  return <ChartView key={key} {...props} dynamic={dynamic} selectedPeriod={period} />;
 }
 
-type ViewProps = WorkspaceProps & { selectedPeriod: ChartPeriod };
+type ViewProps = WorkspaceProps & { selectedPeriod: ChartPeriod; dynamic: boolean };
 interface SessionProps extends ViewProps {
   history: ReturnType<typeof useHistoricalIntraday>;
 }
@@ -65,6 +72,7 @@ function useChartInputs({
   intraday,
   history,
   selectedPeriod,
+  dynamic,
   big = false,
 }: SessionProps) {
   const digits = priceDigits(symbol);
@@ -75,7 +83,8 @@ function useChartInputs({
   });
   const prefs = useMemo<ChartPrefs>(() => JSON.parse(prefsKey), [prefsKey]);
   const period = prefs.period;
-  const adjustment: Adjustment = period === 'intraday' || isMinutePeriod(period) ? 'none' : prefs.adjustment;
+  const adjustment: Adjustment =
+    dynamic || period === 'intraday' || isMinutePeriod(period) ? 'none' : prefs.adjustment;
   const quote = history.date ? undefined : state.quotes[symbol];
   const snapshot = !history.date && detail?.snapshot.status === 'ready' ? detail.data : null;
   const quotePrevClose = quote?.prevClose ?? snapshot?.prevClose ?? intraday?.prevClose ?? null;
@@ -96,6 +105,7 @@ function useChartInputs({
     quotePrevClose,
     maxSubs,
     trades: prefs.tradeMarkers ? trades : undefined,
+    historyTrades: dynamic ? trades : undefined,
     reference,
     currentPrice,
     cost,
@@ -109,13 +119,15 @@ function referenceLines(props: SessionProps, inputs: ReturnType<typeof useChartI
   const quotePrice =
     state.quotes[symbol]?.price ??
     (props.detail?.snapshot.status === 'ready' ? props.detail.data?.last : null);
+  const cost = props.dynamic ? (series.historyCosts?.at(-1)?.value ?? null) : inputs.cost;
   return {
     prefs,
     latest,
     reference,
     digits,
-    cost: inputs.cost,
-    returnPct: compareCost(inputs.cost, quotePrice)?.pct ?? null,
+    cost,
+    dynamic: props.dynamic,
+    returnPct: compareCost(cost, props.dynamic ? lastPoint : quotePrice)?.pct ?? null,
   };
 }
 function useSessionData(props: SessionProps, inputs: ReturnType<typeof useChartInputs>) {
@@ -152,10 +164,15 @@ function useWorkspace(props: SessionProps) {
     maxSubs,
   );
   const markers = useChartMarkers(period, bars, indicators.points, trades);
+  const historyCosts = useMemo(
+    () => (inputs.historyTrades ? historicalCosts(inputs.historyTrades, period, markers.times) : undefined),
+    [inputs.historyTrades, period, markers.times],
+  );
   const series: ChartSeries = {
     ...indicators,
     ...markers,
-    cost: adjustment === 'backward' ? null : inputs.cost,
+    historyCosts,
+    cost: adjustment === 'backward' || props.dynamic ? null : inputs.cost,
   };
   useChartRender(instance, series, prefs, symbol, reference, currentPrice, restoreViewport);
 
@@ -254,6 +271,7 @@ function SessionHeader({
           target={compact ? null : { symbol, mode: props.state.mode }}
           period={period}
           adjustment={adjustment}
+          dynamic={props.dynamic}
           big={big}
           refresh={refresh}
         />

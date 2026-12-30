@@ -26,17 +26,20 @@ interface ToolbarProps {
   target: { symbol: string; mode: Mode } | null;
   period: ChartPeriod;
   adjustment: Adjustment;
+  dynamic: boolean;
   big: boolean;
   refresh: () => void;
 }
 
-export function ChartToolbar({ target, period, adjustment, big, refresh }: ToolbarProps) {
-  const selectPeriod = (value: ChartPeriod) =>
-    void act(
-      target
-        ? { type: 'chart-period', ...target, period: value }
-        : { type: 'chart-prefs', patch: { period: value } },
-    );
+function selectChartPeriod(target: ToolbarProps['target'], value: ChartPeriod) {
+  void act(
+    target
+      ? { type: 'chart-period', ...target, period: value }
+      : { type: 'chart-prefs', patch: { period: value } },
+  );
+}
+export function ChartToolbar({ target, period, adjustment, dynamic, big, refresh }: ToolbarProps) {
+  const selectPeriod = (value: ChartPeriod) => selectChartPeriod(target, value);
   const periods = big ? ALL_PERIODS : SMALL_PERIODS;
   const morePeriods = ALL_PERIODS.filter(key => !periods.includes(key));
   return (
@@ -55,14 +58,15 @@ export function ChartToolbar({ target, period, adjustment, big, refresh }: Toolb
           period={period}
           options={morePeriods}
           onPick={selectPeriod}
-          adjustment={period !== 'intraday' && !isMinutePeriod(period) ? adjustment : null}
+          adjustment={!dynamic && period !== 'intraday' && !isMinutePeriod(period) ? adjustment : null}
           onAdjust={value => void act({ type: 'chart-prefs', patch: { adjustment: value } })}
           onRefresh={refresh}
           onSettings={() => show({ kind: 'chart-settings' })}
           onToggleBig={() => void act({ type: 'window-layout', layout: 'chart' })}
         />
       )}
-      {big && period !== 'intraday' && !isMinutePeriod(period) && (
+      {big && dynamic && <span title="历史动态成本使用实际成交价">不复权</span>}
+      {big && !dynamic && period !== 'intraday' && !isMinutePeriod(period) && (
         <div className="seg">
           {(['none', 'forward', 'backward'] as const).map(value => (
             <button

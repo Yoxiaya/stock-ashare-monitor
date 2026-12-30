@@ -2,6 +2,8 @@ import { useState } from 'react';
 import {
   ArrowLeftRight,
   ChartNoAxesCombined,
+  ChartPie,
+  ChartLine,
   ChevronRight,
   ReceiptText,
   Target,
@@ -11,6 +13,8 @@ import type { ViewState } from '@/shared/domain';
 import { selectPortfolio } from './portfolio-model';
 import { CalculatorPage } from './CalculatorPage';
 import { FeeToolPage } from './PortfolioDialog';
+import { ClosedPage } from './closed/ClosedPage';
+import { CostHistoryPage } from './cost-history/CostHistoryPage';
 import { toolNames, type Tool } from './ToolHeader';
 import ui from './tools.module.css';
 
@@ -33,6 +37,8 @@ function ToolRow({ tool, icon: Icon, open }: ToolRowProps) {
 export function ToolsPage({ state }: { state: ViewState }) {
   const [tool, open] = useState<Tool>();
   const back = () => open(undefined);
+  if (tool === '成本变化') return <CostHistoryPage key={state.mode} state={state} back={back} />;
+  if (tool === '清仓统计') return <ClosedPage key={state.mode} state={state} back={back} />;
   if (tool) {
     const portfolio = selectPortfolio(state, Date.now());
     if (tool === '费用统计') return <FeeToolPage state={state} portfolio={portfolio} back={back} />;
@@ -49,6 +55,8 @@ export function ToolsPage({ state }: { state: ViewState }) {
       <h3>数据分析</h3>
       <div className={ui.list}>
         <ToolRow tool="费用统计" icon={ReceiptText} open={open} />
+        <ToolRow tool="清仓统计" icon={ChartPie} open={open} />
+        <ToolRow tool="成本变化" icon={ChartLine} open={open} />
       </div>
     </section>
   );

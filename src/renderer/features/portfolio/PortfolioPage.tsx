@@ -8,12 +8,21 @@ import './positions.css';
 import { PortfolioSummary } from './PortfolioSummary';
 import { CalculatorPage } from './CalculatorPage';
 import { PortfolioTable } from './PortfolioTable';
+import { CostHistoryPage } from './cost-history/CostHistoryPage';
 export function Positions({ state }: { state: ViewState }) {
   const large = state.layout === 'expanded';
   const hidden = state.hidePositions;
   const actions = usePortfolioActions(state);
   const { editor, history, feesOpen, setEditor } = actions;
   const portfolio = selectPortfolio(state, Date.now());
+  if (actions.costSymbol)
+    return (
+      <CostHistoryPage
+        state={state}
+        symbol={actions.costSymbol}
+        back={() => actions.setCostSymbol(undefined)}
+      />
+    );
   if (actions.tool)
     return (
       <CalculatorPage

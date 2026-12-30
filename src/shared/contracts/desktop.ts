@@ -124,7 +124,7 @@ export type Command =
   | { type: 'group-add-stock'; id: string; symbol: string; name: string }
   | { type: 'group-remove-stock'; id: string; symbol: string }
   // 图表：按需批量取 K 线分页；保存图表偏好。
-  | { type: 'kline-data'; query: ChartQuery }
+  | { type: 'kline-data'; query: ChartQuery; costComparison?: boolean }
   | { type: 'chart-period'; mode: Mode; symbol: string; period: ChartPeriod }
   | { type: 'chart-prefs'; patch: Record<string, unknown> };
 

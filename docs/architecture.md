@@ -16,6 +16,10 @@
 
 ## 工具页与交易试算
 
+`renderer/features/portfolio/closed/` 负责清仓筛选、排序和明细导航。`shared/domain/portfolio/closed-positions.ts` 直接从当前模式的有序流水分轮结算，不持久化统计结果。
+
+`renderer/features/portfolio/cost-history/` 展示成本曲线、流水和可选的日线对照。`shared/domain/portfolio/cost-history.ts` 按持仓归零分轮，复用摊薄成本计算生成逐笔数据和各周期末成本。对照请求只允许已记录交易的不复权日线，不占用主图的实时查询。图表的 `core/CostLine.ts` 绘制水平线或动态阶梯，不参与价格轴缩放。
+
 `renderer/features/portfolio/ToolsPage.tsx` 管理工具列表和页面返回，费用统计复用持仓页的费用与流水组件。`CalculatorPage.tsx` 处理关联持仓，`TradingCalculator.tsx` 根据入口展示指定工具。`useCalculatorForm.ts` 管理输入，只有独立模式把草稿按工具与行情模式保存在本机。个股和流水入口只读持仓与报价，不提交交易命令。`shared/domain/portfolio/cost-plan.ts` 计算目标成本、数量档位和清仓保本价，复用 `fees.ts` 的分项费用和 `valuation.ts` 的持仓成本计算。
 
 ## 从一次持仓操作读代码

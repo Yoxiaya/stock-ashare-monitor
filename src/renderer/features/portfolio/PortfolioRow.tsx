@@ -20,6 +20,7 @@ function positionMenu(row: Row, actions: PortfolioActions, hidden: boolean): Men
         disabled: hidden,
       },
       { key: 'history', label: '交易流水' },
+      { key: 'cost-history', label: '成本变化', disabled: hidden },
       { type: 'divider' },
       { key: '加减仓', label: '加减仓试算', disabled: hidden },
       { key: '做 T', label: '做 T 试算', disabled: hidden },
@@ -33,6 +34,7 @@ function positionMenu(row: Row, actions: PortfolioActions, hidden: boolean): Men
       if (key === '加减仓' || key === '做 T' || key === '成本反推') actions.setTool({ tab: key, symbol });
       if (key === 'edit') edit(book, latest);
       if (key === 'history') setHistory(book.symbol);
+      if (key === 'cost-history') actions.setCostSymbol(symbol);
       if (key === 'delete') remove(book);
     },
   };

@@ -15,7 +15,9 @@ const POINTER_GAP = 10;
 
 function tooltipStyle(hover: ChartHover, data: ChartReadout) {
   const tradeRows = Number(!!data.bucket?.buy) + Number(!!data.bucket?.sell);
-  const costRows = data.costChange ? 1 + Number(data.costChange.pct != null) : 0;
+  const costRows = data.costChange
+    ? 1 + Number(data.costChange.pct != null) + Number(data.historicalCost != null)
+    : 0;
   const additionalRows = tradeRows + data.hoveredIndicators.length + costRows;
   const height = BASE_HEIGHT + additionalRows * ROW_HEIGHT;
   return bubblePosition(hover, height);
@@ -72,6 +74,11 @@ export function ChartTooltip({ data, period, symbol, hover }: ReadoutProps & { h
         {period === 'intraday' || period === '1d' ? '涨跌幅' : '较前柱'}
         <b style={{ color: changeColor }}>{percent(currentChange?.pct ?? null)}</b>
       </span>
+      {data.historicalCost != null && (
+        <span>
+          当时成本<b>{holdingPrice(data.historicalCost)}</b>
+        </span>
+      )}
       <CostDetails change={data.costChange} />
       {data.hoveredIndicators.map(item => (
         <span key={item.label}>

@@ -100,11 +100,26 @@ function IndicatorChoices({ prefs }: SettingsProps) {
     </>
   );
 }
-export function ChartSettings({ prefs }: { prefs: ChartPrefs }) {
+export function ChartSettings({ prefs, large }: SettingsProps & { large: boolean }) {
   return (
     <div className="chart-settings">
       <ChartDefaults prefs={prefs} />
       <IndicatorChoices prefs={prefs} />
+      {large && prefs.costLine && (
+        <Row label="成本线模式">
+          <Select
+            size="small"
+            style={{ width: 145 }}
+            value={prefs.historicalCost ? 'history' : 'current'}
+            options={[
+              { value: 'current', label: '当前成本' },
+              { value: 'history', label: '历史动态成本' },
+            ]}
+            onChange={value => patchPrefs({ historicalCost: value === 'history' })}
+          />
+        </Row>
+      )}
+      {large && prefs.costLine && prefs.historicalCost && <small>有交易记录时临时显示不复权行情。</small>}
       {DISPLAY_OPTIONS.map(([key, label]) => (
         <Row key={key} label={label}>
           <Switch size="small" checked={prefs[key]} onChange={value => patchPrefs({ [key]: value })} />

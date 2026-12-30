@@ -184,6 +184,29 @@ async function checkBuyEntry({ query, waitFor, fill, menu }) {
 
 async function checkLedger({ query, waitFor, fill }) {
   query('#position-history').click();
+  const close = await waitFor(() => query('.ant-modal-close'));
+  await waitFor(
+    () => close.getBoundingClientRect().width >= 36 && !query('.ant-modal').getAnimations().length,
+  );
+  const page = query('.ant-modal-body > div:not([hidden])');
+  page.scrollTop = page.scrollHeight;
+  const rect = close.getBoundingClientRect();
+  const drag = () => getComputedStyle(query('.toolbar')).getPropertyValue('app-region');
+  if (
+    drag() === 'drag' ||
+    rect.width < 36 ||
+    rect.height < 36 ||
+    rect.bottom > page.getBoundingClientRect().top
+  )
+    throw Error('交易流水关闭按钮过小、与拖动区或滚动区重叠');
+  for (const x of [rect.left + 4, rect.right - 4]) {
+    for (const y of [rect.top + 4, rect.bottom - 4]) {
+      if (!close.contains(document.elementFromPoint(x, y))) throw Error('关闭按钮边缘被遮挡');
+    }
+  }
+  document.elementFromPoint(rect.right - 4, rect.top + 4).click();
+  await waitFor(() => !query('.ant-modal') && drag() === 'drag');
+  query('#position-history').click();
   const action = label =>
     [...document.querySelectorAll('.position-record button')].find(
       item => item.textContent.replaceAll(' ', '') === label,

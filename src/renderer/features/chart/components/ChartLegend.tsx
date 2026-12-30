@@ -12,6 +12,7 @@ interface ReadoutProps {
   symbol: string;
 }
 interface ReferenceLines {
+  dynamic: boolean;
   cost: number | null;
   returnPct: number | null;
   prefs: ChartPrefs;
@@ -42,12 +43,17 @@ function referenceLabels({ prefs, latest, reference, digits }: ReferenceLines) {
   );
 }
 
-function CostLegend({ cost, returnPct, prefs }: ReferenceLines) {
-  if (cost == null) return null;
+function CostLegend({ cost, returnPct, prefs, dynamic }: ReferenceLines) {
+  if (cost == null && !dynamic) return null;
   const color = !returnPct ? palette.muted : returnPct > 0 === prefs.redUp ? palette.up : palette.down;
   return (
-    <span className="chart-cost" style={{ color: palette.cost }} title="当前持仓成本 · 收益率按当前报价计算">
-      当前成本 {holdingPrice(cost)} {returnPct != null && <span style={{ color }}>{percent(returnPct)}</span>}
+    <span
+      className="chart-cost"
+      style={{ color: palette.cost }}
+      title={dynamic ? '末根行情对应的摊薄成本 · 不复权' : '当前持仓成本 · 收益率按当前报价计算'}
+    >
+      {dynamic ? '动态成本' : '当前成本'} {holdingPrice(cost)}{' '}
+      {returnPct != null && <span style={{ color }}>{percent(returnPct)}</span>}
     </span>
   );
 }
