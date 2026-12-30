@@ -1,23 +1,15 @@
-import { app, BrowserWindow, screen, shell } from 'electron';
+import { app, BrowserWindow, shell } from 'electron';
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { Command, ViewState } from '@/shared/domain';
-import { setWindowLayout } from '@/main/window/layout';
+import type { Command } from '@/shared/domain';
+
 import { appId, development, displayName, toastClsid } from '@/main/window/identity';
 
 export function handleWindow(
-  input: Extract<
-    Command,
-    { type: 'exit-chart' | 'window-layout' | 'close-window' | 'notification-shortcut' }
-  >,
+  input: Extract<Command, { type: 'close-window' | 'notification-shortcut' }>,
   window: BrowserWindow | undefined,
-  snapshot: () => ViewState,
 ) {
   switch (input.type) {
-    case 'exit-chart':
-    case 'window-layout':
-      setWindowLayout(window, input.type === 'exit-chart' ? input.type : input.layout, snapshot, screen);
-      return;
     case 'close-window':
       window?.close();
       return;

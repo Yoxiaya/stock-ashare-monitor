@@ -7,6 +7,7 @@ export function createTray(iconPath: string, displayName: string, showWindow: ()
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: '打开随笺', click: showWindow },
+      { label: '恢复交互（关闭穿透）', click: showWindow },
       { label: '退出', click: () => app.quit() },
     ]),
   );

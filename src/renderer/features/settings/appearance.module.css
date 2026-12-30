@@ -1,0 +1,65 @@
+.appearance {
+  display: grid;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text);
+  padding: 0 2px 6px;
+}
+.appearance label,
+.appearance header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 23px;
+}
+.appearance header {
+  position: sticky;
+  top: 0;
+  padding-block: 4px;
+  background: var(--panel);
+  z-index: 3;
+}
+.appearance header > button:first-child,
+.appearance > button {
+  background: none;
+  border: 0;
+  color: var(--blue);
+  padding: 0;
+}
+.appearance input,
+.appearance select {
+  width: 53%;
+  color: var(--text);
+  border-radius: 4px;
+  border: 1px solid #495363;
+  background: #242933;
+  padding: 4px 5px;
+  min-width: 0;
+  accent-color: var(--blue);
+}
+.appearance small {
+  color: var(--muted);
+  display: block;
+  line-height: 1.5;
+}
+.appearance details label {
+  margin-top: 6px;
+}
+.appearance summary {
+  cursor: pointer;
+  padding: 6px 0;
+  color: var(--blue);
+}
+.appearance hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  width: 100%;
+  margin: 0;
+}
+.appearance p[role='alert'] {
+  position: sticky;
+  top: 32px;
+  background: var(--panel);
+  z-index: 2;
+}

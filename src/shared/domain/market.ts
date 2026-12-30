@@ -1,6 +1,6 @@
 export type Mode = 'demo' | 'live';
 // chart 为独立大图模式：复用当前窗口展示完整图表工作区。
-export type WindowLayout = 'compact' | 'expanded' | 'chart';
+export type WindowLayout = 'compact' | 'expanded' | 'chart' | 'mini';
 export type Metric = 'price' | 'change';
 export interface Quote {
   snapshot?: true;

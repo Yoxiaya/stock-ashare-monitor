@@ -8,7 +8,12 @@ import type { MarketState } from '@/main/state/market';
 import type { ChartSession } from '@/main/services/chart-session';
 import type { MarketSession } from '@/main/services/market-session';
 
-export function createSnapshot(state: MarketState, charts: ChartSession, market: MarketSession): ViewState {
+export function createSnapshot(
+  state: MarketState,
+  charts: ChartSession,
+  market: MarketSession,
+  windowTools: ViewState['windowTools'],
+): ViewState {
   const { mode, saved, connection, quotes, subscriptions, series } = state;
   const { detailService, chartPrefs, chartTick, chartRevision } = charts;
   const { pushProbe } = market;
@@ -16,6 +21,7 @@ export function createSnapshot(state: MarketState, charts: ChartSession, market:
   const detailSymbol = detailService.symbol;
   return {
     layout,
+    windowTools,
     undo: state.undo,
     backupWarning: state.backupWarning,
     mode,

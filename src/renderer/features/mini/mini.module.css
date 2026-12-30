@@ -1,0 +1,125 @@
+.mini {
+  display: flex;
+  align-items: stretch;
+  position: relative;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 500;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+.handle {
+  width: var(--grip);
+  flex: none;
+  display: flex;
+  align-items: center;
+  color: #7f8da1;
+}
+.grip {
+  width: 11px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  app-region: drag;
+  cursor: move;
+}
+.tools {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--grip);
+  height: 30px;
+  margin: auto;
+  align-items: center;
+  gap: 1px;
+  display: none;
+  background: var(--panel);
+  border-radius: 4px;
+  z-index: 2;
+  box-shadow: 2px 0 6px #10141e55;
+}
+.handle::after {
+  content: '';
+  position: absolute;
+  left: 11px;
+  width: 9px;
+  top: 0;
+  bottom: 0;
+}
+.handle:hover .tools,
+.handle:focus-within .tools {
+  display: flex;
+}
+.tools button {
+  display: grid;
+  place-items: center;
+  height: 24px;
+  width: 26px;
+  border: 0;
+  color: var(--muted);
+  background: none;
+}
+.tools button:hover,
+.tools button[aria-pressed='true'] {
+  color: var(--blue);
+  background: var(--hover);
+}
+.list {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  scrollbar-width: none;
+  padding-block: 4px;
+  scroll-snap-type: y proximity;
+}
+.row {
+  display: grid;
+  align-items: center;
+  gap: 3px;
+  grid-template-columns: minmax(0, 1fr) 56px 55px;
+  height: var(--row-height);
+  padding: 0 8px 0 2px;
+  scroll-snap-align: start;
+}
+.row:hover {
+  background: var(--panel);
+}
+.row span:first-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.row b,
+.row span:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+.mini[data-horizontal='true'] .list {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+}
+.mini[data-horizontal='true'] .row,
+.total {
+  flex: none;
+  width: var(--cell-width);
+  padding-inline: 6px 8px;
+  border-right: 1px solid var(--line);
+  scroll-snap-align: start;
+}
+.total,
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  gap: 6px;
+  white-space: nowrap;
+  height: 100%;
+  min-width: 100%;
+}
+.total {
+  min-width: 0;
+}

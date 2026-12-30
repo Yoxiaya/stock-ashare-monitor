@@ -12,6 +12,7 @@
 | --- | --- |
 | 代码、交易时段与涨跌幅 | `src/shared/domain/market.ts` 维护代码、时段与报价计算，`domain/watchlist.ts` 维护自选与分组，`domain/crossings.ts` 保留旧越线规则 |
 | 行情接入 | `src/main/providers/futu/feed.ts` 负责富途协议。沿 `services/market-session.ts` 的 `acceptQuote` 追踪 `services/quotes.ts` 的报价筛选和 `services/chart-session.ts` 的形成中 K 线 |
+| 小窗与极简行情 | `main/window/controller.ts` 管理窗口偏好、快捷键和穿透恢复，`effects.ts` 管理窗口行为，`edge.ts` 计算贴边区域，`renderer/features/mini/` 展示行情，`shared/window-prefs.ts` 校验偏好。穿透不能持久化。 |
 | 应用生命周期 | `src/main/bootstrap.ts` 管单实例、启动和退出，`application.ts` 组装服务，`state/market.ts` 保存行情会话状态，`state/view.ts` 生成和发布视图 |
 | 持仓与本地数据 | `src/main/ipc/portfolio.ts` 处理持仓写入，`database/settings.ts` 管 SQLite 事务，`src/shared/domain/portfolio/` 负责计算 |
 | 数据管理 | `src/main/ipc/data.ts` 管理系统对话框与备份状态，`database/backup.ts` 和 `backup-schema.ts` 负责业务备份、校验和恢复，`database/undo.ts` 保存删除撤销，`services/export-trades.ts` 导出 Excel。仅允许备份业务字段，禁止复制授权信息。 |

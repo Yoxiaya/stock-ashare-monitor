@@ -25,7 +25,9 @@ export interface DataStatus {
   manualAt?: number;
   warning?: string;
 }
+import type { WindowAction, WindowTools } from '../window-prefs';
 export interface ViewState {
+  windowTools: WindowTools;
   undo?: UndoInfo;
   backupWarning?: string;
   positions: PositionBook[];
@@ -99,6 +101,7 @@ export type Command =
   | { type: 'authorize' }
   | { type: 'notification-shortcut' }
   | { type: 'close-window' }
+  | ({ type: 'window-tools' } & WindowAction)
   | { type: 'window-layout'; layout: WindowLayout }
   | { type: 'exit-chart' }
   | { type: 'reconnect' }

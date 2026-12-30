@@ -28,6 +28,7 @@ function createLifecycle() {
   let runtime: ReturnType<typeof createApplication> | undefined;
   function showWindow() {
     if (!window || window.isDestroyed()) return;
+    runtime?.windows.recover();
     window.show();
     if (window.isMinimized()) window.restore();
     window.focus();
@@ -43,6 +44,7 @@ function createLifecycle() {
       runtime.clearProbe,
       () => isQuitting,
     );
+    runtime.windows.start(window);
     tray = createTray(iconPath, displayName, showWindow);
   }
   function stop() {

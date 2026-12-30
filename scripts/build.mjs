@@ -14,6 +14,8 @@ const desktopEntries = {
   calendar: 'src/main/services/calendar.ts',
   subscriptions: 'src/main/services/subscriptions.ts',
   profile: 'src/main/database/profile.ts',
+  'window-prefs': 'src/shared/window-prefs.ts',
+  'window-edge': 'src/main/window/edge.ts',
   'window-layout': 'src/main/window/layout.ts',
   positions: 'src/shared/positions.ts',
   indicators: 'src/shared/indicators.ts',

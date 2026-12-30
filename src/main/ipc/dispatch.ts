@@ -1,7 +1,7 @@
-import { layout } from '@/main/window/layout';
+import type { WindowController } from '@/main/window/controller';
 import { pruneStocks } from '@/main/services/subscriptions';
 import { BrowserWindow } from 'electron';
-import type { Command, ViewState } from '@/shared/domain';
+import type { Command } from '@/shared/domain';
 import { updateWatchlist } from '@/main/ipc/watchlist';
 import type { MarketState } from '@/main/state/market';
 import type { MarketSession } from '@/main/services/market-session';
@@ -19,12 +19,12 @@ interface CommandContext {
   market: MarketSession;
   charts: ChartSession;
   getWindow: () => BrowserWindow | undefined;
-  snapshot: () => ViewState;
+  windows: WindowController;
   visible: () => boolean;
   publish: () => void;
 }
 export function createDispatcher(context: CommandContext) {
-  const { data, state, market, charts, getWindow, snapshot, visible, publish } = context;
+  const { data, state, market, charts, getWindow, windows, visible, publish } = context;
   return async function dispatch(input: Command): Promise<CommandResult | void> {
     switch (input.type) {
       case 'data':
@@ -43,16 +43,15 @@ export function createDispatcher(context: CommandContext) {
       case 'chart-period':
       case 'chart-prefs':
         return handleDetails(input, state, charts, visible, publish);
+      case 'window-tools':
+        return windows.handle(input);
       case 'exit-chart':
-      case 'window-layout': {
-        const previous = layout;
-        handleWindow(input, getWindow(), snapshot);
-        if (previous !== layout) charts.stopViewing();
-        return;
-      }
+        return windows.switchLayout('exit-chart');
+      case 'window-layout':
+        return windows.switchLayout(input.layout);
       case 'close-window':
       case 'notification-shortcut':
-        return handleWindow(input, getWindow(), snapshot);
+        return handleWindow(input, getWindow());
       case 'position':
       case 'position-prefs':
       case 'position-privacy':
@@ -63,12 +62,8 @@ export function createDispatcher(context: CommandContext) {
         state.groupsPageVisible = input.visible === true;
         return;
       default:
-        updateWatchlist(
-          input,
-          state.saved,
-          () => market.forgetSymbols(pruneStocks(state.saved)),
-          market.simulate,
-        );
+        const prune = () => market.forgetSymbols(pruneStocks(state.saved));
+        updateWatchlist(input, state.saved, prune, market.simulate);
         market.saveProfile();
         if (input.type === 'add' || input.type === 'remove') market.syncSymbols();
         publish();

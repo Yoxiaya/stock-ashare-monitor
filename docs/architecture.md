@@ -4,6 +4,12 @@
 
 `main/bootstrap.ts` 通过 `main/database/profile-directory.ts` 迁移旧业务目录，统一 userData 和 sessionData，在获取单实例锁后打开数据库、恢复授权、创建窗口与托盘。`main/application.ts` 创建行情状态、图表会话、行情会话、视图发布器和命令分发器，退出时释放定时器和电源监听。`main/state/market.ts` 管理当前模式和行情，`main/state/view.ts` 负责输出允许传给渲染进程的数据。
 
+## 窗口与极简行情
+
+`main/window/controller.ts` 管理窗口偏好、布局切换、托盘恢复和极简菜单。经 `window-tools` 命令校验后的设置保存于 SQLite 的 `window-prefs` 键，穿透和临时交互只存在内存中。`shortcuts.ts` 管理全局按键的注册和释放。`effects.ts` 管理鼠标穿透、窗口透明度和贴边收纳定时器，`edge.ts` 按当前显示器工作区推算吸附及裁剪范围。恢复时清除裁剪，避免移动到相邻显示器。
+
+`renderer/features/mini/MiniQuotes.tsx` 和主进程复用 `shared/window-prefs.ts` 的来源筛选及尺寸常量。`useWindowTools.ts` 监听编辑、弹窗和拖动状态。极简模式沿用现有持仓与自选订阅，通过原分组可见性命令开启分组快照，不新增独立行情会话。
+
 ## 业务数据保护
 
 `renderer/features/settings/DataManagement.tsx` 通过 `data` 命令请求操作。主进程 `ipc/data.ts` 持有文件选择与覆盖确认，渲染进程不能指定读写路径。`database/backup.ts` 只读取两个业务档案和盈亏快照，通过 `backup-schema.ts` 校验版本、字段、日期及持仓序列。保护副本校验成功后在同一事务中替换两套数据，提交后重载当前行情会话，跳过旧持仓归档。`database/undo.ts` 与持仓写入共用事务，按模式保留上次删除前的单只股票账本。`services/export-trades.ts` 生成当前模式的 Excel 流水。

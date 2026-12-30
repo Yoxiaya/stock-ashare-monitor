@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { ConfigProvider, Tooltip, theme } from 'antd';
 import {
   CalendarDays,
+  Columns2,
   Wrench,
   BriefcaseBusiness,
   Layers,
@@ -17,6 +18,9 @@ import {
 } from 'lucide-react';
 import { useAnalysis, changeAnalysis } from '@/renderer/features/calendar/analysis/useAnalysis';
 import { ProfitAnalysis } from '@/renderer/features/calendar/analysis/ProfitAnalysis';
+import { MiniQuotes } from '@/renderer/features/mini/MiniQuotes';
+import { useWindowTools } from '@/renderer/features/mini/useWindowTools';
+
 import { ProfitCalendar } from '@/renderer/features/calendar/profit-calendar';
 import type { ViewState } from '@/shared/domain';
 import { act, search, show, subscribe, update, useUi } from '@/renderer/store/store';
@@ -96,20 +100,7 @@ function WindowActions({ state }: { state: ViewState }) {
   return (
     <div className="window-actions">
       {state.layout === 'expanded' && <DashboardLinks />}
-      {!chart && (
-        <Tooltip title="搜索自选 Ctrl+F">
-          <button id="open-search" onClick={search} aria-label="搜索自选">
-            <Search />
-          </button>
-        </Tooltip>
-      )}
-      {!chart && (
-        <Tooltip title="添加自选">
-          <button id="add" aria-label="添加自选" onClick={() => show({ kind: 'stock' })}>
-            <Plus />
-          </button>
-        </Tooltip>
-      )}
+      {!chart && <WatchActions />}
       <Tooltip title={state.backupWarning || '行情与设置'}>
         <button id="settings" aria-label="设置" onClick={() => show({ kind: 'settings' })}>
           <Settings2 color={state.backupWarning ? '#f7b967' : undefined} />
@@ -156,6 +147,7 @@ function useMonitorView(state: ViewState) {
   const { view, selected, tab, dialog } = useUi();
   const large = state.layout === 'expanded';
   const chart = state.layout === 'chart';
+  const mini = state.layout === 'mini';
   const review = useAnalysis(store => store.expanded) && chart;
   const stock =
     state.stocks.find(s => s.symbol === selected) ?? state.stocks.find(s => s.pinned) ?? state.stocks[0];
@@ -164,8 +156,10 @@ function useMonitorView(state: ViewState) {
   const portfolio = !chart && view === 'positions';
   const tools = !chart && view === 'tools';
   const dashboard = large && !portfolio && !tools;
-  const target = !review && (dashboard || chart || view === 'detail') ? symbol || null : null;
-  const groups = dashboard || (!chart && view === 'groups');
+  const target = !mini && !review && (dashboard || chart || view === 'detail') ? symbol || null : null;
+  const groups = mini
+    ? !!state.windowTools?.prefs.source.startsWith('group:')
+    : dashboard || (!chart && view === 'groups');
   useLayoutEffect(() => {
     document.body.dataset.layout = state.layout;
   }, [state.layout]);
@@ -192,13 +186,17 @@ function useMonitorView(state: ViewState) {
   useEffect(() => {
     void act({ type: 'detail-target', symbol: target, tab });
   }, [target, tab, state.mode]);
-  return { review, view, dialog, large, chart, symbol, calendar, tools, portfolio, groups };
+  return { mini, review, view, dialog, large, chart, symbol, calendar, tools, portfolio, groups };
 }
 
-function useMonitorKeys({ dialog, view, large, chart }: ReturnType<typeof useMonitorView>) {
+function useMonitorKeys({ mini, dialog, view, large, chart }: ReturnType<typeof useMonitorView>) {
   useEffect(() => {
     const keyboard = (event: KeyboardEvent) => {
       if (dialog) return;
+      if (mini) {
+        if (event.key === 'Escape') void act({ type: 'window-tools', action: 'mini' });
+        return;
+      }
       if (event.ctrlKey && event.key.toLowerCase() === 'f') {
         event.preventDefault();
         search();
@@ -209,12 +207,14 @@ function useMonitorKeys({ dialog, view, large, chart }: ReturnType<typeof useMon
     };
     window.addEventListener('keydown', keyboard);
     return () => window.removeEventListener('keydown', keyboard);
-  }, [dialog, view, large, chart]);
+  }, [mini, dialog, view, large, chart]);
 }
 
 function Monitor({ state }: { state: ViewState }) {
   const current = useMonitorView(state);
   useMonitorKeys(current);
+  useWindowTools(state.windowTools, !!current.dialog);
+  if (current.mini) return <MiniQuotes state={state} />;
   const { review, view, dialog, large, chart, symbol, calendar, tools, portfolio, groups } = current;
   return (
     <>
@@ -245,19 +245,7 @@ function Monitor({ state }: { state: ViewState }) {
           {large && <ProfitCalendar key={state.mode} state={state} />}
         </main>
       )}
-      <footer>
-        <button
-          id="connection"
-          className="connection"
-          data-phase={state.connection.phase}
-          title={state.connection.message}
-          onClick={() => show({ kind: 'settings' })}
-        >
-          <i />
-          <span>{connectionLabels[state.connection.phase]}</span>
-        </button>
-        <span id="session">{state.mode === 'live' ? state.session : ''}</span>
-      </footer>
+      <StatusBar state={state} />
       {dialog && <Dialogs state={state} dialog={dialog} />}
     </>
   );
@@ -300,3 +288,42 @@ createRoot(document.getElementById('root')!).render(
     <Root />
   </ConfigProvider>,
 );
+
+function WatchActions() {
+  return (
+    <>
+      <Tooltip title="搜索自选 Ctrl+F">
+        <button id="open-search" onClick={search} aria-label="搜索自选">
+          <Search />
+        </button>
+      </Tooltip>
+      <Tooltip title="添加自选">
+        <button id="add" aria-label="添加自选" onClick={() => show({ kind: 'stock' })}>
+          <Plus />
+        </button>
+      </Tooltip>
+      <Tooltip title="极简模式">
+        <button aria-label="极简模式" onClick={() => void act({ type: 'window-tools', action: 'mini' })}>
+          <Columns2 />
+        </button>
+      </Tooltip>
+    </>
+  );
+}
+function StatusBar({ state }: { state: ViewState }) {
+  return (
+    <footer>
+      <button
+        id="connection"
+        className="connection"
+        data-phase={state.connection.phase}
+        title={state.connection.message}
+        onClick={() => show({ kind: 'settings' })}
+      >
+        <i />
+        <span>{connectionLabels[state.connection.phase]}</span>
+      </button>
+      <span id="session">{state.mode === 'live' ? state.session : ''}</span>
+    </footer>
+  );
+}

@@ -1,9 +1,11 @@
+import { miniSize } from '@/shared/window-prefs';
 import type { BrowserWindow, Screen } from 'electron';
 import type { ViewState, WindowLayout } from '@/shared/domain';
 
 export const compactSize = { width: 280, height: 480, minWidth: 280, minHeight: 270 };
 const sizes = {
   compact: compactSize,
+  mini: { ...miniSize(1, false), minWidth: 160, minHeight: 32 },
   expanded: { width: 1080, height: 700, minWidth: 690, minHeight: 420 },
   chart: { width: 960, height: 680, minWidth: 640, minHeight: 460 },
 };
@@ -59,7 +61,8 @@ export function setWindowLayout(
   if (request === 'exit-chart' && (layout !== 'chart' || !chartReturn)) return;
   const restore = layout === 'chart' ? chartReturn : undefined;
   const target = request === 'exit-chart' ? restore?.layout : request;
-  if (!target || !['compact', 'expanded', 'chart'].includes(target)) throw new Error('无法识别窗口模式。');
+  if (!target || !['compact', 'expanded', 'chart', 'mini'].includes(target))
+    throw new Error('无法识别窗口模式。');
 
   const current = window.getNormalBounds();
   const wasMaximized = window.isMaximized();
@@ -71,7 +74,11 @@ export function setWindowLayout(
   const saved = restore?.layout === target ? restore : undefined;
   const previousBounds = saved?.bounds ?? (target === 'compact' ? compactBounds : undefined);
   const area = screen.getDisplayMatching(previousBounds ?? current).workArea;
-  const bounds = previousBounds ?? centeredBounds(current, target);
+  const bounds =
+    previousBounds ??
+    (target === 'mini'
+      ? { ...current, width: sizes.mini.width, height: sizes.mini.height }
+      : centeredBounds(current, target));
   if (wasMaximized) window.unmaximize();
   placeWindow(window, target, bounds, area);
   if (saved?.maximized) window.maximize();
