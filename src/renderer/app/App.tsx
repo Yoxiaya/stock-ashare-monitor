@@ -15,6 +15,8 @@ import {
   Star,
   X,
 } from 'lucide-react';
+import { useAnalysis, changeAnalysis } from '@/renderer/features/calendar/analysis/useAnalysis';
+import { ProfitAnalysis } from '@/renderer/features/calendar/analysis/ProfitAnalysis';
 import { ProfitCalendar } from '@/renderer/features/calendar/profit-calendar';
 import type { ViewState } from '@/shared/domain';
 import { act, search, show, subscribe, update, useUi } from '@/renderer/store/store';
@@ -154,6 +156,7 @@ function useMonitorView(state: ViewState) {
   const { view, selected, tab, dialog } = useUi();
   const large = state.layout === 'expanded';
   const chart = state.layout === 'chart';
+  const review = useAnalysis(store => store.expanded) && chart;
   const stock =
     state.stocks.find(s => s.symbol === selected) ?? state.stocks.find(s => s.pinned) ?? state.stocks[0];
   const symbol = stock?.symbol ?? '';
@@ -161,7 +164,7 @@ function useMonitorView(state: ViewState) {
   const portfolio = !chart && view === 'positions';
   const tools = !chart && view === 'tools';
   const dashboard = large && !portfolio && !tools;
-  const target = dashboard || chart || view === 'detail' ? symbol || null : null;
+  const target = !review && (dashboard || chart || view === 'detail') ? symbol || null : null;
   const groups = dashboard || (!chart && view === 'groups');
   useLayoutEffect(() => {
     document.body.dataset.layout = state.layout;
@@ -174,7 +177,10 @@ function useMonitorView(state: ViewState) {
   useEffect(() => {
     if (state.layout === prevLayout.current) return;
     if (state.layout === 'chart') update({ chartReturnView: view });
-    else if (prevLayout.current === 'chart') update({ view: useUi.getState().chartReturnView ?? 'watch' });
+    else if (prevLayout.current === 'chart') {
+      changeAnalysis({ expanded: false });
+      update({ view: useUi.getState().chartReturnView ?? 'watch' });
+    }
     prevLayout.current = state.layout;
   }, [state.layout, view]);
   useEffect(() => {
@@ -186,7 +192,7 @@ function useMonitorView(state: ViewState) {
   useEffect(() => {
     void act({ type: 'detail-target', symbol: target, tab });
   }, [target, tab, state.mode]);
-  return { view, dialog, large, chart, symbol, calendar, tools, portfolio, groups };
+  return { review, view, dialog, large, chart, symbol, calendar, tools, portfolio, groups };
 }
 
 function useMonitorKeys({ dialog, view, large, chart }: ReturnType<typeof useMonitorView>) {
@@ -209,11 +215,15 @@ function useMonitorKeys({ dialog, view, large, chart }: ReturnType<typeof useMon
 function Monitor({ state }: { state: ViewState }) {
   const current = useMonitorView(state);
   useMonitorKeys(current);
-  const { view, dialog, large, chart, symbol, calendar, tools, portfolio, groups } = current;
+  const { review, view, dialog, large, chart, symbol, calendar, tools, portfolio, groups } = current;
   return (
     <>
       <Header state={state} />
-      {chart ? (
+      {review ? (
+        <main>
+          <ProfitAnalysis key={state.mode} state={state} />
+        </main>
+      ) : chart ? (
         <ChartPage state={state} symbol={symbol} />
       ) : calendar ? (
         <main>

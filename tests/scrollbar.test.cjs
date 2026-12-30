@@ -14,6 +14,9 @@ test(
   { skip: process.platform !== 'win32' },
   () => checkWindow('scrollbar.cjs'),
 );
+test('盈亏分析小窗、放大复盘、筛选与隐私', { skip: process.platform !== 'win32' }, () =>
+  checkWindow('profit-analysis.cjs'),
+);
 function checkWindow(fixture) {
   const profile = mkdtempSync(join(tmpdir(), 'stock-scrollbar-'));
   try {

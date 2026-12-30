@@ -1,3 +1,6 @@
+import { CalendarTabs } from './analysis/AnalysisHeader';
+import { ProfitAnalysis } from './analysis/ProfitAnalysis';
+import { useAnalysis } from './analysis/useAnalysis';
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Eye, EyeOff } from 'lucide-react';
 import { chinaClock, type ViewState } from '@/shared/domain';
@@ -158,9 +161,18 @@ function CalendarGrid({ state, calendar }: CalendarProps) {
 }
 export function ProfitCalendar({ state }: { state: ViewState }) {
   const calendar = useCalendar(state);
+  const visible = useAnalysis(store => store.visible);
+  return (
+    <section id="profit-calendar" className={css.panel} aria-label={visible ? '盈亏分析' : '盈亏日历'}>
+      <CalendarTabs />
+      {visible ? <ProfitAnalysis state={state} /> : <CalendarBody state={state} calendar={calendar} />}
+    </section>
+  );
+}
+function CalendarBody({ calendar, state }: CalendarProps) {
   const { selected, hidden, current, entries } = calendar;
   return (
-    <section id="profit-calendar" className={css.panel} aria-label="盈亏日历">
+    <>
       <CalendarHead calendar={calendar} state={state} />
       <CalendarGrid calendar={calendar} state={state} />
       {state.profitError && <p role="alert">部分盈亏记录读写失败</p>}
@@ -192,7 +204,7 @@ export function ProfitCalendar({ state }: { state: ViewState }) {
           </div>
         ))}
       {!entries.length && <p>有持仓和有效报价后自动记录</p>}
-    </section>
+    </>
   );
 }
 

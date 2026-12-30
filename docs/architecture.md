@@ -30,6 +30,8 @@
 
 ### 图表数据流
 
+盈亏分析由 `renderer/features/calendar/analysis/ProfitAnalysis.tsx` 组合。日历面板与独立工作区通过 `useAnalysis.ts` 共享展示偏好，放大复用 chart 布局和退出逻辑，不订阅个股详情。`useProfitChart.ts` 负责图表生命周期。主进程继续通过已有视图提供日快照和持仓流水，`shared/domain/portfolio/profit-analysis.ts` 汇总两种来源，`trip-analysis.ts` 按同股同日同方向聚合配对。仅在本地内存计算，不写回历史盈亏。
+
 大窗个股周期由主进程 `chart-session.ts` 分行情模式保存在 SQLite。渲染层 `hooks/useChartViewport.ts` 维护本机视口，`utils/viewport.ts` 区分跟随最新和历史时间锚点。`components/RangeMeasure.tsx` 通过主图逻辑坐标定位分时点或 K 线，测量结果仅在当前图表有效。小窗沿用默认周期，不使用个股视口。
 
 图表入口为 `src/renderer/features/chart/ChartWorkspace.tsx`，跨层共享类型在 `types.ts`。目录内使用相对导入，跨目录从 `@/` 引用。

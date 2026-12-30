@@ -7,5 +7,6 @@ export * from './domain/portfolio/target-price';
 export * from './domain/portfolio/round-trip';
 export * from './domain/portfolio/valuation';
 export * from './domain/portfolio/daily-profit';
+export * from './domain/portfolio/profit-analysis';
 export * from './domain/portfolio/trade-markers';
 export * from './domain/portfolio/cost-plan';
