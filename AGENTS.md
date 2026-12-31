@@ -21,7 +21,8 @@
 | 数据管理 | `src/main/ipc/data.ts` 管理系统对话框与备份状态，`database/backup.ts` 和 `backup-schema.ts` 负责业务备份、校验和恢复，`database/undo.ts` 保存删除撤销，`services/export-trades.ts` 导出 Excel。仅允许备份业务字段，禁止复制授权信息。 |
 | 交易工具 | `src/renderer/features/portfolio/ToolsPage.tsx` 管理独立入口，`CalculatorPage.tsx` 管关联持仓，`TradingCalculator.tsx` 展示对应试算页，`useCalculatorForm.ts` 管理草稿，`src/shared/domain/portfolio/cost-plan.ts` 负责成本反推与回本对比。试算不写持仓流水。 |
 | 盈亏分析 | `src/renderer/features/calendar/analysis/` 管理区间、简版与放大复盘，`src/shared/domain/portfolio/profit-analysis.ts` 计算快照统计，`trip-analysis.ts` 复用流水配对。交易与快照分开汇总。 |
-| 持仓复盘 | `src/renderer/features/portfolio/closed/` 和 `cost-history/` 分别管理清仓统计与成本曲线。分轮、逐笔与历史成本在 `src/shared/domain/portfolio/cost-history.ts`，清仓结算在 `closed-positions.ts`。 |
+| 分组走势 | `renderer/features/groups/trend/` 展示等权走势、对比及排序，`shared/domain/group-trend.ts` 对齐日期和分时，`main/services/group-history.ts` 隔离历史缓存与限流。 |
+| 持仓复盘 | `src/renderer/features/portfolio/closed/` 和 `cost-history/` 分别管理清仓统计与成本曲线。分轮、逐笔与历史成本在 `src/shared/domain/portfolio/cost-history.ts`，清仓结算在 `closed-positions.ts`。`holding-review/` 展示持仓周期统计，`shared/domain/portfolio/holding-review.ts` 生成分轮盈亏曲线与回撤。 |
 | 图表与详情 | `src/renderer/features/chart/ChartWorkspace.tsx` 组合图表，`hooks/` 管数据和交互生命周期，`core/` 管图表实例，`components/` 管展示，`utils/` 负责转换，`types.ts` 定义共享图表类型。大窗视图记忆由 `hooks/useChartViewport.ts` 管理，测量交互在 `components/RangeMeasure.tsx`。分时入口在 `stock-detail/useIntraday.ts` |
 | 浏览器授权与凭据 | `src/main/providers/futu/oauth.ts` 处理 OAuth，`src/main/providers/futu/credential-store.ts` 负责 Windows 凭据存储 |
 | 界面与进程通信 | `src/preload/index.ts` 暴露 `window.desktop`，`src/renderer/app/App.tsx` 组合页面，业务界面在 `src/renderer/features/`，通信类型在 `src/shared/contracts/desktop.ts` |

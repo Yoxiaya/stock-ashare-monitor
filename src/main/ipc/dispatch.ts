@@ -44,6 +44,7 @@ export function createDispatcher(context: CommandContext) {
         return handleAuth(input, state, market, publish);
       case 'detail-target':
       case 'detail-refresh':
+      case 'group-series':
       case 'detail-chart':
       case 'kline-data':
       case 'chart-period':
@@ -66,8 +67,7 @@ export function createDispatcher(context: CommandContext) {
       case 'position-prefs':
       case 'position-privacy':
         handlePortfolio(input, state, market);
-        publish();
-        return;
+        return publish();
       case 'groups-view':
         state.groupsPageVisible = input.visible === true;
         return;

@@ -56,11 +56,17 @@ export function Detail({ state, symbol }: { state: ViewState; symbol: string }) 
       <div className="detail-actions">
         <button
           id="back-to-watch"
-          className="text-button compact-only"
+          className={origin === 'trend' ? 'text-button' : 'text-button compact-only'}
           onClick={() => update({ view: origin })}
         >
           <ChevronLeft size={14} />
-          {origin === 'groups' ? '分组' : origin === 'positions' ? '持仓' : '自选'}
+          {origin === 'trend'
+            ? '走势'
+            : origin === 'groups'
+              ? '分组'
+              : origin === 'positions'
+                ? '持仓'
+                : '自选'}
         </button>
         <button className="text-button" disabled={!stock} onClick={() => pin(state, symbol)}>
           <Star size={13} fill={stock?.pinned ? 'currentColor' : 'none'} />

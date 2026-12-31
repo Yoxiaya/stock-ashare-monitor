@@ -5,7 +5,7 @@ const VERSION = /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
 const MAX_INSTALLER_BYTES = 512 * 1024 * 1024;
 export const REPOSITORY = 'Yoxiaya/stock-ashare-monitor';
 export const RELEASE_PAGE = 'https://github.com/' + REPOSITORY + '/releases/latest';
-export const LATEST_API = 'https://api.github.com/repos/' + REPOSITORY + '/releases/latest';
+export const LATEST_MANIFEST = RELEASE_PAGE + '/download/update.json';
 
 export interface Manifest {
   version: string;
@@ -29,23 +29,6 @@ export function newer(version: string, current: string) {
   return false;
 }
 
-export function latestVersion(release: unknown) {
-  if (
-    !release ||
-    typeof release !== 'object' ||
-    !('draft' in release) ||
-    release.draft !== false ||
-    !('prerelease' in release) ||
-    release.prerelease !== false ||
-    !('tag_name' in release) ||
-    typeof release.tag_name !== 'string' ||
-    !release.tag_name.startsWith('v') ||
-    !isVersion(release.tag_name.slice(1))
-  )
-    throw new UpdateError('未找到有效的正式版。');
-  return release.tag_name.slice(1);
-}
-
 export function installerName(version: string) {
   if (!isVersion(version)) throw new UpdateError('安装包版本无效。');
   return 'Suijian-' + version + '-win-x64-Setup.exe';
@@ -57,13 +40,12 @@ export function releaseUrl(version: string, kind: 'manifest' | 'installer') {
 }
 
 // 使用固定字段顺序，与发布脚本保持一致。文件名和仓库由客户端固定。
-export function verifyManifest(input: unknown, current: string): Manifest {
+export function verifySignedManifest(input: unknown): Manifest {
   const invalid = new UpdateError('更新清单或签名无效，已阻止更新。');
   if (!input || typeof input !== 'object') throw invalid;
   const { version, size, sha256, notes, signature } = input as Partial<Manifest>;
   if (
     !isVersion(version) ||
-    !newer(version, current) ||
     typeof size !== 'number' ||
     !Number.isSafeInteger(size) ||
     size <= 0 ||
@@ -80,4 +62,10 @@ export function verifyManifest(input: unknown, current: string): Manifest {
   const key = createPublicKey({ key: Buffer.from(UPDATE_PUBLIC_KEY, 'base64'), format: 'der', type: 'spki' });
   if (!verify(null, Buffer.from(JSON.stringify(data)), key, Buffer.from(signature, 'base64'))) throw invalid;
   return { ...data, signature };
+}
+
+export function verifyManifest(input: unknown, current: string): Manifest {
+  const manifest = verifySignedManifest(input);
+  if (!newer(manifest.version, current)) throw new UpdateError('只允许安装更高版本。');
+  return manifest;
 }

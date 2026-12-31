@@ -1,10 +1,13 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { Readable, addAbortSignal } from 'node:stream';
 import type { ClientRequest, IncomingMessage } from 'electron';
-import { LATEST_API, latestVersion, newer, releaseUrl, UpdateError, verifyManifest } from './manifest';
+import { LATEST_MANIFEST, isVersion, newer, releaseUrl, UpdateError, verifySignedManifest } from './manifest';
 
 const REDIRECT_LIMIT = 3;
 const METADATA_LIMIT = 512 * 1024;
-const CHECK_TIMEOUT_MS = 20000;
+const ATTEMPT_TIMEOUT_MS = 10000;
+const RETRY_DELAYS_MS = [500, 1500];
+const RETRYABLE_STATUS = new Set([408, 500, 502, 503, 504]);
 const ASSET_HOSTS = ['release-assets.githubusercontent.com', 'objects.githubusercontent.com'];
 
 export function assetLocation(location: string) {
@@ -19,6 +22,16 @@ export function assetLocation(location: string) {
   )
     throw new UpdateError('更新下载地址不受信任。');
   return url.href;
+}
+
+// GitHub 会先将 latest 指向同仓库的版本化清单，再跳转至附件服务器。
+function validateRedirect(source: string, target: string, redirects: number) {
+  if (redirects > REDIRECT_LIMIT) throw new UpdateError('下载重定向过多。');
+  if (source === LATEST_MANIFEST && redirects === 1) {
+    const version = target.split('/').at(-2)?.slice(1);
+    if (isVersion(version) && target === releaseUrl(version, 'manifest')) return;
+  }
+  assetLocation(target);
 }
 
 export type UpdateRequest = (url: string, signal: AbortSignal, offset?: number) => Promise<Response>;
@@ -50,8 +63,7 @@ export function createUpdateRequest(open: (url: string) => ClientRequest): Updat
       let redirects = 0;
       client.on('redirect', (_status, _method, target) => {
         try {
-          if (++redirects > REDIRECT_LIMIT) throw new UpdateError('下载重定向过多。');
-          assetLocation(target);
+          validateRedirect(url, target, ++redirects);
           client.followRedirect();
         } catch (error) {
           reject(error);
@@ -75,22 +87,16 @@ export function createUpdateRequest(open: (url: string) => ClientRequest): Updat
     });
 }
 
-async function metadata(url: string, signal: AbortSignal, request: UpdateRequest) {
-  const stage = url === LATEST_API ? '版本信息' : '更新清单';
-  try {
-    const response = await request(url, signal);
-    if (response.status !== 200 || !response.body) {
-      await response.body?.cancel();
-      throw new UpdateError('获取' + stage + '失败（HTTP ' + response.status + '）。');
-    }
-    return await readMetadata(response.body);
-  } catch (error) {
-    if (error instanceof UpdateError) throw error;
-    if (error instanceof SyntaxError) throw new UpdateError(stage + '格式错误。');
-    const reason = signal.aborted ? '超时' : '失败';
-    throw new UpdateError('获取' + stage + reason + '，请检查网络或系统代理后重试。');
-  }
+async function fetchManifest(signal: AbortSignal, request: UpdateRequest) {
+  const response = await request(LATEST_MANIFEST, signal);
+  if (response.status === 200 && response.body) return readMetadata(response.body);
+  await response.body?.cancel();
+  const message = '更新服务暂不可用（HTTP ' + response.status + '），请稍后重试。';
+  if (RETRYABLE_STATUS.has(response.status)) throw new TemporaryServiceError(message);
+  throw new UpdateError('获取更新清单失败（HTTP ' + response.status + '），请稍后重试。');
 }
+
+class TemporaryServiceError extends Error {}
 
 async function readMetadata(body: ReadableStream<Uint8Array>) {
   const reader = body.getReader();
@@ -110,10 +116,24 @@ async function readMetadata(body: ReadableStream<Uint8Array>) {
 }
 
 export async function checkLatest(current: string, stop: AbortSignal, request: UpdateRequest) {
-  const signal = AbortSignal.any([stop, AbortSignal.timeout(CHECK_TIMEOUT_MS)]);
-  const version = latestVersion(await metadata(LATEST_API, signal, request));
-  if (!newer(version, current)) return;
-  const manifest = verifyManifest(await metadata(releaseUrl(version, 'manifest'), signal, request), current);
-  if (manifest.version !== version) throw new UpdateError('清单与发布版本不一致。');
-  return manifest;
+  for (let attempt = 0; ; attempt++) {
+    stop.throwIfAborted();
+    const signal = AbortSignal.any([stop, AbortSignal.timeout(ATTEMPT_TIMEOUT_MS)]);
+    try {
+      const input = await fetchManifest(signal, request);
+      stop.throwIfAborted();
+      const manifest = verifySignedManifest(input);
+      return newer(manifest.version, current) ? manifest : undefined;
+    } catch (error) {
+      stop.throwIfAborted();
+      if (error instanceof UpdateError) throw error;
+      if (error instanceof SyntaxError) throw new UpdateError('更新清单格式错误。');
+      if (attempt >= RETRY_DELAYS_MS.length) {
+        if (error instanceof TemporaryServiceError) throw new UpdateError(error.message);
+        const reason = signal.aborted ? '超时' : '失败';
+        throw new UpdateError('获取更新清单' + reason + '，请检查网络或系统代理后重试。');
+      }
+      await delay(RETRY_DELAYS_MS[attempt], undefined, { signal: stop });
+    }
+  }
 }

@@ -7,7 +7,7 @@ declare global {
   }
 }
 
-export type View = 'watch' | 'groups' | 'positions' | 'calendar' | 'tools' | 'detail';
+export type View = 'trend' | 'watch' | 'groups' | 'positions' | 'calendar' | 'tools' | 'detail';
 export type Dialog =
   | { kind: 'settings' }
   | { kind: 'stock'; group?: Group; symbol?: string }
@@ -21,7 +21,7 @@ export const horizontalLines = new Map<string, Array<{ id: string; price: number
 
 interface UiState {
   view: View;
-  origin: 'watch' | 'groups' | 'positions';
+  origin: 'watch' | 'groups' | 'positions' | 'trend';
   originGroup: string | null;
   selected: string;
   tab: DetailTab;
@@ -57,7 +57,7 @@ export function selectStock(
     selected,
     origin,
     originGroup,
-    view: state.layout === 'compact' || origin === 'positions' ? 'detail' : origin,
+    view: state.layout === 'compact' || origin === 'positions' || origin === 'trend' ? 'detail' : origin,
   });
 }
 

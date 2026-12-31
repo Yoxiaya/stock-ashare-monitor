@@ -62,15 +62,7 @@ test('只接受更新的正式版本，拒绝跳转到外部站点', () => {
   assert.equal(api.newer('0.10.0', '0.9.9'), true);
   assert.equal(api.newer('1.0.0', '1.0.0'), false);
   assert.equal(api.newer('0.9.0', '0.11.0'), false);
-  const published = { draft: false, prerelease: false, tag_name: 'v' + version };
-  assert.equal(api.latestVersion(published), version);
-  for (const patch of [
-    { draft: true },
-    { prerelease: true },
-    { tag_name: 'v1.0.0-beta' },
-    { tag_name: 'v../' },
-  ])
-    assert.throws(() => api.latestVersion({ ...published, ...patch }));
+  assert.throws(() => api.newer('1.0.0-beta', current));
   for (const url of [
     'https://example.org/setup',
     'http://release-assets.githubusercontent.com/setup',
@@ -107,7 +99,7 @@ test('更新请求验证跳转后保持续传范围并流式读取', async t => 
   const client = mockClient();
   const follow = t.mock.fn();
   client.on('follow', follow);
-  const pending = api.createUpdateRequest(() => client)(api.LATEST_API, new AbortController().signal, 3);
+  const pending = api.createUpdateRequest(() => client)(api.LATEST_MANIFEST, new AbortController().signal, 3);
   client.emit('redirect', 302, 'GET', 'https://release-assets.githubusercontent.com/file');
   assert.equal(follow.mock.callCount(), 1);
   assert.equal(client.headers.get('Range'), 'bytes=3-');
@@ -133,7 +125,7 @@ test('拒绝外部跳转和过多跳转，取消检查终止请求', async () =>
     client.on('close', () => {
       closed = true;
     });
-    const pending = api.createUpdateRequest(() => client)(api.LATEST_API, controller.signal);
+    const pending = api.createUpdateRequest(() => client)(api.LATEST_MANIFEST, controller.signal);
     if (reason === '取消') controller.abort();
     if (reason === '外部') client.emit('redirect', 302, 'GET', 'https://example.org/file');
     if (reason === '循环')
@@ -144,15 +136,79 @@ test('拒绝外部跳转和过多跳转，取消检查终止请求', async () =>
   }
 });
 
-test('清单请求失败时区分版本查询并隐藏网络错误详情', async () => {
-  await assert.rejects(
-    api.checkLatest('0.11.0', new AbortController().signal, async url => {
-      if (url === api.LATEST_API)
-        return Response.json({ tag_name: 'v0.12.0', draft: false, prerelease: false });
-      throw new Error('https://example.org/private');
-    }),
-    { message: '获取更新清单失败，请检查网络或系统代理后重试。' },
-  );
+test('只允许最新清单首次跳至同仓库正式版本清单', async () => {
+  const target = api.releaseUrl(version, 'manifest');
+  for (const url of [
+    target.replace('Yoxiaya', 'other'),
+    target + '?url=x',
+    target.replace(version, '1.0.0-beta'),
+    api.releaseUrl(version, 'installer'),
+  ]) {
+    const client = mockClient();
+    const pending = api.createUpdateRequest(() => client)(api.LATEST_MANIFEST, new AbortController().signal);
+    client.emit('redirect', 302, 'GET', url);
+    await assert.rejects(pending, /不受信任/);
+  }
+  const client = mockClient();
+  const pending = api.createUpdateRequest(() => client)(api.LATEST_MANIFEST, new AbortController().signal);
+  let follows = 0;
+  client.on('follow', () => follows++);
+  client.emit('redirect', 302, 'GET', target);
+  assert.equal(follows, 1);
+  client.emit('redirect', 302, 'GET', target);
+  await assert.rejects(pending, /不受信任/);
+});
+
+test('同版和旧版清单均先验签，禁止降级', async () => {
+  const manifest = await signed();
+  for (const local of [version, '1.0.0']) {
+    const check = data =>
+      api.checkLatest(local, new AbortController().signal, async () => Response.json(data));
+    assert.equal(await check(manifest), undefined);
+    await assert.rejects(check({ ...manifest, notes: '修改' }), /签名/);
+  }
+});
+
+test('临时网络和服务故障重试成功，连续失败隐藏敏感详情', async () => {
+  const manifest = await signed();
+  let count = 0;
+  const result = await api.checkLatest(current, new AbortController().signal, async () => {
+    if (++count === 1) throw new Error('offline');
+    if (count === 2) return new Response(null, { status: 503 });
+    return Response.json(manifest);
+  });
+  assert.deepEqual(result, manifest);
+  assert.equal(count, 3);
+  const failed = async () => {
+    throw new Error('https://example.org/private');
+  };
+  await assert.rejects(api.checkLatest(current, new AbortController().signal, failed), {
+    message: '获取更新清单失败，请检查网络或系统代理后重试。',
+  });
+});
+
+test('拒绝访问、清单格式错误或签名异常不重试，取消可中止等待', async () => {
+  for (const response of [new Response(null, { status: 403 }), new Response('{'), Response.json({})]) {
+    let calls = 0;
+    await assert.rejects(
+      api.checkLatest(current, new AbortController().signal, async () => {
+        calls++;
+        return response;
+      }),
+      /403|格式|签名/,
+    );
+    assert.equal(calls, 1);
+  }
+  const controller = new AbortController();
+  let attempts = 0;
+  const pending = api.checkLatest(current, controller.signal, async () => {
+    attempts++;
+    return new Response(null, { status: 503 });
+  });
+  await pause(10);
+  controller.abort();
+  await assert.rejects(pending, { name: 'AbortError' });
+  assert.equal(attempts, 1);
 });
 
 function requestFor(manifest, path, controller = new AbortController()) {
@@ -278,10 +334,7 @@ test('正式版检查只请求固定仓库，验签后可自动下载，失败�
   const calls = [];
   const request = async url => {
     calls.push(url);
-    if (url === api.LATEST_API)
-      return Response.json({ tag_name: 'v' + version, draft: false, prerelease: false });
-    if (url === api.releaseUrl(version, 'manifest'))
-      return Response.json(broken ? { ...manifest, notes: '篡改' } : manifest);
+    if (url === api.LATEST_MANIFEST) return Response.json(broken ? { ...manifest, notes: '篡改' } : manifest);
     if (url === api.releaseUrl(version, 'installer')) return new Response(bytes);
     throw Error('错误地址');
   };
@@ -297,7 +350,10 @@ test('正式版检查只请求固定仓库，验签后可自动下载，失败�
   await until(() => manager.view.phase === 'ready');
   assert.equal(manager.view.bytes, bytes.length);
   assert.deepEqual(cached, manifest);
-  assert.equal(calls.length, 3);
+  assert.deepEqual(calls, [
+    'https://github.com/Yoxiaya/stock-ashare-monitor/releases/latest/download/update.json',
+    api.releaseUrl(version, 'installer'),
+  ]);
   broken = true;
   manager.handle({ type: 'update', action: 'check' });
   await until(() => manager.view.message?.includes('签名'));

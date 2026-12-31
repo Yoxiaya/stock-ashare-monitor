@@ -7,6 +7,7 @@ export * from './domain/portfolio/fees';
 export * from './domain/portfolio/fee-report';
 export * from './domain/portfolio/closed-positions';
 export * from './domain/portfolio/cost-history';
+export * from './domain/portfolio/holding-review';
 export * from './domain/portfolio/trade';
 export * from './domain/portfolio/preview';
 export * from './domain/portfolio/target-price';

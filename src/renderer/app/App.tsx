@@ -26,6 +26,7 @@ import type { ViewState } from '@/shared/domain';
 import { act, search, show, subscribe, update, useUi } from '@/renderer/store/store';
 import { clock, connectionLabels } from '@/renderer/format';
 import { Watch } from '@/renderer/features/watchlist/Watchlist';
+import { GroupTrendPage } from '@/renderer/features/groups/trend/GroupTrendPage';
 import { Groups } from '@/renderer/features/groups/Groups';
 import { Dialogs } from '@/renderer/components/dialogs';
 import updateUI from '@/renderer/features/settings/updates.module.css';
@@ -58,13 +59,14 @@ function Time() {
 
 function NavigationTabs() {
   const { view, origin } = useUi();
+  const selected = view === 'detail' ? origin : view;
   return (
     <nav className="tabs" aria-label="盯盘页面">
       {tabs.map(([key, title, Icon]) => (
         <button
           key={key}
           data-view={key}
-          aria-current={(view === 'detail' ? origin : view) === key ? 'page' : undefined}
+          aria-current={(selected === 'trend' ? 'groups' : selected) === key ? 'page' : undefined}
           onClick={() => update({ view: key })}
         >
           <Icon size={13} />
@@ -162,11 +164,11 @@ function useMonitorView(state: ViewState) {
   const calendar = !chart && !large && view === 'calendar';
   const portfolio = !chart && view === 'positions';
   const tools = !chart && view === 'tools';
-  const dashboard = large && !portfolio && !tools;
+  const dashboard = large && !portfolio && !tools && view !== 'trend';
   const target = !mini && !review && (dashboard || chart || view === 'detail') ? symbol || null : null;
   const groups = mini
     ? !!state.windowTools?.prefs.source.startsWith('group:')
-    : dashboard || (!chart && view === 'groups');
+    : dashboard || (!chart && (view === 'groups' || view === 'trend'));
   useLayoutEffect(() => {
     document.body.dataset.layout = state.layout;
   }, [state.layout]);
@@ -208,7 +210,13 @@ function useMonitorKeys({ mini, dialog, view, large, chart }: ReturnType<typeof 
         event.preventDefault();
         search();
       }
-      if (event.key === 'Escape' && !chart && view === 'detail' && !large)
+      if (event.key === 'Escape' && !chart && view === 'trend') update({ view: 'groups' });
+      if (
+        event.key === 'Escape' &&
+        !chart &&
+        view === 'detail' &&
+        (!large || useUi.getState().origin === 'trend')
+      )
         update({ view: useUi.getState().origin });
       if (event.key === 'Escape' && chart) void act({ type: 'exit-chart' });
     };
@@ -232,6 +240,10 @@ function Monitor({ state }: { state: ViewState }) {
         </main>
       ) : chart ? (
         <ChartPage state={state} symbol={symbol} />
+      ) : view === 'trend' ? (
+        <main className="positions-main">
+          <GroupTrendPage state={state} key={state.mode} />
+        </main>
       ) : calendar ? (
         <main>
           <ProfitCalendar key={state.mode} state={state} />

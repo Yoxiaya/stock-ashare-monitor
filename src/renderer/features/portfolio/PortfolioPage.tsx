@@ -19,12 +19,13 @@ export function Positions({ state }: { state: ViewState }) {
   const { editor, history, feesOpen, setEditor } = actions;
   const portfolio = selectPortfolio(state, Date.now());
   if (funds) return <FundsPage state={state} back={() => openFunds(false)} />;
-  if (actions.costSymbol)
+  if (actions.review)
     return (
       <CostHistoryPage
         state={state}
-        symbol={actions.costSymbol}
-        back={() => actions.setCostSymbol(undefined)}
+        key={state.mode}
+        {...actions.review}
+        back={() => actions.setReview(undefined)}
       />
     );
   if (actions.tool)

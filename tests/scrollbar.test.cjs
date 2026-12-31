@@ -29,6 +29,12 @@ test('资金管理三种布局、行情、资金流水与隐私', { skip: proces
 test('数据核对三种布局、编辑待确认交易与校准确认', { skip: process.platform !== 'win32' }, () =>
   checkWindow('review.cjs'),
 );
+test('持仓周期三种布局、工具和个股入口、曲线与隐私', { skip: process.platform !== 'win32' }, () =>
+  checkWindow('holding-review.cjs'),
+);
+test('分组走势三种布局、五档周期、成分股排序与大窗对比', { skip: process.platform !== 'win32' }, () =>
+  checkWindow('group-trend.cjs'),
+);
 function checkWindow(fixture) {
   const profile = mkdtempSync(join(tmpdir(), 'stock-scrollbar-'));
   try {

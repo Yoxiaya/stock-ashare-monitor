@@ -1,0 +1,99 @@
+.head,
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.head,
+.curve,
+.metrics,
+.details {
+  padding: 8px 9px;
+  border-radius: 6px;
+  background: #23272f;
+  color: var(--muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.head > div:last-child {
+  text-align: right;
+  line-height: 1.7;
+}
+.head b {
+  display: block;
+  font-size: 17px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+.metrics span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.metrics b {
+  display: block;
+  font-size: 12px;
+  margin-top: 2px;
+}
+.metrics b:not([class]) {
+  color: var(--text);
+}
+.details {
+  line-height: 1.7;
+}
+.details summary {
+  cursor: pointer;
+  color: var(--text);
+  font-size: 11px;
+}
+.details .line {
+  padding-top: 5px;
+}
+.curve {
+  position: relative;
+}
+.curve svg {
+  width: 100%;
+  height: 86px;
+  display: block;
+}
+.curve input {
+  position: absolute;
+  left: 9px;
+  top: 23px;
+  width: calc(100% - 18px);
+  height: 86px;
+  opacity: 0;
+  cursor: crosshair;
+  margin: 0;
+}
+.curve:focus-within {
+  outline: 1px solid var(--blue);
+}
+@media (min-width: 360px) {
+  .metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 600px) {
+  .curve svg,
+  .curve input {
+    height: 170px;
+  }
+  .metrics b {
+    font-size: 14px;
+  }
+  .head,
+  .metrics,
+  .details,
+  .curve {
+    font-size: 12px;
+    padding: 12px;
+  }
+  .curve input {
+    top: 28px;
+  }
+}

@@ -3,6 +3,7 @@ import type { ChartTick, Quote } from '@/shared/domain';
 import { FormingTracker, isChartPeriod, type ChartPeriod } from '@/shared/kline';
 import { defaultChartPrefs, normalizeChartPrefs } from '@/shared/chart-prefs';
 import type { ChartPrefs } from '@/shared/chart-prefs';
+import { GroupHistory } from './group-history';
 import { DetailService } from '@/main/providers/futu/detail';
 import { KlineService } from '@/main/providers/futu/kline';
 import { readSetting, writeSetting } from '@/main/database/settings';
@@ -25,6 +26,7 @@ export function createChartSession(state: MarketState, publish: () => void) {
   let chartTick: ChartTick | null = null;
   let chartTickSeq = 0;
   let chartRevision = 0;
+  const groupHistory = new GroupHistory(state, detailRequest);
   const detailService = new DetailService({
     request: detailRequest,
     now: Date.now,
@@ -93,6 +95,7 @@ export function createChartSession(state: MarketState, publish: () => void) {
   function reset(reload = true) {
     // 详情与K线缓存按授权会话隔离，重新授权后旧缓存全部作废。
     symbolPeriods = loadPeriods(state.mode);
+    groupHistory.reset();
     detailService.reset();
     klines.reset();
     formingBySymbol.clear();
@@ -125,9 +128,11 @@ export function createChartSession(state: MarketState, publish: () => void) {
   function forget(symbol: string) {
     formingBySymbol.delete(symbol);
     detailService.forget(symbol);
+    groupHistory.forget(symbol);
   }
   return {
     detailService,
+    groupHistory,
     klines,
     applyTick,
     reset,

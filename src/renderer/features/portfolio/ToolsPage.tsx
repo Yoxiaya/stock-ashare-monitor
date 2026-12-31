@@ -8,6 +8,7 @@ import {
   Wallet,
   ClipboardCheck,
   ChartNoAxesCombined,
+  History,
   ChartPie,
   ChartLine,
   ChevronRight,
@@ -47,7 +48,8 @@ export function ToolsPage({ state }: { state: ViewState }) {
   const back = () => open(undefined);
   if (tool === '数据核对') return <ReviewPage key={state.mode} state={state} back={back} />;
   if (tool === '资金管理') return <FundsPage state={state} back={back} />;
-  if (tool === '成本变化') return <CostHistoryPage key={state.mode} state={state} back={back} />;
+  if (tool === '成本变化' || tool === '持仓周期')
+    return <CostHistoryPage tab={tool} key={state.mode} state={state} back={back} />;
   if (tool === '清仓统计') return <ClosedPage key={state.mode} state={state} back={back} />;
   if (tool) {
     const portfolio = selectPortfolio(state, Date.now());
@@ -71,6 +73,7 @@ export function ToolsPage({ state }: { state: ViewState }) {
         <ToolRow tool="数据核对" icon={ClipboardCheck} open={open} flagged={flagged} />
         <ToolRow tool="资金管理" icon={Wallet} open={open} />
         <ToolRow tool="费用统计" icon={ReceiptText} open={open} />
+        <ToolRow tool="持仓周期" icon={History} open={open} />
         <ToolRow tool="清仓统计" icon={ChartPie} open={open} />
         <ToolRow tool="成本变化" icon={ChartLine} open={open} />
       </div>

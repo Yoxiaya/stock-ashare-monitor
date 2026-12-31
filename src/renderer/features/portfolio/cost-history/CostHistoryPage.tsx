@@ -8,13 +8,15 @@ import {
   positionValue,
   type PositionBook,
 } from '@/shared/positions';
-import { ToolHeader } from '../ToolHeader';
+import { ToolHeader, toolNames } from '../ToolHeader';
 import tools from '../tools.module.css';
 import css from './history.module.css';
+import { HoldingReview } from '../holding-review/HoldingReview';
 import { CostReview } from './CostReview';
 
 interface Props {
   state: ViewState;
+  tab?: '持仓周期' | '成本变化';
   symbol?: string;
   cycleId?: string;
   back: () => void;
@@ -32,7 +34,7 @@ function cycleOptions(book: PositionBook) {
   });
 }
 
-function History({ state, symbol, cycleId }: Omit<Props, 'back'>) {
+function History({ state, symbol, cycleId, tab }: Omit<Props, 'back'>) {
   const [selection, select] = useState({ symbol, cycleId });
   const books = state.positions.filter(book => book.trades.length);
   const book = books.find(item => item.symbol === selection.symbol) ?? books[0];
@@ -43,10 +45,7 @@ function History({ state, symbol, cycleId }: Omit<Props, 'back'>) {
   });
   const cycles = cycleOptions(book);
   const current = cycles.find(cycle => cycle.id === selection.cycleId) ?? cycles[0];
-  const settlement = current.closed ? calculateClosedCycle(book, current.trades) : null;
-  const summary = costSummary(settlement?.trades ?? current.trades);
-  const large = state.layout === 'expanded';
-  const end = current.closed ? current.trades.at(-1)!.day : chinaClock(Date.now()).date;
+  const props = { state, book, current };
   return (
     <>
       <div className={css.selectors}>
@@ -67,23 +66,51 @@ function History({ state, symbol, cycleId }: Omit<Props, 'back'>) {
           onChange={value => select({ symbol: book.symbol, cycleId: value })}
         />
       </div>
-      <CostReview
-        key={book.symbol + current.id + large}
-        summary={summary}
-        closed={current.closed}
-        symbol={book.symbol}
-        end={end}
-        profit={settlement?.net ?? positionValue(book, state.quotes[book.symbol], end).floating}
-        large={large}
-      />
+      {tab === '持仓周期' ? (
+        <HoldingReview
+          key={book.symbol + current.id}
+          book={book}
+          cycleId={current.id}
+          quote={state.quotes[book.symbol]}
+        />
+      ) : (
+        <CostDetails {...props} />
+      )}
     </>
   );
 }
 
-export function CostHistoryPage({ state, back, ...selected }: Props) {
+function CostDetails({
+  state,
+  book,
+  current,
+}: {
+  state: ViewState;
+  book: PositionBook;
+  current: ReturnType<typeof cycleOptions>[number];
+}) {
+  const settlement = current.closed ? calculateClosedCycle(book, current.trades) : null;
+  const summary = costSummary(settlement?.trades ?? current.trades);
+  const large = state.layout === 'expanded';
+  const end = current.closed ? current.trades.at(-1)!.day : chinaClock(Date.now()).date;
   return (
-    <section className={tools.page + ' ' + css.page} aria-label="成本变化曲线">
-      <ToolHeader tab="成本变化" back={back} />
+    <CostReview
+      key={book.symbol + current.id + large}
+      summary={summary}
+      closed={current.closed}
+      symbol={book.symbol}
+      end={end}
+      profit={settlement?.net ?? positionValue(book, state.quotes[book.symbol], end).floating}
+      large={large}
+    />
+  );
+}
+
+export function CostHistoryPage({ state, back, ...selected }: Props) {
+  const tab = selected.tab ?? '成本变化';
+  return (
+    <section className={tools.page + ' ' + css.page} aria-label={toolNames[tab]}>
+      <ToolHeader tab={tab} back={back} />
       {state.hidePositions ? <p>持仓数据已隐藏</p> : <History state={state} {...selected} />}
     </section>
   );

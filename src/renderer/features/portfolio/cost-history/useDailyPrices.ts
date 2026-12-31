@@ -45,7 +45,7 @@ export function useDailyPrices(symbol: string, start: string, end: string, enabl
         if (!controller.signal.aborted) setResult({ ...prices, key });
       } catch {
         if (!controller.signal.aborted)
-          setResult({ key, bars: [], note: '历史行情加载失败，重新勾选可重试' });
+          setResult({ key, bars: [], note: '历史行情加载失败，请重新进入页面重试' });
       }
     }
     void fetchPrices();

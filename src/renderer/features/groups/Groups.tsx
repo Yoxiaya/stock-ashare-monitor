@@ -8,6 +8,7 @@ import {
   ChevronsUpDown,
   ChevronRight,
   FolderPlus,
+  ChartLine,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -16,7 +17,7 @@ import {
 } from 'lucide-react';
 import { equalWeightChange, quoteValue, sortWatch } from '@/shared/domain';
 import type { Group, Stock, ViewState } from '@/shared/domain';
-import { act, pin, selectStock, show } from '@/renderer/store/store';
+import { act, pin, selectStock, show, update } from '@/renderer/store/store';
 import { percent, status, trend } from '@/renderer/format';
 import { DragList, useRow } from '@/renderer/components/drag';
 import ui from '@/renderer/app/shell.module.css';
@@ -76,6 +77,13 @@ function GroupSection({
   const drag = useRow({ kind: 'group', id, label: name }, state.sorts.groups === 'custom');
   const menu: MenuProps = {
     items: [
+      {
+        key: 'trend',
+        icon: <ChartLine size={14} />,
+        label: '分组走势',
+        disabled: !group.symbols.length,
+        onClick: () => update({ view: 'trend', originGroup: id }),
+      },
       {
         key: 'stock',
         icon: <Plus size={14} />,

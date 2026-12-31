@@ -12,6 +12,8 @@ import type {
 } from '@/shared/domain/detail';
 import type { Mode, Quote, Connection, WindowLayout } from '@/shared/domain/market';
 import type { Stock, Group, SortSettings, WatchSort, SortMode } from '@/shared/domain/watchlist';
+export type GroupSeries =
+  { kind: 'intraday'; series: IntradaySeries } | { kind: 'daily'; prices: { date: string; price: number }[] };
 export interface UndoInfo {
   id: string;
   symbol: string;
@@ -112,6 +114,7 @@ export type Command =
   | { type: 'reconnect' }
   | { type: 'detail-target'; symbol: string | null; tab: DetailTab }
   | { type: 'detail-refresh' }
+  | { type: 'group-series'; symbol: string; mode: Mode; kind: GroupSeries['kind']; refresh?: boolean }
   | { type: 'detail-chart'; resource: DetailChartResource }
   | { type: 'detail-chart'; resource: 'historical-intraday'; symbol: string; date: string; matchMode?: Mode }
   | { type: 'groups-view'; visible: boolean }
@@ -139,6 +142,7 @@ export interface CommandResult {
   notice?: string;
   diagnostics?: QuoteDiagnostics;
   error?: string;
+  groupSeries?: GroupSeries;
   intraday?: IntradaySeries | null;
   kline?: KlineSeries | null;
   klinePage?: KlinePage | null;

@@ -20,6 +20,7 @@ function positionMenu(row: Row, actions: PortfolioActions, hidden: boolean): Men
         disabled: hidden,
       },
       { key: 'history', label: '交易流水' },
+      { key: 'holding-review', label: '持仓周期', disabled: hidden },
       { key: 'cost-history', label: '成本变化', disabled: hidden },
       { type: 'divider' },
       { key: '加减仓', label: '加减仓试算', disabled: hidden },
@@ -34,30 +35,57 @@ function positionMenu(row: Row, actions: PortfolioActions, hidden: boolean): Men
       if (key === '加减仓' || key === '做 T' || key === '成本反推') actions.setTool({ tab: key, symbol });
       if (key === 'edit') edit(book, latest);
       if (key === 'history') setHistory(book.symbol);
-      if (key === 'cost-history') actions.setCostSymbol(symbol);
+      if (key === 'cost-history' || key === 'holding-review')
+        actions.setReview({ symbol, tab: key === 'cost-history' ? '成本变化' : '持仓周期' });
       if (key === 'delete') remove(book);
     },
   };
 }
 
-export function PortfolioRow({
-  row,
-  total,
-  hidden,
-  large,
-  daily,
-  actions,
-}: {
+interface RowProps {
   row: Row;
   total: number | null;
   hidden: boolean;
   large: boolean;
   daily: boolean;
   actions: PortfolioActions;
-}) {
-  const mask = (value: string) => (hidden ? '••••' : value);
+}
+
+function HoldingCells({ row, total, hidden, large }: RowProps) {
   const { symbol } = row;
   const weight = total && row.value != null ? (row.value / total) * 100 : null;
+  const mask = (value: string) => (hidden ? '••••' : value);
+  return (
+    <>
+      {' '}
+      <td>
+        <button title={row.name + ' · ' + symbol}>{row.name}</button>
+        <small className={row.warning ? 'holding-warning' : ''}>
+          {row.warning || (large ? symbol : mask(int.format(row.quantity) + '股'))}
+        </small>
+      </td>
+      {large && <td>{mask(int.format(row.quantity))}</td>}
+      <td>
+        <b>{holdingPrice(row.price)}</b>
+        {!large && <small>{mask(holdingPrice(row.average))}</small>}
+      </td>
+      {large && <td>{mask(holdingPrice(row.average))}</td>}
+      {large && (
+        <td>
+          {mask(amount(row.value))}
+          <small>{mask(weight == null ? '—' : weight.toFixed(2) + '%')}</small>
+          {!hidden && weight != null && <i style={{ width: weight + '%' }} />}
+        </td>
+      )}
+    </>
+  );
+}
+
+export function PortfolioRow(props: RowProps) {
+  const { row, hidden, large, daily, actions } = props;
+  const mask = (value: string) => (hidden ? '••••' : value);
+  const { symbol } = row;
+
   const basis = hidden
     ? undefined
     : row.opening
@@ -68,25 +96,7 @@ export function PortfolioRow({
   return (
     <Dropdown key={symbol} trigger={['contextMenu']} menu={menu}>
       <tr data-holding={symbol} onClick={open}>
-        <td>
-          <button title={row.name + ' · ' + symbol}>{row.name}</button>
-          <small className={row.warning ? 'holding-warning' : ''}>
-            {row.warning || (large ? symbol : mask(int.format(row.quantity) + '股'))}
-          </small>
-        </td>
-        {large && <td>{mask(int.format(row.quantity))}</td>}
-        <td>
-          <b>{holdingPrice(row.price)}</b>
-          {!large && <small>{mask(holdingPrice(row.average))}</small>}
-        </td>
-        {large && <td>{mask(holdingPrice(row.average))}</td>}
-        {large && (
-          <td>
-            {mask(amount(row.value))}
-            <small>{mask(weight == null ? '—' : weight.toFixed(2) + '%')}</small>
-            {!hidden && weight != null && <i style={{ width: weight + '%' }} />}
-          </td>
-        )}
+        <HoldingCells {...props} />
         {large && <td title={basis}>{<Profit hidden={hidden} value={row.daily} pct={row.dailyPct} />}</td>}
         <td title={!large && daily ? basis : undefined}>
           {large ? (

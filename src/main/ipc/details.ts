@@ -13,7 +13,13 @@ export function handleDetails(
     Command,
     {
       type:
-        'detail-target' | 'detail-refresh' | 'detail-chart' | 'kline-data' | 'chart-period' | 'chart-prefs';
+        | 'group-series'
+        | 'detail-target'
+        | 'detail-refresh'
+        | 'detail-chart'
+        | 'kline-data'
+        | 'chart-period'
+        | 'chart-prefs';
     }
   >,
   state: MarketState,
@@ -24,6 +30,18 @@ export function handleDetails(
   const { detailService, klines } = charts;
   const { saved, mode, quotes } = state;
   switch (input.type) {
+    case 'group-series': {
+      const { symbol, kind } = input;
+      if (
+        input.mode !== mode ||
+        typeof symbol !== 'string' ||
+        normalizeSymbol(symbol) !== symbol ||
+        !saved.groups.some(group => group.symbols.includes(symbol)) ||
+        (kind !== 'intraday' && kind !== 'daily')
+      )
+        throw new Error('分组成员或行情模式已变化，请重新打开走势。');
+      return charts.groupHistory.query(symbol, kind, input.refresh === true);
+    }
     case 'detail-target': {
       if (input.tab !== 'overview' && input.tab !== 'technical') throw new Error('无法识别详情子页。');
       if (input.symbol === null) {

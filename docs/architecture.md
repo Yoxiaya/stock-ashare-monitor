@@ -12,13 +12,17 @@
 
 ## 业务数据保护
 
-更新模块位于 `src/main/updates/`。由 `manager.ts` 维护检查、下载、校验和待安装状态，`desktop.ts` 接入系统能力和 SQLite。更新请求使用独立的 Electron 内存会话，沿用系统代理，`transport.ts` 在跟随每次跳转前校验目标域名。更新 URL、版本和签名验证均在主进程处理，渲染端只发送 `UpdateCommand`。托盘的显式退出入口处理可选安装，普通隐藏、开发重启和系统退出不触发安装。Inno Setup 等待旧进程结束，成功后按启动参数决定是否重新启动。
+更新模块位于 `src/main/updates/`。由 `manager.ts` 维护检查、下载、校验和待安装状态，`desktop.ts` 接入系统能力和 SQLite。更新请求使用独立的 Electron 内存会话，沿用系统代理，`transport.ts` 在跟随每次跳转前校验目标域名。直接请求 releases/latest/download/update.json，首次跳转可指向同仓库的正式版本清单，后续仅允许受信任的附件域名。清单先验签再比较版本，缓存恢复和安装时仍要求版本高于当前版本。更新 URL、版本和签名验证均在主进程处理，渲染端只发送 `UpdateCommand`。托盘的显式退出入口处理可选安装，普通隐藏、开发重启和系统退出不触发安装。Inno Setup 等待旧进程结束，成功后按启动参数决定是否重新启动。
 
 `renderer/features/settings/DataManagement.tsx` 通过 `data` 命令请求操作。主进程 `ipc/data.ts` 持有文件选择与覆盖确认，渲染进程不能指定读写路径。`database/backup.ts` 只读取两个业务档案和盈亏快照，通过 `backup-schema.ts` 校验版本、字段、日期及持仓序列。保护副本校验成功后在同一事务中替换两套数据，提交后重载当前行情会话，跳过旧持仓归档。`database/undo.ts` 与持仓写入共用事务，按模式保留上次删除前的单只股票账本。`services/export-trades.ts` 生成当前模式的 Excel 流水。
 
 ## 工具页与交易试算
 
 `renderer/features/portfolio/closed/` 负责清仓筛选、排序和明细导航。`shared/domain/portfolio/closed-positions.ts` 直接从当前模式的有序流水分轮结算，不持久化统计结果。
+
+分组走势从 `renderer/features/groups/trend/` 发起 `group-series` 命令，`main/ipc/details.ts` 校验模式与成员资格，`main/services/group-history.ts` 独立管理分时、前复权日线缓存及限流退避。图表会话重置时清理缓存。页面只查询当前参与对比的去重成员，隐藏后暂停，切换后丢弃旧结果。`shared/domain/group-trend.ts` 按主组时间轴计算等权涨跌幅，分时只使用同日数据，历史使用当前成员，分组走势不改变个股订阅和 K 线游标。
+
+持仓周期统计与成本变化复用股票、轮次选择器和 `useDailyPrices`。 `shared/domain/portfolio/holding-review.ts` 通过 `holdingCycles` 分轮，未平仓沿用持仓估值，清仓沿用结算费用，单轮内配对做 T。按日期推进持仓成本和数量，不复权日线只用于复盘。`renderer/features/portfolio/holding-review/` 展示盈亏曲线、回撤和各轮汇总，隐藏持仓时卸载并停止分页。统计不写数据库。
 
 `renderer/features/portfolio/cost-history/` 展示成本曲线、流水和可选的日线对照。`shared/domain/portfolio/cost-history.ts` 按持仓归零分轮，复用摊薄成本计算生成逐笔数据和各周期末成本。对照请求只允许已记录交易的不复权日线，不占用主图的实时查询。图表的 `core/CostLine.ts` 绘制水平线或动态阶梯，不参与价格轴缩放。
 
