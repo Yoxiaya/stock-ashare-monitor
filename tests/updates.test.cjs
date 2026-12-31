@@ -1,5 +1,7 @@
 const { test, after, before } = require('node:test');
 const assert = require('node:assert/strict');
+const { EventEmitter } = require('node:events');
+const { Readable } = require('node:stream');
 const fs = require('node:fs');
 const { join } = require('node:path');
 const { tmpdir } = require('node:os');
@@ -89,6 +91,70 @@ test('签名脚本与客户端互通，版本、说明、大小、摘要和签�
     assert.throws(() => api.verifyManifest({ ...manifest, ...patch }, current));
   assert.throws(() => api.verifyManifest(manifest, version));
 });
+function mockClient() {
+  const headers = new Map();
+  const client = Object.assign(new EventEmitter(), {
+    headers,
+    setHeader: (key, value) => headers.set(key, value),
+    end() {},
+    abort: () => client.emit('close'),
+    followRedirect: () => client.emit('follow'),
+  });
+  return client;
+}
+
+test('更新请求验证跳转后保持续传范围并流式读取', async t => {
+  const client = mockClient();
+  const follow = t.mock.fn();
+  client.on('follow', follow);
+  const pending = api.createUpdateRequest(() => client)(api.LATEST_API, new AbortController().signal, 3);
+  client.emit('redirect', 302, 'GET', 'https://release-assets.githubusercontent.com/file');
+  assert.equal(follow.mock.callCount(), 1);
+  assert.equal(client.headers.get('Range'), 'bytes=3-');
+  assert.equal(client.headers.get('Accept-Encoding'), 'identity');
+  client.emit(
+    'response',
+    Object.assign(Readable.from([Buffer.from('ok')], { objectMode: false }), {
+      statusCode: 206,
+      headers: { 'content-range': ['bytes 3-4/5'] },
+    }),
+  );
+  const response = await pending;
+  assert.equal(response.headers.get('content-range'), 'bytes 3-4/5');
+  assert.equal(await response.text(), 'ok');
+  client.emit('close');
+});
+
+test('拒绝外部跳转和过多跳转，取消检查终止请求', async () => {
+  for (const reason of ['外部', '循环', '取消']) {
+    const client = mockClient();
+    const controller = new AbortController();
+    let closed = false;
+    client.on('close', () => {
+      closed = true;
+    });
+    const pending = api.createUpdateRequest(() => client)(api.LATEST_API, controller.signal);
+    if (reason === '取消') controller.abort();
+    if (reason === '外部') client.emit('redirect', 302, 'GET', 'https://example.org/file');
+    if (reason === '循环')
+      for (let i = 0; i < 4; i++)
+        client.emit('redirect', 302, 'GET', 'https://objects.githubusercontent.com/file');
+    await assert.rejects(pending, /不受信任|重定向过多|AbortError/);
+    assert.ok(closed);
+  }
+});
+
+test('清单请求失败时区分版本查询并隐藏网络错误详情', async () => {
+  await assert.rejects(
+    api.checkLatest('0.11.0', new AbortController().signal, async url => {
+      if (url === api.LATEST_API)
+        return Response.json({ tag_name: 'v0.12.0', draft: false, prerelease: false });
+      throw new Error('https://example.org/private');
+    }),
+    { message: '获取更新清单失败，请检查网络或系统代理后重试。' },
+  );
+});
+
 function requestFor(manifest, path, controller = new AbortController()) {
   return { manifest, path, signal: controller.signal, progress() {}, verifying() {} };
 }
@@ -119,7 +185,12 @@ test('校验失败禁止安装，取消保留断点，自动重试可恢复', as
   const controller = new AbortController();
   fs.writeFileSync(path + '.part', bytes.subarray(0, 3));
   controller.abort();
-  await assert.rejects(api.downloadInstaller(requestFor(manifest, path)));
+  await assert.rejects(
+    api.downloadInstaller(requestFor(manifest, path, controller), async () =>
+      assert.fail('取消后仍发起请求'),
+    ),
+    { name: 'AbortError' },
+  );
   let count = 0;
   await api.downloadInstaller(requestFor(manifest, path), async (url, signal, offset) => {
     assert.equal(offset, 3);
@@ -205,7 +276,7 @@ test('正式版检查只请求固定仓库，验签后可自动下载，失败�
   let cached,
     broken = false;
   const calls = [];
-  t.mock.method(globalThis, 'fetch', async url => {
+  const request = async url => {
     calls.push(url);
     if (url === api.LATEST_API)
       return Response.json({ tag_name: 'v' + version, draft: false, prerelease: false });
@@ -213,8 +284,9 @@ test('正式版检查只请求固定仓库，验签后可自动下载，失败�
       return Response.json(broken ? { ...manifest, notes: '篡改' } : manifest);
     if (url === api.releaseUrl(version, 'installer')) return new Response(bytes);
     throw Error('错误地址');
-  });
+  };
   const { manager } = setup({
+    request,
     cache: value => {
       cached = value;
     },

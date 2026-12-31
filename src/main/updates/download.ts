@@ -3,7 +3,7 @@ import { createReadStream, existsSync } from 'node:fs';
 import { open, rename, rm, stat } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { releaseUrl, UpdateError, type Manifest } from './manifest';
-import { request } from './transport';
+import type { UpdateRequest } from './transport';
 
 const RETRY_DELAYS_MS = [1000, 3000];
 const IDLE_TIMEOUT_MS = 30000;
@@ -72,7 +72,7 @@ async function streamFile(
   }
 }
 
-async function transfer(download: Download, fetchFile: typeof request) {
+async function transfer(download: Download, fetchFile: UpdateRequest) {
   const { manifest, path, signal } = download;
   const part = path + '.part';
   const offset = existsSync(part) ? (await stat(part)).size : 0;
@@ -100,7 +100,7 @@ async function transfer(download: Download, fetchFile: typeof request) {
   }
 }
 
-export async function downloadInstaller(download: Download, fetchFile = request) {
+export async function downloadInstaller(download: Download, fetchFile: UpdateRequest) {
   const { path, signal, manifest } = download;
   for (let attempt = 0; ; attempt++) {
     signal.throwIfAborted();

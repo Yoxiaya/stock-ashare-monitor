@@ -5,11 +5,12 @@ import { installerName, newer, UpdateError, verifyManifest, type Manifest } from
 import { preferencesOf, shouldRemind, type UpdateSettings } from './preferences';
 import { cleanDownloads, verifyForInstall } from './install';
 import { downloadInstaller, validInstaller } from './download';
-import { checkLatest } from './transport';
+import { checkLatest, type UpdateRequest } from './transport';
 
 const START_DELAY_MS = 30000;
 const CHECK_INTERVAL_MS = 12 * 60 * 60 * 1000;
 interface Services {
+  request: UpdateRequest;
   current: string;
   supported: boolean;
   directory: string;
@@ -122,7 +123,7 @@ export class UpdateManager {
     const previous = this.release;
     const ready = this.status.phase === 'ready';
     this.change({ phase: 'checking', message: undefined });
-    const manifest = await checkLatest(current, signal);
+    const manifest = await checkLatest(current, signal, this.services.request);
     signal.throwIfAborted();
     this.save({ checkedAt: Date.now(), ...(manual ? { skipped: undefined, remindAt: undefined } : {}) });
     if (ready && manifest && previous?.signature === manifest.signature) {
@@ -141,13 +142,16 @@ export class UpdateManager {
     if (!manifest) throw new UpdateError('请先检查更新。');
     this.change({ phase: 'downloading', message: undefined, speed: 0 });
     mkdirSync(this.services.directory, { recursive: true });
-    await downloadInstaller({
-      path: this.path(manifest),
-      manifest,
-      signal,
-      progress: (bytes, speed) => this.change({ bytes, speed }),
-      verifying: () => this.change({ phase: 'verifying', speed: 0 }),
-    });
+    await downloadInstaller(
+      {
+        path: this.path(manifest),
+        manifest,
+        signal,
+        progress: (bytes, speed) => this.change({ bytes, speed }),
+        verifying: () => this.change({ phase: 'verifying', speed: 0 }),
+      },
+      this.services.request,
+    );
     this.change({ phase: 'ready', bytes: manifest.size });
   }
 
