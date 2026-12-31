@@ -44,6 +44,10 @@ function nearestPoint(times: number[], time: number, day: string) {
   return nearest;
 }
 
+export function markerTime(trade: Trade, period: ChartPeriod, times: number[]) {
+  const start = periodStart(period, trade.timing?.at ?? trade.at);
+  return period === 'intraday' ? nearestPoint(times, start, trade.day) : start;
+}
 function pairedTrades(trades: Trade[]) {
   const pairs = new Map<Trade, PairSummary>();
   for (const lot of matchedLots(trades)) {
@@ -108,8 +112,7 @@ export function tradeBuckets(trades: Trade[], period: ChartPeriod, times: number
     const after = applyTradeCost(basis, trade);
     basis = after;
     if (trade.kind === 'opening') continue;
-    const start = periodStart(period, trade.at);
-    const time = period === 'intraday' ? nearestPoint(times, start, trade.day) : start;
+    const time = markerTime(trade, period, times);
     if (time == null || !available.has(time)) continue;
     const bucket = buckets.get(time) ?? {};
     const detail = addFill(

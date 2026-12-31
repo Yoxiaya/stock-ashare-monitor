@@ -1,3 +1,4 @@
+import { fundsSchema } from './funds-schema';
 import { z } from 'zod';
 import { chinaClock, normalizeSymbol, validSort } from '@/shared/domain';
 import { positionFields, validateTrades } from '@/shared/positions';
@@ -24,6 +25,8 @@ const trade = z
     day,
     at: timestamp,
     kind: z.enum(['opening', 'buy', 'sell']),
+    recordedAt: timestamp.optional(),
+    timing: z.strictObject({ source: z.enum(['estimated', 'located', 'manual']), at: timestamp }).optional(),
     quantity: z.int().positive(),
     price: z.number().positive(),
     fee: amount,
@@ -32,7 +35,16 @@ const trade = z
     feeBreakdown: z.strictObject({ commission: amount, stampDuty: amount, transfer: amount }).optional(),
     previousClose: z.number().positive().nullable(),
   })
-  .refine(value => chinaClock(value.at).date === value.day);
+  .refine(
+    value =>
+      chinaClock(value.at).date === value.day &&
+      (!value.recordedAt || chinaClock(value.recordedAt).date === value.day) &&
+      (!value.timing ||
+        (value.kind !== 'opening' &&
+          chinaClock(value.timing.at).date === value.day &&
+          (value.timing.source !== 'manual' || value.timing.at === value.at) &&
+          (value.timing.source !== 'estimated' || value.timing.at <= (value.recordedAt ?? value.at)))),
+  );
 function unique(values: string[]) {
   return new Set(values).size === values.length;
 }
@@ -46,6 +58,7 @@ const profile = z
     groups: z.array(
       z.strictObject({ id, name, symbols: z.array(symbol).refine(unique), collapsed: z.boolean() }),
     ),
+    funds: fundsSchema.optional(),
     positions: z.array(book),
     hidePositions: z.boolean(),
     positionPrefs: z.strictObject({
@@ -88,7 +101,7 @@ const account = z.strictObject({
   profits: z.array(profit).refine(values => unique(values.map(item => item.day))),
 });
 export const backupSchema = z.strictObject({
-  version: z.literal(1),
+  version: z.union([z.literal(1), z.literal(2)]),
   createdAt: timestamp,
   demo: account,
   live: account,

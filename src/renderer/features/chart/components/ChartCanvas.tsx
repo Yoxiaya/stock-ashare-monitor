@@ -6,6 +6,7 @@ import { BarLegend } from './ChartLegend';
 import type { ChartReadout } from '@/renderer/features/chart/utils/readout';
 
 interface CanvasProps extends MeasureProps {
+  placement?: import('react').ReactNode;
   data: ChartReadout;
 
   symbol: string;
@@ -15,11 +16,12 @@ interface CanvasProps extends MeasureProps {
 export function ChartCanvas(props: CanvasProps) {
   const { instance, data, period, symbol, showBar, crosshair, measure } = props;
   const { menu, containerRef, controllerRef } = instance;
-  const hover = measure.active ? null : instance.hover;
+  const hover = measure.active || props.placement ? null : instance.hover;
   return (
     <div className="chart-plot">
       {showBar && <BarLegend data={data} period={period} symbol={symbol} />}
       <div className="chart-frame">
+        {props.placement}
         {measure.active && <RangeMeasure {...props} />}
         {hover && !menu && data.markerDetail ? (
           <TradeTooltip detail={data.markerDetail} hover={hover} />

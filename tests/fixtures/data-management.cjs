@@ -15,7 +15,26 @@ async function checkDataManagement(root, run, db) {
   assert.equal(readdirSync(directory).filter(name => name.startsWith('daily-')).length, 2);
   const path = join(root, 'test.suijian');
   const excel = join(root, 'test.xlsx');
+  const commandForMatch = {
+    type: 'detail-chart',
+    resource: 'historical-intraday',
+    symbol: '600519',
+    date: '2026-05-08',
+    matchMode: 'demo',
+  };
+  assert.ok((await command({ ...commandForMatch, matchMode: 'live' })).error);
+  const minutes = (await command(commandForMatch)).intraday.points;
+  assert.ok(minutes.length && minutes.every(point => point.high >= point.low));
+  const current = (await get()).positions[0].trades[0];
+  const buy = { kind: 'buy', price: current.price, quantity: current.quantity, fee: 0 };
+  assert.deepEqual(
+    await position('record', { name: '测试', editId: current.id, trade: buy, estimatedAt: current.at }),
+    {},
+  );
+  assert.equal((await get()).positions[0].trades[0].timing.source, 'estimated');
+  assert.deepEqual(await position('locate', { tradeId: current.id, markerAt: current.at }), {});
   const original = JSON.parse(JSON.stringify(await get()));
+  assert.equal(original.positions[0].trades[0].timing.source, 'located');
   db.prepare('INSERT OR REPLACE INTO settings VALUES (?,?)').run('clientId', '"fictional-client"');
   const archived = {
     day: '2025-03-03',
@@ -31,6 +50,9 @@ async function checkDataManagement(root, run, db) {
   assert.ok((await data('backup')).dataStatus.manualAt);
   db.prepare('DELETE FROM settings WHERE key=?').run(profitKey);
   const content = readFileSync(path, 'utf8');
+  assert.equal(JSON.parse(content).data.live.profile.funds, undefined);
+  assert.equal(JSON.parse(content).data.demo.profile.funds.initialCash, 1000);
+  assert.deepEqual(await command({ type: 'funds', action: 'add', kind: '出金', amount: 88, note: '' }), {});
   assert.ok(!content.includes('fictional-client'));
   dialog.showSaveDialog = async () => ({ filePath: excel });
   assert.match((await data('export')).notice, /已导出模拟流水/);
@@ -43,6 +65,17 @@ async function checkDataManagement(root, run, db) {
     JSON.parse(readFileSync(join(directory, protection), 'utf8')).data.demo.profile.positions.length,
     0,
   );
+  await verifyLegacyBackup(content, path, data, get);
+}
+async function verifyLegacyBackup(content, path, data, get) {
+  const backup = JSON.parse(content).data;
+  const { funds, ...profile } = backup.demo.profile;
+  assert.ok(funds);
+  const legacy = { ...backup, version: 1, demo: { ...backup.demo, profile } };
+  const checksum = require('node:crypto').createHash('sha256').update(JSON.stringify(legacy)).digest('hex');
+  writeFileSync(path, JSON.stringify({ data: legacy, checksum }));
+  assert.match((await data('restore')).notice, /已恢复/);
+  assert.equal((await get()).funds, undefined);
 }
 
 function verifyWorkbook(excel) {
@@ -91,6 +124,7 @@ async function checkRestore({ db, path, get, data, content, original, profitKey,
   assert.match((await data('restore')).notice, /已恢复/);
   assert.deepEqual((await get()).positions, original.positions);
   assert.equal((await get()).undo, undefined);
+  assert.deepEqual((await get()).funds.entries, original.funds.entries);
   assert.deepEqual(read(profitKey), archived);
   assert.equal(read('clientId'), 'fictional-client');
 }

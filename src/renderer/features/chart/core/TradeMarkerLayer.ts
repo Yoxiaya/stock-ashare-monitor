@@ -41,11 +41,13 @@ function markerLabels(marker: TradeMarker, label: Position): (Position & MarkerH
 function drawTrade(context: CanvasRenderingContext2D, marker: TradeMarker, point: Position, label: Position) {
   const color = marker.hasBuy ? palette.buy : palette.sell;
   context.strokeStyle = color;
-  context.globalAlpha = 0.72;
+  context.setLineDash(marker.style === 'confirmed' ? [] : [3, 3]);
+  context.globalAlpha = marker.style === 'auto' ? 0.36 : 0.72;
   context.beginPath();
   context.moveTo(point.x, point.y);
   context.lineTo(label.x, label.y);
   context.stroke();
+  context.setLineDash([]);
   context.globalAlpha = 1;
   context.fillStyle = color;
   context.beginPath();

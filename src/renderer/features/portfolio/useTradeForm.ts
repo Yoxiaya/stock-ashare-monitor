@@ -1,3 +1,4 @@
+import { useTradeTiming } from './useTradeTiming';
 import { useState } from 'react';
 import { resolveSecurity, securityName } from '@/renderer/security-search';
 import { isExchangeFund, type ViewState } from '@/shared/domain';
@@ -76,9 +77,9 @@ export function useTradeForm({ state, editor }: TradeEditorProps) {
   const [quantity, setQuantity] = useState<number | null>(trade?.quantity ?? null);
   const [price, setPrice] = useState<number | null>(trade?.price ?? null);
 
-  const [time, setTime] = useState('');
   const code = resolveInput(symbol);
   const fees = useTradeFees(trade, kind, code, price, quantity);
+  const timing = useTradeTiming(state, editor, kind, code, price);
   const stock = state.stocks.find(s => s.symbol === code);
   const quote = state.quotes[code];
   const name = stock?.name || book?.name || customName.trim() || securityName(code);
@@ -95,8 +96,7 @@ export function useTradeForm({ state, editor }: TradeEditorProps) {
     price,
     setPrice,
     ...fees,
-    time,
-    setTime,
+    ...timing,
     code,
     stock,
     quote,
@@ -127,6 +127,7 @@ export function useTradeSave({ state, editor, close, busy, setBusy }: TradeEdito
       symbol: code,
       name,
       editId: trade?.id,
+      estimatedAt: form.estimatedAt,
       executionTime: kind === 'opening' ? undefined : time || undefined,
       trade: {
         kind,

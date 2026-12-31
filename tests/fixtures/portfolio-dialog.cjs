@@ -408,6 +408,49 @@ async function checkDataLayout() {
   (await waitFor('.ant-modal-close')).click();
   await new Promise(resolve => setTimeout(resolve, 350));
 }
+async function checkTiming() {
+  const query = selector => document.querySelector(selector);
+  async function wait(find) {
+    const deadline = performance.now() + 4000;
+    while (!find()) {
+      if (performance.now() > deadline)
+        throw Error('交易时间控件超时 ' + find + ' ' + document.body.innerText.slice(-200));
+      await new Promise(resolve => setTimeout(resolve, 35));
+    }
+    return find();
+  }
+  const initial = await window.desktop.getState();
+  const date = '2026-05-08';
+  const at = Date.parse(date + 'T10:35:00+08:00');
+  const book = initial.positions[0];
+  const trade = { ...book.trades[0], day: date, at };
+  const points = [-15, -5, 1].map(offset => ({ t: at + offset * 60000, low: 9.99, high: 10.12, p: 10.1 }));
+  const original = window.desktop.run;
+  window.desktop.run = async input =>
+    input.resource === 'historical-intraday' ? { intraday: { date, points } } : await original(input);
+  await wait(() => window.publishState);
+  window.publishState({ ...initial, positions: [{ ...book, trades: [trade] }] });
+  (await wait(() => query('#portfolio-switch,[data-view="positions"]'))).click();
+  (await wait(() => query('#position-history'))).click();
+  (
+    await wait(() =>
+      [...document.querySelectorAll('.position-record button')].find(
+        button => button.innerText === '重新匹配时间',
+      ),
+    )
+  ).click();
+  const summary = await wait(() => query('.trade-time summary')?.innerText.includes('10:30'));
+  const buttons = document.querySelectorAll('.trade-time [aria-pressed]');
+  if (!summary || buttons.length !== 2) throw Error('候选未排除未来分钟');
+  buttons[1].click();
+  await wait(() => query('.trade-time summary').innerText.includes('10:20'));
+  const panel = query('.trade-time');
+  if (panel.scrollWidth > panel.clientWidth + 1) throw Error('时间候选横向溢出');
+  query('#position-save').click();
+  await wait(() => window.lastTrade);
+  if (window.lastTrade.estimatedAt !== points[0].t || window.lastTrade.executionTime)
+    throw Error('匹配改变了成交顺序');
+}
 async function checkPortfolioDialog(win) {
   win.setSize(280, 480);
   await loadPortfolio(win, 'compact');
@@ -418,6 +461,8 @@ async function checkPortfolioDialog(win) {
     [1080, 680, 'expanded'],
   ]) {
     win.setSize(width, height);
+    await loadPortfolio(win, layout);
+    await win.webContents.executeJavaScript('(' + checkTiming.toString() + ')()');
     await loadPortfolio(win, layout);
     await win.webContents.executeJavaScript('(' + checkDataLayout.toString() + ')()');
     await win.webContents.executeJavaScript(

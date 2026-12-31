@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { FundsPage } from './funds/FundsPage';
 import { Button } from 'antd';
 import { Plus } from 'lucide-react';
 import { type ViewState } from '@/shared/domain';
@@ -10,11 +12,13 @@ import { CalculatorPage } from './CalculatorPage';
 import { PortfolioTable } from './PortfolioTable';
 import { CostHistoryPage } from './cost-history/CostHistoryPage';
 export function Positions({ state }: { state: ViewState }) {
+  const [funds, openFunds] = useState(false);
   const large = state.layout === 'expanded';
   const hidden = state.hidePositions;
   const actions = usePortfolioActions(state);
   const { editor, history, feesOpen, setEditor } = actions;
   const portfolio = selectPortfolio(state, Date.now());
+  if (funds) return <FundsPage state={state} back={() => openFunds(false)} />;
   if (actions.costSymbol)
     return (
       <CostHistoryPage
@@ -37,7 +41,7 @@ export function Positions({ state }: { state: ViewState }) {
   const view = { portfolio, hidden, large, actions };
   return (
     <section id="positions-view" aria-label="持仓">
-      <PortfolioSummary {...view} daily={state.positionPrefs.daily} />
+      <PortfolioSummary {...view} openFunds={() => openFunds(true)} daily={state.positionPrefs.daily} />
       {!rows.length ? (
         <div className="positions-empty">
           <Plus size={22} />

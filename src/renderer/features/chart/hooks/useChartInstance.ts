@@ -74,7 +74,12 @@ function resolveHover(
 }
 
 function resolveContext(info: ContextTarget, instance: ChartController) {
-  if (info.price == null && !info.lineId) return null;
-  const x = info.x - instance.container.getBoundingClientRect().left;
-  return { ...info, tradingDate: instance.series.tradingDateAt(x) };
+  const rect = instance.container.getBoundingClientRect();
+  const x = info.x - rect.left;
+  const marker = instance.series.tradeLayer.labelAt({
+    x: x - instance.chart.priceScale('left').width(),
+    y: info.y - rect.top,
+  });
+  if (!marker && info.price == null && !info.lineId) return null;
+  return { ...info, marker, tradingDate: instance.series.tradingDateAt(x) };
 }

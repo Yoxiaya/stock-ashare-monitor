@@ -1,3 +1,4 @@
+import { applyTiming, locateTrade } from './trade-time';
 import { calculateTradeFees } from './fees';
 import { isExchangeFund, chinaClock, normalizeSymbol, type Quote } from '@/shared/domain';
 import type { TradeInput, Trade, PositionBook, PositionCommand } from './types';
@@ -93,6 +94,7 @@ export function changeBooks(
 ) {
   const symbol = normalizeSymbol(cmd.symbol);
   const book = books.find(b => b.symbol === symbol);
+  if (cmd.action === 'locate') return locateTrade(books, book, cmd.tradeId, cmd.markerAt, at);
   if (cmd.action === 'delete-trade') return removeTrade(books, book, cmd.tradeId);
   if (cmd.action === 'delete') {
     if (!book) throw new Error('持仓记录已不存在。');
@@ -113,18 +115,30 @@ export function changeBooks(
     )
       throw new Error('流水已变化，请重新打开。');
     const original = trades[index];
-    trades = trades.with(index, { ...original, ...fields, at: executionAt(original.at, original.day) });
+    trades = trades.with(
+      index,
+      applyTiming({ ...original, ...fields, at: executionAt(original.at, original.day) }, cmd, original),
+    );
   } else {
     const day = chinaClock(at).date;
-    const previousClose =
-      quote?.symbol === symbol && chinaClock(quote.at).date === day && quote.prevClose && quote.prevClose > 0
-        ? quote.prevClose
-        : null;
-    trades = [...trades, { ...fields, id, at: executionAt(at, day), day, previousClose }];
+    const previousClose = resolvePreviousClose(quote, symbol, day);
+    trades = [
+      ...trades,
+      applyTiming({ ...fields, id, at: executionAt(at, day), day, previousClose, recordedAt: at }, cmd),
+    ];
   }
   // 只在当前持仓周期内重排，补费不能跨过清仓后的期初记录。
   if (cmd.executionTime && kind !== 'opening') trades = orderDay(trades, cmd.editId ?? id);
   validateTrades(trades);
   const next = { symbol, name: cmd.name.trim().slice(0, 40) || book?.name || '', trades };
   return book ? books.map(b => (b === book ? next : b)) : [...books, next];
+}
+
+function resolvePreviousClose(quote: Quote | undefined, symbol: string, day: string) {
+  return quote?.symbol === symbol &&
+    chinaClock(quote.at).date === day &&
+    quote.prevClose &&
+    quote.prevClose > 0
+    ? quote.prevClose
+    : null;
 }

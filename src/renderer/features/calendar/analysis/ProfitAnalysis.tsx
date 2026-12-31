@@ -1,3 +1,5 @@
+import { AssetChart } from '../../portfolio/funds/AssetChart';
+import { selectPortfolio } from '../../portfolio/portfolio-model';
 import { useMemo, useState } from 'react';
 import { chinaClock, type ViewState } from '@/shared/domain';
 import { analyzeProfit, type FeeRange, type ProfitReport } from '@/shared/positions';
@@ -76,11 +78,11 @@ function Results(props: AnalysisProps) {
     </>
   );
 }
-type AnalysisState = Pick<
-  ViewState,
-  'profits' | 'positions' | 'mode' | 'layout' | 'hidePositions' | 'profitError'
->;
-export function ProfitAnalysis({ state }: { state: AnalysisState }) {
+
+export function ProfitAnalysis({ state }: { state: ViewState }) {
+  const [assets, toggle] = useState(false);
+  const report =
+    assets && state.funds && !state.hidePositions ? selectPortfolio(state, Date.now()).funds : null;
   const filter = usePeriod(chinaClock(Date.now()).date);
   const large = state.layout === 'chart';
   const { start, end } = filter.range;
@@ -88,7 +90,12 @@ export function ProfitAnalysis({ state }: { state: AnalysisState }) {
     <section className={large ? css.workspace : css.compact} aria-label="盈亏分析报告">
       <AnalysisHeader state={state} filter={filter} />
       {state.profitError && <p role="alert">部分盈亏记录读写失败</p>}
-      {!filter.valid ? (
+      {state.funds && !state.hidePositions && (
+        <button onClick={() => toggle(!assets)}>{assets ? '返回持仓盈亏' : '账户资产走势'}</button>
+      )}
+      {report && state.funds ? (
+        <AssetChart report={report} account={state.funds} books={state.positions} />
+      ) : !filter.valid ? (
         <p role="alert">请选择有效日期，结束日期不能晚于今天</p>
       ) : state.hidePositions ? (
         <p>盈亏已隐藏</p>

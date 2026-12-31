@@ -19,6 +19,8 @@ export function intradayFromMinutes(date: string, bars: CandleBar[]): IntradaySe
     turnover += bar.turnover ?? 0;
     return {
       t: bar.time,
+      high: bar.high,
+      low: bar.low,
       p: bar.close,
       volume: bar.volume ?? undefined,
       average: complete && shares > 0 && turnover > 0 ? turnover / shares : undefined,
@@ -28,12 +30,14 @@ export function intradayFromMinutes(date: string, bars: CandleBar[]): IntradaySe
 }
 
 export async function queryHistoricalIntraday(
-  input: { symbol: string; date: string },
+  input: { symbol: string; date: string; matchMode?: MarketState['mode'] },
   state: MarketState,
   klines: KlineService,
 ) {
   const symbol = normalizeSymbol(input.symbol);
-  requireStock(state.saved, symbol);
+  // 新建持仓和已清仓的股票不一定还在自选中，匹配只查询规范化代码的单日行情。
+  if (input.matchMode === undefined) requireStock(state.saved, symbol);
+  else if (input.matchMode !== state.mode) throw new Error('行情模式已切换，请重新匹配。');
   const today = chinaClock(Date.now()).date;
   const date = input.date;
   const time = Date.parse(date + 'T00:00:00+08:00');

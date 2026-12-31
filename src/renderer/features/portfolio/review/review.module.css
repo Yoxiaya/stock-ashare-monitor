@@ -1,0 +1,115 @@
+.body,
+.card,
+.results,
+.result,
+.fields label,
+.trade {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.body {
+  padding: 10px 0;
+}
+.card {
+  background: #23272f;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+}
+.card summary {
+  cursor: pointer;
+  color: var(--text);
+  line-height: 22px;
+}
+.card summary b {
+  float: right;
+  color: var(--blue);
+}
+.card small,
+.card p,
+.fields label,
+.trade span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.head,
+.result > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+}
+.fields,
+.filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.fields b,
+.trade b {
+  color: var(--text);
+  font-size: 12px;
+}
+.fields label {
+  gap: 4px;
+}
+.body button.link,
+.trade,
+.filters button,
+.warning {
+  border: 0;
+  background: none;
+  font-size: 11px;
+  color: var(--blue);
+  padding: 3px 0;
+  text-align: left;
+  cursor: pointer;
+}
+.filters {
+  margin: 7px 0;
+}
+.filters button {
+  background: #303743;
+  border-radius: 5px;
+  text-align: center;
+  padding: 6px 0;
+}
+.filters button[aria-pressed='true'] {
+  background: #394d68;
+  color: #d8ebff;
+}
+.trade,
+.result,
+.results {
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+  gap: 4px;
+}
+.trade {
+  position: relative;
+  width: 100%;
+  padding-right: 16px;
+}
+.trade svg {
+  position: absolute;
+  right: 0;
+  top: 40%;
+}
+.trade:hover,
+.link:hover {
+  background: var(--hover);
+}
+.trade span:last-of-type,
+.warning,
+.delta,
+.card [role='alert'] {
+  color: #f1b270;
+}
+.results {
+  padding-bottom: 0;
+}
+.result strong {
+  font-variant-numeric: tabular-nums;
+}

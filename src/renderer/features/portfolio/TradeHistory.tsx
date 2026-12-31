@@ -4,6 +4,7 @@ import { RoundTripSummary } from './RoundTripSummary';
 import { TradeActions, type LedgerActions } from './TradeActions';
 import { Button } from 'antd';
 import {
+  timeSource,
   feeStatus,
   feeTrades,
   type FeeRange,
@@ -77,7 +78,7 @@ function LedgerDays({ grouped, trips, ...actions }: ReturnType<typeof historyGro
         {list.map(({ row, trade }) => (
           <div className="position-record" key={row.symbol + trade.id}>
             <small>
-              {trade.kind === 'opening' ? '期初' : clock.format(trade.at)} · {row.symbol}
+              {trade.kind === 'opening' ? '期初' : clock.format(trade.timing?.at ?? trade.at)} · {row.symbol}
             </small>
             <b>
               {row.name} · {kinds[trade.kind]}
@@ -85,6 +86,12 @@ function LedgerDays({ grouped, trips, ...actions }: ReturnType<typeof historyGro
             <span>
               {trade.quantity} 股 × {trade.price} 元
             </span>
+            {trade.kind !== 'opening' && (
+              <small>
+                {timeSource(trade)}
+                {trade.timing && trade.timing.at !== trade.at && ' · 流水 ' + clock.format(trade.at)}
+              </small>
+            )}
             <FeeNote trade={trade} />
             <TradeActions {...actions} book={row.book} trade={trade} />
           </div>

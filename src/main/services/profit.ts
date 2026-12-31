@@ -6,6 +6,9 @@ import { type Saved } from '@/main/database/profile';
 
 export let profits: ViewState['profits'] = {};
 export let profitError = false;
+export function reportArchiveError() {
+  profitError = true;
+}
 export function loadProfits(mode: Mode) {
   profits = {};
   profitError = false;

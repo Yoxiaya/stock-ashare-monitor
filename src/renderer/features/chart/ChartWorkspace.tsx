@@ -1,3 +1,6 @@
+import { useMarkerActions } from './hooks/useMarkerActions';
+import { MarkerDialog } from './components/MarkerDialog';
+import { MarkerPlacement } from './components/MarkerPlacement';
 import { MeasureLegend } from './components/RangeMeasure';
 import { useMeasurement } from './hooks/useMeasurement';
 import { currentCost, compareCost } from './utils/cost';
@@ -289,11 +292,23 @@ function ChartSession(props: SessionProps) {
   const workspace = useWorkspace(props);
   const measure = useMeasurement(workspace.instance.controllerRef);
   const compact = props.state.layout === 'compact';
-  const { period, prefs, instance, data, maxSubs, showLatest, hasBars } = workspace;
+  const { period, prefs, instance, data, hasBars } = workspace;
+  const control = useMarkerActions(props.state, symbol, period, workspace.series.times, instance);
+  const placement = control.trade ? (
+    <MarkerPlacement
+      trade={control.trade}
+      instance={instance}
+      points={workspace.series.points}
+      mode={props.state.mode}
+      symbol={symbol}
+      cancel={control.cancel}
+    />
+  ) : null;
   return (
     <div className={'chart-workspace' + (big ? ' big' : '')}>
       <SessionHeader props={props} workspace={workspace} measure={measure} />
       <ChartCanvas
+        placement={placement}
         series={workspace.series}
         measure={measure}
         instance={instance}
@@ -303,6 +318,25 @@ function ChartSession(props: SessionProps) {
         crosshair={prefs.crosshair}
         showBar={big && hasBars}
       />
+      <SessionFooter props={props} workspace={workspace} />
+      <MarkerDialog control={control} state={props.state} />
+      <ChartContextMenu
+        markerMenu={control.menu}
+        onMeasure={compact ? undefined : measure.start}
+        onHistory={props.history.selectDay}
+        instance={instance}
+        symbol={symbol}
+        big={big}
+      />
+    </div>
+  );
+}
+
+function SessionFooter({ props, workspace }: { props: SessionProps; workspace: Workspace }) {
+  const { period, prefs, instance, data, maxSubs, showLatest } = workspace;
+  const big = props.big ?? false;
+  return (
+    <>
       <ChartLegend items={data.legendSub} />
       {period !== 'intraday' && (
         <IndicatorBar
@@ -312,7 +346,6 @@ function ChartSession(props: SessionProps) {
           onLatest={() => instance.controllerRef.current?.goRealtime()}
         />
       )}
-
       {props.history.date && !props.history.series ? (
         <div className="chart-note" role="status">
           {props.history.error || '正在加载历史分时…'}
@@ -320,13 +353,6 @@ function ChartSession(props: SessionProps) {
       ) : (
         <ChartStatus workspace={workspace} big={big} intraday={props.intraday} />
       )}
-      <ChartContextMenu
-        onMeasure={compact ? undefined : measure.start}
-        onHistory={props.history.selectDay}
-        instance={instance}
-        symbol={symbol}
-        big={big}
-      />
-    </div>
+    </>
   );
 }

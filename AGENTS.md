@@ -15,6 +15,9 @@
 | 小窗与极简行情 | `main/window/controller.ts` 管理窗口偏好、快捷键和穿透恢复，`effects.ts` 管理窗口行为，`edge.ts` 计算贴边区域，`renderer/features/mini/` 展示行情，`shared/window-prefs.ts` 校验偏好。穿透不能持久化。 |
 | 应用生命周期 | `src/main/bootstrap.ts` 管单实例、启动和退出，`application.ts` 组装服务，`state/market.ts` 保存行情会话状态，`state/view.ts` 生成和发布视图 |
 | 持仓与本地数据 | `src/main/ipc/portfolio.ts` 处理持仓写入，`database/settings.ts` 管 SQLite 事务，`src/shared/domain/portfolio/` 负责计算 |
+| 交易时间 | `shared/domain/portfolio/trade-time.ts` 管匹配和定位校验，`portfolio/useTradeTiming.ts` 管行情查询，`chart/hooks/useMarkerActions.ts` 管右键操作。图中估算和手动定位不得改变账本时间、成本或配对。 |
+| 数据核对 | `shared/domain/portfolio/reconciliation.ts` 筛选待核对交易和计算差额，`renderer/features/portfolio/review/` 管理核对页面。核对只读，校准需用户明确确认。 |
+| 资金管理 | `main/ipc/funds.ts` 与 `database/funds-schema.ts` 管写入和校验，`services/assets.ts` 归档价格。`shared/domain/portfolio/funds.ts` 和 `asset-history.ts` 计算余额与收益，`renderer/features/portfolio/funds/` 管界面。期初交易不能重复扣款，校准和净入金不计收益。 |
 | 数据管理 | `src/main/ipc/data.ts` 管理系统对话框与备份状态，`database/backup.ts` 和 `backup-schema.ts` 负责业务备份、校验和恢复，`database/undo.ts` 保存删除撤销，`services/export-trades.ts` 导出 Excel。仅允许备份业务字段，禁止复制授权信息。 |
 | 交易工具 | `src/renderer/features/portfolio/ToolsPage.tsx` 管理独立入口，`CalculatorPage.tsx` 管关联持仓，`TradingCalculator.tsx` 展示对应试算页，`useCalculatorForm.ts` 管理草稿，`src/shared/domain/portfolio/cost-plan.ts` 负责成本反推与回本对比。试算不写持仓流水。 |
 | 盈亏分析 | `src/renderer/features/calendar/analysis/` 管理区间、简版与放大复盘，`src/shared/domain/portfolio/profit-analysis.ts` 计算快照统计，`trip-analysis.ts` 复用流水配对。交易与快照分开汇总。 |

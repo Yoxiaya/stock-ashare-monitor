@@ -10,6 +10,7 @@ export const sample = [
   { symbol: 'SH.600036', name: '招商银行', price: 42.82, close: 42.54 },
 ];
 export interface Saved {
+  funds?: import('@/shared/domain/portfolio/funds').FundsAccount;
   positions: PositionBook[];
   positionPrefs: PositionPrefs;
   hidePositions: boolean;
@@ -57,6 +58,7 @@ export function migrate(raw: Saved): Saved {
       name,
       pinned: pinned !== false,
     })),
+    ...(raw.funds ? { funds: raw.funds } : {}),
     positions: raw.positions ?? [],
     positionPrefs: raw.positionPrefs ?? empty.positionPrefs,
     hidePositions: raw.hidePositions === true,

@@ -24,6 +24,22 @@
 
 `renderer/features/portfolio/ToolsPage.tsx` 管理工具列表和页面返回，费用统计复用持仓页的费用与流水组件。`CalculatorPage.tsx` 处理关联持仓，`TradingCalculator.tsx` 根据入口展示指定工具。`useCalculatorForm.ts` 管理输入，只有独立模式把草稿按工具与行情模式保存在本机。个股和流水入口只读持仓与报价，不提交交易命令。`shared/domain/portfolio/cost-plan.ts` 计算目标成本、数量档位和清仓保本价，复用 `fees.ts` 的分项费用和 `valuation.ts` 的持仓成本计算。
 
+## 交易时间与图表定位
+
+`shared/domain/portfolio/trade-time.ts` 筛选分钟行情并校验定位时间。`recordedAt` 是录入时间，`at` 参与账本排序和交易配对，`timing` 描述图中位置和时间来源。旧流水缺少这些可选字段时沿用原时间。只有显式的 `executionTime` 会修改账本时间。备份校验要求标记与流水同日。
+
+`portfolio/useTradeTiming.ts` 按模式、代码、日期及查询次数隔离异步响应，`TradeTime.tsx` 提供候选选择。主进程复用 `ipc/historical-intraday.ts` 的单日不复权分钟查询。图表通过 `hooks/useMarkerActions.ts` 选中同周期内对应方向的流水，`components/MarkerPlacement.tsx` 仅在定位期间接管指针。`trade-markers.ts` 共用分桶算法进行标记绘制和右键命中。
+
+## 数据核对
+
+`shared/domain/portfolio/reconciliation.ts` 根据费用状态、成交时间来源计算待核对交易，按分计算券商和本地余额差异。`renderer/features/portfolio/review/` 复用交易编辑弹窗，输入与对账快照只保留在当前页面。可用余额校准经确认后复用资金命令，核对本身不写入数据。
+
+## 资金账本与资产记录
+
+`main/ipc/funds.ts` 校验模式和资金命令，写入当前模式的 SQLite 档案成功后更新视图。`database/funds-schema.ts` 定义输入和备份白名单。备份写入版本 2，读取兼容版本 1。资金可选，历史档案不会自动创建账户。
+
+`shared/domain/portfolio/funds.ts` 按启用时已有的交易 ID 区分期初持仓和新成交，结合手工资金记录推算余额。买卖不会另存第二份现金流水。`main/services/assets.ts` 随行情归档每个自然日最近一次有效的持仓价格，`asset-history.ts` 按当日持仓数量、现金和出入金时间重建资产及收益。修改数量后若历史价格不足，跳过该日期。资金页面、试算提示及资产曲线集中在 `renderer/features/portfolio/funds/`。
+
 ## 从一次持仓操作读代码
 
 1. 在 `src/renderer/features/portfolio/TradeEditor.tsx` 提交交易。页面通过 `store/store.ts` 调用已有的桌面接口。

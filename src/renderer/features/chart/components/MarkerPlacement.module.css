@@ -1,0 +1,55 @@
+.surface {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  cursor: crosshair;
+  touch-action: none;
+}
+.surface > * {
+  pointer-events: none;
+  position: absolute;
+}
+.hint {
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: #191e26ed;
+  padding: 4px;
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 10px;
+}
+.guide {
+  height: 100%;
+  border-left: 1px dashed #91bfff;
+}
+.surface b {
+  border: 2px solid;
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  line-height: 0;
+  font-size: 0;
+  transform: translate(-50%, -50%);
+  background: #282c34;
+}
+.surface b:before {
+  content: attr(data-side);
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: -26px;
+  font:
+    700 12px Inter,
+    sans-serif;
+  background: #282c34;
+}
+.surface b:after {
+  content: '';
+  display: block;
+  width: 1px;
+  height: 18px;
+  background: currentColor;
+  transform: translate(1px, -18px);
+}

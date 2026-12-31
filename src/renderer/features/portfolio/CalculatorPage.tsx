@@ -42,6 +42,7 @@ export function CalculatorPage({ state, portfolio, tab, symbol, back }: Props) {
         </>
       ) : (
         <TradingCalculator
+          funds={portfolio.funds}
           key={selected || 'manual'}
           tab={tab}
           back={back}

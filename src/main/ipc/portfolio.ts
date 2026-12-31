@@ -117,6 +117,7 @@ export function handlePortfolio(
   const update = updatePortfolio(input, state.mode, state.saved, state.quotes, profits);
   state.saved = update.profile;
   state.undo = update.undo;
+  if (input.action === 'locate') return;
   market.forgetSymbols(update.removed);
   market.recordProfit(update.recalculate);
   if (update.simulateSymbol) market.simulate(update.simulateSymbol);

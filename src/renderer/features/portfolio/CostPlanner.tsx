@@ -1,3 +1,4 @@
+import { Shortfall } from './funds/CashPreview';
 import { amount, holdingPrice, int, percent, signedAmount } from '@/renderer/format';
 import {
   compareLots,
@@ -12,6 +13,7 @@ import ui from './trade.module.css';
 type Result = ReturnType<typeof planCost>;
 type SelectLot = (price: number, quantity: number) => void;
 interface Props {
+  cash?: number;
   basis: Basis;
   position: PositionDraft;
   reference?: number;
@@ -185,7 +187,7 @@ function LotTable({
   );
 }
 
-export function CostPlanner({ basis, position, reference, select }: Props) {
+export function CostPlanner({ basis, position, reference, select, cash }: Props) {
   const request = requestFor(position);
   let result;
   let message = '请填写试算参数。';
@@ -200,6 +202,7 @@ export function CostPlanner({ basis, position, reference, select }: Props) {
       {result && request ? (
         <>
           <PlanResult {...{ basis, result, reference, request }} />
+          {cash != null && <Shortfall cash={cash} required={result.cash} />}
           <RecoveryTable {...{ basis, result, reference }} />
         </>
       ) : (

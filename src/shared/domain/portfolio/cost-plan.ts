@@ -63,6 +63,18 @@ function largestAffordable(limit: number, fits: (count: number) => boolean) {
   return low;
 }
 
+export function affordableShares(basis: Basis, price: number, budget: number, fee: number | null) {
+  if (!(price > 0 && price <= MAX_PRICE && budget > 0)) return 0;
+  const limit = Math.floor((MAX_QUANTITY - basis.quantity) / defaultLot);
+  return (
+    defaultLot *
+    largestAffordable(
+      limit,
+      lots => projectPosition(basis, 'buy', lots * defaultLot, price, fee).cash <= budget,
+    )
+  );
+}
+
 function minimumQuantity(basis: Basis, request: Extract<CostRequest, { mode: 'quantity' }>) {
   const { target, price, step } = request;
   const gap = units(basis.cost) - units(target) * BigInt(basis.quantity);

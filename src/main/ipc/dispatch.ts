@@ -7,6 +7,7 @@ import type { MarketState } from '@/main/state/market';
 import type { MarketSession } from '@/main/services/market-session';
 import type { ChartSession } from '@/main/services/chart-session';
 import type { CommandResult } from '@/shared/contracts/desktop';
+import { handleFunds } from './funds';
 import { handleAuth } from './auth';
 import { handleDetails } from './details';
 import { handleWindow } from './window';
@@ -57,6 +58,10 @@ export function createDispatcher(context: CommandContext) {
       case 'close-window':
       case 'notification-shortcut':
         return handleWindow(input, getWindow());
+      case 'funds':
+        handleFunds(input, state);
+        market.recordProfit();
+        return publish();
       case 'position':
       case 'position-prefs':
       case 'position-privacy':
@@ -67,11 +72,15 @@ export function createDispatcher(context: CommandContext) {
         state.groupsPageVisible = input.visible === true;
         return;
       default:
-        const prune = () => market.forgetSymbols(pruneStocks(state.saved));
-        updateWatchlist(input, state.saved, prune, market.simulate);
-        market.saveProfile();
-        if (input.type === 'add' || input.type === 'remove') market.syncSymbols();
-        publish();
+        return dispatchWatchlist(input, context);
     }
   };
+}
+
+function dispatchWatchlist(input: Command, { market, state, publish }: CommandContext) {
+  const prune = () => market.forgetSymbols(pruneStocks(state.saved));
+  updateWatchlist(input, state.saved, prune, market.simulate);
+  market.saveProfile();
+  if (input.type === 'add' || input.type === 'remove') market.syncSymbols();
+  publish();
 }

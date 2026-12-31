@@ -1,0 +1,58 @@
+.panel {
+  min-width: 0;
+  font-size: 11px;
+}
+.panel summary button {
+  float: right;
+  padding: 0;
+}
+.panel summary {
+  line-height: 18px;
+}
+.controls span {
+  color: var(--muted);
+  align-self: center;
+}
+.panel button {
+  border: none;
+  background: transparent;
+  padding: 5px 2px;
+  color: var(--blue);
+  font-size: 11px;
+  cursor: pointer;
+}
+.panel button:disabled {
+  opacity: 0.55;
+}
+.controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px;
+  align-items: center;
+}
+.panel small {
+  display: block;
+  margin: 4px 0;
+  color: var(--muted);
+}
+.list {
+  max-height: 105px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.list button {
+  display: flex;
+  width: 100%;
+  gap: 5px;
+  align-items: center;
+  text-align: left;
+  border-radius: 4px;
+}
+.list button span {
+  flex: 1;
+  color: var(--text);
+}
+.list button[aria-pressed='true'],
+.list button:hover {
+  background: #394d68;
+}

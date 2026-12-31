@@ -8,7 +8,8 @@ import { PushProbe } from '@/main/providers/futu/push-test';
 import { empty, defaultDemo, migrate } from '@/main/database/profile';
 import { readSetting, writeSetting } from '@/main/database/settings';
 import { readUndo } from '@/main/database/undo';
-import { loadProfits, archiveProfit } from '@/main/services/profit';
+import { archiveAssets } from './assets';
+import { reportArchiveError, loadProfits, archiveProfit } from '@/main/services/profit';
 import { savedGrant, authorizationMessage, getToken } from '@/main/services/auth';
 import { quotePolling } from '@/main/services/market-client';
 import { simulateQuotes } from '@/main/providers/mock-feed';
@@ -16,25 +17,45 @@ import type { MarketState } from '@/main/state/market';
 import { createCalendar } from './calendar';
 import { applyQuote } from './quotes';
 import type { ChartSession } from './chart-session';
-export function createMarketSession(
-  state: MarketState,
-  charts: ChartSession,
-  visible: () => boolean,
-  publish: () => void,
-) {
+
+interface SessionContext {
+  state: MarketState;
+  charts: ChartSession;
+  visible: () => boolean;
+  publish: () => void;
+}
+function createStorage(state: MarketState) {
   function saveProfile() {
     writeSetting(state.mode, state.saved);
   }
 
-  function recordProfit(changed = false) {
+  function recordProfit(changed = false, force = false) {
+    try {
+      archiveAssets(state, changed || force);
+    } catch {
+      reportArchiveError();
+    }
     archiveProfit(state.saved, state.mode, state.quotes, state.sessionDate, state.tradingDay, changed);
   }
 
+  return { saveProfile, recordProfit };
+}
+function createQuoteStream({ state, charts, publish }: SessionContext) {
   function acceptQuote(quote: Quote, push: boolean) {
     if (!applyQuote(state, quote, push)) return;
     charts.applyTick(quote);
     publish();
   }
+  function simulate(onlySymbol?: string) {
+    if (state.mode === 'demo') simulateQuotes(state.saved.stocks, state.quotes, acceptQuote, onlySymbol);
+  }
+
+  return { acceptQuote, simulate };
+}
+type Sources = ReturnType<typeof createSources>;
+function createSources(context: SessionContext, saveProfile: () => void) {
+  const { state, publish } = context;
+  const { acceptQuote, simulate } = createQuoteStream(context);
   const pushProbe = new PushProbe({ token: getToken, changed: publish, now: Date.now });
 
   const feed: QuoteProvider = new FutuProvider({
@@ -61,7 +82,16 @@ export function createMarketSession(
   });
 
   const calendar = createCalendar(state, feed, publish);
-  const scheduler = createSnapshotScheduler(
+  const scheduler = createScheduler(context, feed, acceptQuote, saveProfile);
+  return { calendar, scheduler, feed, pushProbe, simulate };
+}
+function createScheduler(
+  { state, visible, publish }: SessionContext,
+  feed: QuoteProvider,
+  acceptQuote: (quote: Quote, push: boolean) => void,
+  saveProfile: () => void,
+) {
+  return createSnapshotScheduler(
     feed,
     () => ({
       saved: state.saved,
@@ -81,22 +111,16 @@ export function createMarketSession(
       publish();
     },
   );
-  function simulate(onlySymbol?: string) {
-    if (state.mode === 'demo') simulateQuotes(state.saved.stocks, state.quotes, acceptQuote, onlySymbol);
-  }
-
-  function forgetSymbols(removed: string[]) {
-    for (const symbol of removed) {
-      delete state.quotes[symbol];
-      delete state.series[symbol];
-      scheduler.forget(symbol);
-
-      charts.forget(symbol);
-    }
-  }
-  function setMode(next: Mode, source: 'switch' | 'restore' = 'switch') {
+}
+type Archive = ReturnType<typeof createStorage>['recordProfit'];
+function createModeSwitch(
+  { state, charts, publish }: SessionContext,
+  { feed, pushProbe, calendar, scheduler, simulate }: Sources,
+  recordProfit: Archive,
+) {
+  return function setMode(next: Mode, source: 'switch' | 'restore' = 'switch') {
     // 恢复后数据库已有新的日历，不能用旧内存持仓再次归档。
-    if (source === 'switch') recordProfit();
+    if (source === 'switch') recordProfit(false, true);
     pushProbe.clear();
     feed.stop();
     calendar.reset();
@@ -118,8 +142,13 @@ export function createMarketSession(
       if (savedGrant && !state.authorizing) feed.start();
     }
     publish();
-  }
-
+  };
+}
+function createLifecycle(
+  { state, charts, visible, publish }: SessionContext,
+  { feed, pushProbe, calendar, scheduler, simulate }: Sources,
+  recordProfit: Archive,
+) {
   function tick() {
     if (state.mode === 'demo') simulate();
     else {
@@ -142,7 +171,7 @@ export function createMarketSession(
     if (state.mode === 'live' && savedGrant && !state.authorizing) feed.start();
   }
   function suspend() {
-    recordProfit();
+    recordProfit(false, true);
     pushProbe.clear();
     if (state.mode === 'live') feed.stop();
   }
@@ -151,6 +180,27 @@ export function createMarketSession(
     scheduler.reset();
     charts.reset();
   }
+  return { tick, syncSymbols, reconnect, suspend, resetAuthorization };
+}
+export function createMarketSession(
+  state: MarketState,
+  charts: ChartSession,
+  visible: () => boolean,
+  publish: () => void,
+) {
+  const context = { state, charts, visible, publish };
+  const { saveProfile, recordProfit } = createStorage(state);
+  const sources = createSources(context, saveProfile);
+  const { scheduler, feed, pushProbe, simulate } = sources;
+  function forgetSymbols(removed: string[]) {
+    for (const symbol of removed) {
+      delete state.quotes[symbol];
+      delete state.series[symbol];
+      scheduler.forget(symbol);
+
+      charts.forget(symbol);
+    }
+  }
   return {
     feed,
     pushProbe,
@@ -158,12 +208,8 @@ export function createMarketSession(
     recordProfit,
     simulate,
     forgetSymbols,
-    setMode,
-    tick,
-    syncSymbols,
-    reconnect,
-    suspend,
-    resetAuthorization,
+    setMode: createModeSwitch(context, sources, recordProfit),
+    ...createLifecycle(context, sources, recordProfit),
   };
 }
 export type MarketSession = ReturnType<typeof createMarketSession>;

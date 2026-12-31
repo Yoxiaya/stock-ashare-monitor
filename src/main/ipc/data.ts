@@ -41,7 +41,8 @@ async function confirmRestore(window: BrowserWindow) {
       trades +
       ' · 盈亏 ' +
       profits.length +
-      ' 天'
+      ' 天' +
+      (profile.funds ? ' · 资金记录 ' + profile.funds.entries.length + ' 笔' : ' · 未启用资金')
     );
   }
   const time = new Date(data.createdAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' });

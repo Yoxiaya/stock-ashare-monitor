@@ -1,3 +1,5 @@
+import { RoundCash } from './funds/CashPreview';
+import type { FundsSummary } from '@/shared/domain/portfolio/funds';
 import type { ReactNode } from 'react';
 import type { CalculatorTab } from './calculator-draft';
 import { ToolHeader } from './ToolHeader';
@@ -12,6 +14,7 @@ import { useCalculatorForm, type CalculatorForm, type CalculatorSeed } from './u
 import ui from './trade.module.css';
 
 interface Props extends MarketProps {
+  funds?: FundsSummary;
   seed?: CalculatorSeed;
   tab: CalculatorTab;
   back?: () => void;
@@ -37,18 +40,8 @@ function CalculatorTools({ form }: { form: CalculatorForm }) {
   );
 }
 
-export function TradingCalculator({
-  book,
-  name,
-  trade,
-  quote,
-  mode,
-  connected,
-  seed,
-  tab,
-  back,
-  children,
-}: Props) {
+export function TradingCalculator(props: Props) {
+  const { book, name, trade, quote, mode, connected, seed, tab, back, children, funds } = props;
   const form = useCalculatorForm(mode, tab, book, trade, seed);
   const validQuote =
     quote &&
@@ -82,8 +75,9 @@ export function TradingCalculator({
       {form.tab === '做 T' ? (
         <RoundTripPreview form={form} market={market} />
       ) : (
-        <PositionCalculator form={form} market={market} />
+        <PositionCalculator funds={funds} form={form} market={market} />
       )}
+      {funds && form.tab === '做 T' && <RoundCash form={form} funds={funds} />}
     </div>
   );
 }

@@ -45,7 +45,7 @@ function checksum(data: unknown) {
 }
 export function saveBackup(path: string, createdAt = Date.now()) {
   const data = backupSchema.parse({
-    version: 1,
+    version: 2,
     createdAt,
     demo: readAccount('demo'),
     live: readAccount('live'),

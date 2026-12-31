@@ -32,6 +32,7 @@ export interface ViewState {
   windowTools: WindowTools;
   undo?: UndoInfo;
   backupWarning?: string;
+  funds?: import('../domain/portfolio/funds').FundsAccount;
   positions: PositionBook[];
   positionPrefs: PositionPrefs;
   hidePositions: boolean;
@@ -92,6 +93,7 @@ export interface QuoteDiagnostics {
 export type Command =
   | UpdateCommand
   | { type: 'data'; action: DataAction; mode: Mode }
+  | import('../domain/portfolio/funds').FundsCommand
   | PositionCommand
   | { type: 'position-prefs'; mode: Mode; prefs: PositionPrefs }
   | { type: 'position-privacy'; mode: Mode; hidden: boolean }
@@ -111,7 +113,7 @@ export type Command =
   | { type: 'detail-target'; symbol: string | null; tab: DetailTab }
   | { type: 'detail-refresh' }
   | { type: 'detail-chart'; resource: DetailChartResource }
-  | { type: 'detail-chart'; resource: 'historical-intraday'; symbol: string; date: string }
+  | { type: 'detail-chart'; resource: 'historical-intraday'; symbol: string; date: string; matchMode?: Mode }
   | { type: 'groups-view'; visible: boolean }
   | { type: 'watch-order'; symbols: string[] }
   | { type: 'sort-mode'; page: 'watch'; mode: WatchSort }

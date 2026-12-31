@@ -1,3 +1,5 @@
+import { PositionCash } from './funds/CashPreview';
+import type { FundsSummary } from '@/shared/domain/portfolio/funds';
 import { BasisFields, PlanInputs, SingleInputs } from './PositionInputs';
 import { positionValue } from '@/shared/domain/portfolio/valuation';
 import { chinaClock } from '@/shared/domain/market';
@@ -17,7 +19,15 @@ function originalBasis(form: CalculatorForm): Basis | null {
   return { quantity: position.held, cost: position.held * position.average, isFund };
 }
 
-export function PositionCalculator({ form, market }: { form: CalculatorForm; market: MarketProps }) {
+export function PositionCalculator({
+  form,
+  market,
+  funds,
+}: {
+  form: CalculatorForm;
+  market: MarketProps;
+  funds?: FundsSummary;
+}) {
   const basis = originalBasis(form);
   const reference = market.quote?.price;
   const planning = form.tab === '成本反推';
@@ -33,6 +43,7 @@ export function PositionCalculator({ form, market }: { form: CalculatorForm; mar
         <small>需要原持股数和成本价才能试算。</small>
       ) : planning ? (
         <CostPlanner
+          cash={funds?.cash}
           basis={basis}
           position={form.position}
           reference={reference}
@@ -41,6 +52,7 @@ export function PositionCalculator({ form, market }: { form: CalculatorForm; mar
       ) : (
         <TradePreview basis={basis} position={form.position} />
       )}
+      {funds && basis && !planning && <PositionCash {...{ funds, form, basis, reference }} />}
       {form.book && <QuoteReference {...market} />}
       <small>仅供试算，不会记录流水。</small>
     </>

@@ -43,6 +43,8 @@ export interface DetailSnapshotData {
 }
 
 export interface IntradayPoint {
+  high?: number;
+  low?: number;
   t: number;
   p: number;
   volume?: number;

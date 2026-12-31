@@ -28,7 +28,13 @@ export interface TradeInput {
   feePending?: boolean;
   feeSource?: 'estimated' | 'confirmed';
 }
+export interface TradeTiming {
+  source: 'estimated' | 'located' | 'manual';
+  at: number;
+}
 export interface Trade extends TradeInput {
+  recordedAt?: number;
+  timing?: TradeTiming;
   feeBreakdown?: FeeBreakdown;
   id: string;
   at: number;
@@ -41,7 +47,15 @@ export interface PositionBook {
   trades: Trade[];
 }
 export type PositionCommand = { type: 'position'; mode: Mode; symbol: string } & (
-  | { action: 'record'; name: string; trade: TradeInput; editId?: string; executionTime?: string }
+  | {
+      action: 'record';
+      name: string;
+      trade: TradeInput;
+      editId?: string;
+      executionTime?: string;
+      estimatedAt?: number;
+    }
+  | { action: 'locate'; tradeId: string; markerAt: number }
   | { action: 'undo'; undoId: string }
   | { action: 'delete' }
   | { action: 'delete-trade'; tradeId: string }

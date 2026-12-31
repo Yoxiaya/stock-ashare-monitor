@@ -1,5 +1,8 @@
 import { chinaClock, staleAfter, type ViewState } from '@/shared/domain';
 import {
+  assetHistory,
+  dailyAccountRate,
+  fundsSummary,
   positionValue,
   summarizePositions,
   type PositionBook,
@@ -14,6 +17,7 @@ export type Editor = {
   book?: PositionBook;
   trade?: Trade;
   kind: TradeKind;
+  timeMode?: 'match' | 'manual';
   preview?: 'calculator';
 };
 export type Field = NonNullable<PositionPrefs['sort']>['key'];
@@ -47,7 +51,17 @@ export function selectPortfolio(state: ViewState, now: number) {
         typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'zh-CN');
       return sort.desc ? -diff : diff;
     });
-  return { all, rows, summary, day };
+  const funds =
+    state.funds && !state.hidePositions
+      ? fundsSummary(state.funds, state.positions, summary.value)
+      : undefined;
+  const returnPct =
+    state.funds && funds && funds.total !== null && state.layout === 'expanded'
+      ? (assetHistory(state.funds, state.positions, funds, now).at(-1)?.returnPct ?? null)
+      : null;
+  const dailyPct =
+    state.funds && funds ? dailyAccountRate(state.funds, funds, all, day, summary.daily) : summary.dailyPct;
+  return { all, rows, summary: { ...summary, dailyPct }, day, funds, returnPct };
 }
 
 export type Portfolio = ReturnType<typeof selectPortfolio>;

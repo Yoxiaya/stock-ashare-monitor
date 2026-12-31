@@ -13,6 +13,18 @@ app.once('browser-window-created', (_, win) => {
       const run = code => win.webContents.executeJavaScript(code);
       const state = await run('window.desktop.getState()');
       assert.equal(state.mode, 'demo');
+      if (step === 'normal') {
+        const send = input =>
+          run('window.desktop.run(' + JSON.stringify({ type: 'funds', mode: 'demo', ...input }) + ')');
+        assert.ok((await send({ action: 'start', cash: -1 })).error);
+        assert.ok((await send({ action: 'start', cash: 10, mode: 'live' })).error);
+        assert.deepEqual(await send({ action: 'start', cash: 1000 }), {});
+        assert.ok((await send({ action: 'start', cash: 12 })).error);
+        assert.deepEqual(await send({ action: 'add', kind: '入金', amount: 100, note: '测试' }), {});
+      } else {
+        assert.equal(state.funds.initialCash, 1000);
+        assert.equal(state.funds.entries[0].amount, 100);
+      }
       const pinned = state.stocks.filter(stock => stock.pinned).map(stock => stock.symbol);
       if (step !== 'normal') assert.ok(pinned.includes('SH.510300'));
       if (step === 'verify') assert.ok(pinned.includes('SZ.159915'));

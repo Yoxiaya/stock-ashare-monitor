@@ -30,6 +30,7 @@ export function createSnapshot(
     connection,
     session: session.label,
     activeSession: session.active,
+    funds: saved.funds,
     positions: saved.positions,
     positionPrefs: saved.positionPrefs,
     hidePositions: saved.hidePositions,

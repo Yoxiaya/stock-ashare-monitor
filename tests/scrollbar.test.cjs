@@ -23,6 +23,12 @@ test('极简窗口切换与快捷键冲突、置顶、透明度、穿透和托�
 test('关于与更新在两种小窗和放大布局显示进度、提示和安装入口', { skip: process.platform !== 'win32' }, () =>
   checkWindow('updates.cjs'),
 );
+test('资金管理三种布局、行情、资金流水与隐私', { skip: process.platform !== 'win32' }, () =>
+  checkWindow('funds.cjs'),
+);
+test('数据核对三种布局、编辑待确认交易与校准确认', { skip: process.platform !== 'win32' }, () =>
+  checkWindow('review.cjs'),
+);
 function checkWindow(fixture) {
   const profile = mkdtempSync(join(tmpdir(), 'stock-scrollbar-'));
   try {

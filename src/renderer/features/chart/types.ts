@@ -34,6 +34,7 @@ export interface ControllerHooks {
   onLegend(params: MouseEventParams<Time> | null): void;
   onRange(range: LogicalRange | null, lastIndex: number): void;
   onContext(info: {
+    marker?: MarkerHit;
     tradingDate?: string;
     x: number;
     y: number;
@@ -55,6 +56,7 @@ export interface TradeMarker {
   price: number;
   hasBuy: boolean;
   hasSell: boolean;
+  style: 'estimated' | 'auto' | 'confirmed';
 }
 
 export interface ChartSeries {

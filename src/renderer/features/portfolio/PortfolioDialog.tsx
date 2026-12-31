@@ -142,6 +142,7 @@ function EditorPages({ state, portfolio, actions, seed, setSeed, busy, setBusy }
             <p>请先显示持仓数据。</p>
           ) : (
             <TradingCalculator
+              funds={portfolio.funds}
               tab={seed ? '成本反推' : '做 T'}
               mode={state.mode}
               book={editor.book}

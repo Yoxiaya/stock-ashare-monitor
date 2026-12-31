@@ -1,3 +1,5 @@
+import { TradeTime } from './TradeTime';
+import { fundsSummary } from '@/shared/domain/portfolio/funds';
 import { TradeFee } from './TradeFee';
 import type { CalculatorSeed } from './useCalculatorForm';
 import { securityName } from '@/renderer/security-search';
@@ -5,7 +7,7 @@ import { SecurityInput } from '@/renderer/components/security-input';
 import { Button, Input, InputNumber, Segmented } from 'antd';
 import { chinaClock } from '@/shared/domain';
 import { canChangeEntry, quantityOf, type TradeKind } from '@/shared/positions';
-import { amount, int, minuteClock } from '@/renderer/format';
+import { amount, int } from '@/renderer/format';
 import { kinds, type Editor } from './portfolio-model';
 import { useTradeForm, useTradeSave, type TradeForm, type TradeEditorProps } from './useTradeForm';
 
@@ -91,24 +93,12 @@ function TradeAmounts({ form, editor, state }: FieldsProps) {
 }
 
 function TradeOptions({ form, editor }: { form: TradeForm; editor: Editor }) {
-  const { kind, separateFee, time, setTime } = form;
+  const { kind, separateFee } = form;
   const { trade } = editor;
-  const originalTime = trade && trade.kind !== 'opening' ? minuteClock.format(trade.at) : null;
   return (
     <>
       {separateFee && <TradeFee form={form} />}
-      {kind !== 'opening' && (
-        <details className="trade-time">
-          <summary>成交时间 · {time || originalTime || '保存时自动记录'}</summary>
-          <Input
-            id="position-time"
-            aria-label="成交时间（北京时间）"
-            type="time"
-            value={time || originalTime || ''}
-            onChange={event => setTime(event.target.value)}
-          />
-        </details>
-      )}
+      {kind !== 'opening' && <TradeTime form={form} editor={editor} />}
       <small>
         {trade && trade.day + ' · '}
         {kind === 'opening'
@@ -167,11 +157,28 @@ export function TradeEditor(props: TradeEditorProps & { openCalculator: (seed: C
           目标成本反推 ›
         </button>
       )}
+      <BalanceNotice {...fields} />
       <TradeOptions form={form} editor={editor} />
       {error && <p role="alert">{error}</p>}
-      <Button id="position-save" type="primary" htmlType="submit" block loading={busy}>
-        保存
+      <Button
+        id="position-save"
+        type="primary"
+        htmlType="submit"
+        block
+        loading={busy}
+        disabled={form.loading}
+      >
+        {form.loading ? '匹配中…' : '保存'}
       </Button>
     </form>
   );
+}
+
+function BalanceNotice({ state, editor, form }: FieldsProps) {
+  if (!state.funds || state.hidePositions || editor.trade) return null;
+  if (form.kind === 'opening') return <small>按持仓成本转入本金，不扣可用资金。</small>;
+  if (form.kind !== 'buy' || !form.price || !form.quantity) return null;
+  const required = form.price * form.quantity + (form.fee ?? 0);
+  const available = fundsSummary(state.funds, state.positions, null).cash;
+  return required > available ? <small role="alert">可用资金不足，仍可保存并在资金管理中核对。</small> : null;
 }

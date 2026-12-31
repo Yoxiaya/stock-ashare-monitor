@@ -88,6 +88,7 @@ function togglePriceLine(symbol: string, price: number) {
   );
 }
 interface MenuPropsInput {
+  markerMenu?: { items: MenuProps['items']; select: (key: string) => void };
   instance: ChartInstance;
   symbol: string;
   big: boolean;
@@ -177,8 +178,15 @@ export function ChartContextMenu(props: MenuPropsInput) {
           mode="inline"
           inlineIndent={big ? 20 : 6}
           selectable={false}
-          items={getMenuItems(menu, big, !!props.onMeasure)}
-          onClick={handleSelection(props)}
+          items={props.markerMenu?.items ?? getMenuItems(menu, big, !!props.onMeasure)}
+          onClick={
+            props.markerMenu
+              ? ({ key }) => {
+                  setMenu(null);
+                  props.markerMenu?.select(key);
+                }
+              : handleSelection(props)
+          }
           style={{ border: 0, background: 'transparent' }}
         />
       </div>

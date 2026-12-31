@@ -9,7 +9,7 @@ export interface LedgerActions {
   mode: Mode;
   busy: boolean;
   setBusy: (value: boolean) => void;
-  edit: (book: PositionBook, trade: Trade) => void;
+  edit: (book: PositionBook, trade: Trade, timeMode?: 'match') => void;
   preview: (book: PositionBook, trade: Trade) => void;
 }
 
@@ -69,9 +69,15 @@ function TradeButtons({ book, trade, busy, edit, preview, onRemove }: ButtonProp
         </button>
       </div>
       {trade.kind !== 'opening' && (
-        <button className={ui.tryTrade} disabled={busy} onClick={() => preview(book, trade)}>
-          做 T 试算
-        </button>
+        <div>
+          <button className={ui.tryTrade} disabled={busy} onClick={() => edit(book, trade, 'match')}>
+            重新匹配时间
+          </button>
+
+          <button className={ui.tryTrade} disabled={busy} onClick={() => preview(book, trade)}>
+            做 T 试算
+          </button>
+        </div>
       )}
     </>
   );

@@ -21,8 +21,8 @@ export function usePortfolioActions(state: ViewState, initialFees = false) {
       command: { type: 'position', action: 'delete', mode: state.mode, symbol: book.symbol },
     });
   }
-  const edit = (book: PositionBook, trade: Trade) => {
-    setEditor({ book, trade, kind: trade.kind });
+  const edit = (book: PositionBook, trade: Trade, timeMode?: Editor['timeMode']) => {
+    setEditor({ book, trade, kind: trade.kind, timeMode });
   };
 
   return {
